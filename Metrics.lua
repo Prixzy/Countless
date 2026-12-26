@@ -247,8 +247,6 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
--- Where gold goes (Money.lua): one cause per change of money, so these never add up to more than
--- Gold earned and Gold spent.
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
 -- Damage and healing: the game's damage meter, the player's own entry.
 ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
