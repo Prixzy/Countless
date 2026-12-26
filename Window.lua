@@ -976,7 +976,7 @@ end
 
 local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
-local SHARE_HEIGHT = 20 -- the line under the counts: the share of played time counted
+local SHARE_HEIGHT = 30 -- the box under the counts (room for two lines of text): the share of played time counted
 local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
@@ -1138,13 +1138,14 @@ local function CreateSummary()
     summary.counts[i] = box
   end
 
-  local share = CreateFrame("Button", nil, frame)
+  -- In a box like the tiles: gold text straight on the window's background is hard to read.
+  local share = Box(frame)
   share:SetSize(width - TILE_GAP * 2, SHARE_HEIGHT)
   share.x, share.y = TILE_GAP, countsTop - COUNT_HEIGHT - 10
   share:SetPoint("TOPLEFT", frame, "TOPLEFT", share.x, share.y)
-  share.text = share:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  share.text = share.label
   share.text:SetPoint("CENTER", share, "CENTER", 0, 0)
-  share.text:SetWidth(width - TILE_GAP * 2) -- a long name wraps to a second line
+  share.text:SetWidth(width - TILE_GAP * 4) -- a long name wraps to a second line
   share:SetScript("OnEnter", ShowShareTooltip)
   share:SetScript("OnLeave", HideTooltip)
   summary.share = share
