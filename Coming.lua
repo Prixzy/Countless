@@ -44,6 +44,7 @@ ns.COMING = {
       "Boat, zeppelin and tram trips",
       "What killed you",
       "Time spent in each dungeon",
+      "How far you've travelled while dead",
       "The levels of the players you've killed",
       "A calendar of when you play",
       "Your own stats, made from two others",

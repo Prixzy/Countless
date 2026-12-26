@@ -33,6 +33,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
 - The Coming next page also lists profiles, with their own Dashboard and settings.
 - The Coming next page also lists time spent in each dungeon.
+- The Coming next page also lists how far you've travelled while dead.
 
 ### Fixed
 
