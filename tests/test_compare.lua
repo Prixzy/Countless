@@ -466,7 +466,7 @@ t.test("inspecting in another language: boss kills say they need English", funct
   local line = row("Different bosses killed")
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("needs English"), true, "says why")
-  t.eq(tooltipHas("not counted"), false, "not blamed on the player")
+  t.eq(tooltipHas("Not read in your game client's language"), true, "not read, as they are another player")
   click(parts.summaryButton)
   ns.IsEnglishClient = english
 end)

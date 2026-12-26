@@ -984,7 +984,7 @@ end)
 -- Every stat row and character row of every category, and every tile.
 local function checkSpacing(what)
   local parts = ns.GetWindowParts()
-  local checked = 0
+  local checked, characterRowsSeen = 0, 0
   local function check(line)
     local lines = tooltipOf(line)
     for i, text in ipairs(lines) do
@@ -1010,6 +1010,11 @@ local function checkSpacing(what)
           for _, child in ipairs(parts.lines) do
             if child:IsShown() and child.charKey and child.metric.id == id then
               check(child)
+              local about, note = child.metric.about, child.metric.note
+              for _, text in ipairs(wow.tooltip) do
+                t.eq(text ~= about and text ~= note, true, what .. ": only the stat's row explains " .. id)
+              end
+              characterRowsSeen = characterRowsSeen + 1
             end
           end
           click(line)
@@ -1018,14 +1023,21 @@ local function checkSpacing(what)
       end
     end
   end
-  return checked
+  return checked, characterRowsSeen
 end
 
 t.test("no stat's tooltip has a double, first or last empty line", function()
-  view(KEY)
-  t.eq(checkSpacing("own") >= #ns.METRICS, true, "every stat seen")
-  view(false)
-  t.eq(checkSpacing("all characters") >= #ns.METRICS, true, "every stat seen")
+  -- Rows only open to characters with two of them saved.
+  local second = { name = "Second", realm = "Forever", class = "MAGE", stats = {}, since = {} }
+  CountlessDB.chars["Player-9-0000000E"] = second
+  for _, key in ipairs({ KEY, false }) do
+    view(key)
+    local what = key and "own" or "all characters"
+    local stats, characters = checkSpacing(what)
+    t.eq(stats >= #ns.METRICS, true, what .. ": every stat seen")
+    t.eq(characters > #ns.METRICS, true, what .. ": character rows seen: " .. characters)
+  end
+  CountlessDB.chars["Player-9-0000000E"] = nil
   view(KEY)
 end)
 
