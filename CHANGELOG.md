@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- Every stat's tooltip now says what it counts.
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.
 - "Unique chests and boxes opened": how many different names you've opened, and hovering it lists them with

@@ -268,6 +268,9 @@ local function ShowStatTooltip(line)
   elseif line.holder then
     GameTooltip:AddLine("Character: " .. line.holder, 1, 1, 1)
   end
+  if not line.charKey then
+    GameTooltip:AddLine(metric.about, 1, 0.82, 0, true)
+  end
   if metric.kind == "keyed" then
     local entries = {}
     for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
