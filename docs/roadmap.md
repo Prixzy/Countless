@@ -40,6 +40,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-25 | **Ore veins mined and herbs picked are in 1.0.0** (owner), with creatures skinned ("track everything"). One count per vein, herb or corpse, by the loot's source after a gathering cast. |
 | 2026-12-25 | **Things opened counts what you loot from objects and items** (chests, quest objects, lockboxes, clams), not ore, herbs or fishing. The game sends no `CHAT_MSG_OPENING` for the player's own chests, so other players' openings can't count either. The stat starts over (schema 3), because chests were missed before. |
 | 2026-12-26 | **Every stat's tooltip says what it counts** (owner), and the tooltip gets one layout: groups with an empty line between them, no lines (his pick), for 1.0.0. A stat's text (`About.lua`) ships in the same pull request as the stat. Texts for the game's own statistics say no more than the statistic's name, since how Forever counts them isn't documented. Built; in-game checks 121 and 122 open. |
+| 2026-12-26 | **Profiles** (owner): named sets of settings, not only a Dashboard per character. A profile holds the Dashboard picks, "Hide stats with no value" and the settings that come later. Every character uses one, and the logged-in character's always applies, also while viewing another character. After 1.0.0, not built. Plan: "Profiles" under Next. |
 | 2026-12-26 | **Opened once, reopened apart** (owner: "unique" sounds like one per kind of clam). "Loot windows opened": every loot window. "Chests and boxes opened" (was "Things opened"): each chest, lockbox, clam or quest object once, also with nothing taken. "Chests and boxes reopened": every later opening of the same one. Three clams, one opened twice: 3 opened, 1 reopened. The first "unique" stat, one per chest, is now "opened" (schema 5). "Unique chests and boxes opened" (owner: "for the actual uniqueness") counts different names instead, and its tooltip lists them with how often each was opened (owner: yes). Things are saved by object and item ID; a chest's name comes from the "Opening" cast and needs an in-game check. |
 | 2026-12-25 | **Chests left with loot** (owner: "kind of a douche move"): +1 when a chest is closed with something in it, taken away again if the player comes back and empties it (owner chose "forgive if emptied later"). A full bag counts too. Locked slots (being rolled for) don't. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
@@ -255,6 +256,28 @@ A "Dashboard" entry at the top of the category list, selected when the window op
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
 tile to remove it, click a tile to open its category. In game OK.
 
+### Profiles (owner, 2026-12-26; after 1.0.0, not built)
+
+Named sets of settings. Each character uses one, and several characters can use the same one.
+
+- **In the profile:** the Dashboard picks, the picks for inspected players, "Hide stats with no value",
+  and every later setting unless there's a reason not to. **Account-wide:** the window position and
+  the minimap button. Counted stats never depend on a profile.
+- **A Settings page**, last in the category list: the profiles and who uses each, click one to
+  use it, create one (a copy of the current one, named after the character unless changed), delete the
+  current one with a second click. No renaming, export or import.
+- **Everyone starts on "Default"** with the setup they have. It can't be deleted, new characters
+  start on it, and characters on a deleted profile go back to it.
+- **The logged-in character's profile always applies** (owner). Choosing another character, "All
+  characters" or an inspected player only changes the numbers.
+- **Saved data:** `CountlessDB.profiles[name] = { hideEmpty, summary, inspectSummary }` and
+  `chars[GUID].profile` (missing: Default). Schema 6 moves the three from `settings` to Default, after the
+  older steps. A later step that renames or removes a stat goes through every profile's picks.
+- **How:** a new `Profiles.lua` (`ns.Profile()` returns the settings in use) that `Window.lua` reads
+  and writes through. The window grows by one category button. No new events, hooks or timers that keep running.
+- Two pull requests: the saved data first, then the page. Two `/probe` checks: an update keeps the
+  setup, and two characters on two profiles.
+
 ### Drag Dashboard tiles to reorder (owner, 2026-12-25; after 1.0.0, not built)
 
 Drag a tile onto another on the Dashboard page to move it. Today the only way to change the order is
@@ -265,7 +288,8 @@ to remove stats and add them again, since tiles follow the order stats were adde
 - **Inspecting too:** the same drag reorders the inspected players' set
   (`CountlessDB.settings.inspectSummary`); your own order stays as it is.
 - **Saved data:** no change. The order is already the order of the list in
-  `CountlessDB.settings.summary` / `inspectSummary`. The first drag saves the default list.
+  `CountlessDB.settings.summary` / `inspectSummary` (in the profile, once "Profiles" above is
+  built). The first drag saves the default list.
 - **How:** `RegisterForDrag`, `OnDragStart`, `OnDragStop` and `IsMouseOver` on the tiles (all in
   the Forever reference), in `Window.lua`, with tests and one `/probe` check. 🎮 that a drag
   doesn't also count as a click, and that dragging a tile doesn't move the window.
