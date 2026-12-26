@@ -410,6 +410,7 @@ t.test("your own view is unchanged after inspecting", function()
   ns.CompareWith("target")
   wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
   t.eq(parts.summary.frame:IsShown(), true, "opens on the summary")
+  t.eq(parts.summary.share:IsShown(), false, "no share of played time for another player")
   parts.picker:GetScript("OnClick")(parts.picker)
   for _, b in ipairs(parts.menuButtons) do
     if b:IsShown() and b.key == ns.charKey then

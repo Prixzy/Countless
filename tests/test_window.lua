@@ -897,10 +897,15 @@ t.test("the summary shows the Hardcore teaser and moves the tiles down for it", 
   t.eq(summary.teaser:IsShown(), true, "teaser shown")
   t.eq(summary.teaser:GetText():find("Hardcore arrives in", 1, true) ~= nil, true, "text")
   t.eq(summary.shift > 0, true, "tiles moved down")
+  local function shareY()
+    return summary.share.points[#summary.share.points][5]
+  end
+  t.eq(shareY(), summary.share.y - summary.shift, "the share line too")
   game.serverTime = ns.HARDCORE_LAUNCH + 30 * 86400
   ns.RefreshWindow()
   t.eq(summary.teaser:IsShown(), false, "gone a week after launch")
   t.eq(summary.shift, 0, "tiles back in their old places")
+  t.eq(shareY(), summary.share.y, "and the share line")
   game.serverTime = ns.HARDCORE_LAUNCH + 100
   CountlessDB.chars["Player-1-HC"] = { ruleset = "Hardcore" }
   ns.RefreshWindow()
@@ -1047,6 +1052,44 @@ t.test("a Dashboard tile says that a click opens its category", function()
   local lines = tooltipOf(jumps)
   t.eq(lines[#lines - 1], "Click to open its category", "hint")
   t.eq(lines[#lines], "Right-click to remove from the Dashboard", "and the other one")
+end)
+
+t.test("the Dashboard shows the share of played time Countless was there for", function()
+  local char = CountlessDB.chars[KEY]
+  local savedOwn, savedGame = char.stats.sessionTime, char.game
+  local function dashboard(key)
+    view(key)
+    click(ns.GetWindowParts().summaryButton)
+    local summary = ns.GetWindowParts().summary
+    return summary.share, summary.share.text:GetText()
+  end
+  -- The window flushes the session first: keep the clock still so the times are exact.
+  ns.FlushSession()
+  char.stats.sessionTime, char.game = 3600, { sessionTime = 7200 }
+  local line, text = dashboard(KEY)
+  t.eq(line:IsShown(), true, "shown")
+  t.eq(text, "Countless was there for 50% of my played time", "own")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Counted by Countless | " .. ns.FormatDuration(3600)), true, "counted")
+  t.eq(tooltipHas("Played (/played) | " .. ns.FormatDuration(7200)), true, "played")
+
+  CountlessDB.chars["Player-9-0000000F"] = {
+    name = "Alt", stats = { sessionTime = 300 }, game = { sessionTime = 2800 }, since = {},
+    sinceTime = { sessionTime = 0 },
+  }
+  local _, other = dashboard("Player-9-0000000F")
+  t.eq(other:find("Alt", 1, true) ~= nil, true, "names the character")
+  t.eq(other:find("11% of", 1, true) ~= nil, true, "their share")
+  local _, all = dashboard(false)
+  t.eq(all, "Countless was there for 39% of all my characters' played time", "(3600 + 300) of 10000")
+
+  char.game = nil
+  CountlessDB.chars["Player-9-0000000F"] = nil
+  line = dashboard(KEY)
+  t.eq(line:IsShown(), false, "hidden until /played is known")
+  char.stats.sessionTime, char.game = savedOwn, savedGame
+  view(KEY)
 end)
 
 t.done()
