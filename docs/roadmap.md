@@ -589,6 +589,21 @@ instance (`instances`) are stored, so time from before the stat exists can't be 
 - Names are saved in the client's language, as for `instances`: switching language starts new rows.
   Say so in the tooltip and README.
 
+### Distance travelled while dead (owner, 2026-12-26; after 1.0.0, not built)
+
+How far you've travelled as a ghost, for example on the run back to your corpse.
+
+- **How:** the movement samples already taken while moving (Batch F). A sample taken while the
+  `timeDead` timer runs also adds to the new stat. No new events or polling.
+- **The jump to the graveyard doesn't count:** a step faster than the way of travelling allows,
+  and a loading screen, are already dropped.
+- **Dungeons:** the game hides the position there, so distance inside isn't counted.
+- **Today** a ghost's run counts under "Distance on foot" (or swimming), so also in
+  "Distance travelled" and in "Steps (estimated)".
+- **Open (suggested):** from then on, count a ghost's run only here and in "Distance travelled",
+  not on foot, swimming or steps: a ghost takes no steps, and the ways still add up to the total.
+  Distance already counted can't be split.
+
 ### Not planned yet
 
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
