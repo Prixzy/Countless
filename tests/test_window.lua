@@ -1049,4 +1049,41 @@ t.test("a Dashboard tile says that a click opens its category", function()
   t.eq(lines[#lines], "Right-click to remove from the Dashboard", "and the other one")
 end)
 
+t.test("the Dashboard shows the share of played time Countless was there for", function()
+  local char = CountlessDB.chars[KEY]
+  local savedOwn, savedGame = char.stats.sessionTime, char.game
+  local function dashboard(key)
+    view(key)
+    click(ns.GetWindowParts().summaryButton)
+    local summary = ns.GetWindowParts().summary
+    return summary.share, summary.share.text:GetText()
+  end
+  -- The window flushes the session first: keep the clock still so the times are exact.
+  ns.FlushSession()
+  char.stats.sessionTime, char.game = 3600, { sessionTime = 7200 }
+  local line, text = dashboard(KEY)
+  t.eq(line:IsShown(), true, "shown")
+  t.eq(text, "Countless was there for 50% of my played time", "own")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Played (/played)"), true, "the two times")
+
+  CountlessDB.chars["Player-9-0000000F"] = {
+    name = "Alt", stats = { sessionTime = 300 }, game = { sessionTime = 2800 }, since = {},
+    sinceTime = { sessionTime = 0 },
+  }
+  local _, other = dashboard("Player-9-0000000F")
+  t.eq(other:find("Alt", 1, true) ~= nil, true, "names the character")
+  t.eq(other:find("11% of", 1, true) ~= nil, true, "their share")
+  local _, all = dashboard(false)
+  t.eq(all, "Countless was there for 39% of all my characters' played time", "(3600 + 300) of 10000")
+
+  char.game = nil
+  CountlessDB.chars["Player-9-0000000F"] = nil
+  line = dashboard(KEY)
+  t.eq(line:IsShown(), false, "hidden until /played is known")
+  char.stats.sessionTime, char.game = savedOwn, savedGame
+  view(KEY)
+end)
+
 t.done()

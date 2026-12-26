@@ -9,6 +9,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- The Dashboard shows how much of your played time Countless was there for. Hover it for the two
+  times behind the share.
 - Every stat's tooltip now says what it counts.
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.

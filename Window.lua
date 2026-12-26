@@ -976,6 +976,7 @@ end
 
 local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
+local SHARE_HEIGHT = 20 -- the line under the counts: the share of played time counted
 local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
@@ -1044,6 +1045,22 @@ local function ShowTileTooltip(tile)
     GameTooltip:AddLine(tile.info, 1, 0.82, 0, true)
     GameTooltip:Show()
   end
+end
+
+local function ShowShareTooltip(line)
+  GameTooltip:SetOwner(line, "ANCHOR_TOP")
+  GameTooltip:AddLine("Played time counted", 1, 1, 1)
+  GameTooltip:AddLine("How much of the time played (/played) Countless has been loaded for.", 1, 0.82, 0, true)
+  GameTooltip:AddLine(" ")
+  local r, g, b = unpack(GREY_RGB)
+  GameTooltip:AddDoubleLine("Counted by Countless", ns.FormatDuration(line.counted), r, g, b, 1, 1, 1)
+  GameTooltip:AddDoubleLine("Played (/played)", ns.FormatDuration(line.played), r, g, b, 1, 1, 1)
+  GameTooltip:AddLine(" ")
+  if line.all then
+    GameTooltip:AddLine("Only characters you've logged in to with Countless, as of their last login.", r, g, b, true)
+  end
+  GameTooltip:AddLine("Stats added later cover less: see each stat's tooltip.", r, g, b, true)
+  GameTooltip:Show()
 end
 
 local function CreateSummary()
@@ -1123,6 +1140,16 @@ local function CreateSummary()
     box:SetScript("OnLeave", HideTooltip)
     summary.counts[i] = box
   end
+
+  local share = CreateFrame("Button", nil, frame)
+  share:SetSize(width - TILE_GAP * 2, SHARE_HEIGHT)
+  share.x, share.y = TILE_GAP, countsTop - COUNT_HEIGHT - 10
+  share:SetPoint("TOPLEFT", frame, "TOPLEFT", share.x, share.y)
+  share.text = share:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  share.text:SetPoint("CENTER", share, "CENTER", 0, 0)
+  share:SetScript("OnEnter", ShowShareTooltip)
+  share:SetScript("OnLeave", HideTooltip)
+  summary.share = share
   frame:Hide()
 end
 
@@ -1142,6 +1169,30 @@ local function SetSummaryTeaser(text)
   for _, box in ipairs(summary.counts) do
     box:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", box.x, box.y - shift)
   end
+  local share = summary.share
+  share:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", share.x, share.y - shift)
+end
+
+-- "Countless was there for 62% of my played time". Hidden while inspecting (there's no /played
+-- for another player) and until /played is known.
+local function RefreshShare(key)
+  local line = summary.share
+  local share, counted, played
+  if not Inspecting() then
+    share, counted, played = ns.GetCoverage(key, "sessionTime")
+  end
+  line:SetShown(share ~= nil)
+  if not share then
+    return
+  end
+  local whose = "all my characters'"
+  if key == ns.charKey then
+    whose = "my"
+  elseif key then
+    whose = CharacterName(key, true) .. "'s"
+  end
+  line.text:SetText("Countless was there for " .. ns.FormatCoverage(share) .. " of " .. whose .. " played time")
+  line.counted, line.played, line.all = counted, played, key == nil
 end
 
 function RefreshSummary()
@@ -1188,6 +1239,7 @@ function RefreshSummary()
   summary.counts[1].value:SetText(ns.FormatNumber(total))
   summary.counts[2].value:SetText(ns.FormatNumber(own))
   summary.counts[3].value:SetText(ns.FormatNumber(fromGame))
+  RefreshShare(key)
 end
 
 -- "Coming next" page ------------------------------------------------------------------------

@@ -656,6 +656,7 @@ end
 -- Coverage: the share (0 to 1) of /played time a stat has been counted for, from Countless's
 -- own time logged in since the stat started (sinceTime) over the /played total. For all
 -- characters (charKey nil), summed over the characters that have both. nil if unknown.
+-- Also returns the two times in seconds: counted, and played.
 function ns.GetCoverage(charKey, id)
   local counted, played = 0, 0
   local function Add(char)
@@ -663,7 +664,8 @@ function ns.GetCoverage(charKey, id)
     local total = type(char.game) == "table" and char.game.sessionTime
     if start and type(total) == "number" and total > 0 then
       local own = type(char.stats) == "table" and char.stats.sessionTime or 0
-      counted = counted + math.max(0, own - start)
+      -- A /played total not yet brought up to date can be behind Countless's own count.
+      counted = counted + math.min(total, math.max(0, own - start))
       played = played + total
     end
   end
@@ -680,7 +682,7 @@ function ns.GetCoverage(charKey, id)
   if played <= 0 then
     return nil
   end
-  return math.min(1, counted / played)
+  return counted / played, counted, played
 end
 
 -- Coverage as text: "50%", "<1%" for a little, "100%".
