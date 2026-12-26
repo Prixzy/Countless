@@ -34,7 +34,7 @@ ns.ABOUT = {
   -- Skills
   skillUps = { "Times a profession or weapon skill went up. Open the row to see each skill.",
     "A few may be missed: the game hides some messages in combat." },
-  spellsLearned = { "Spells and abilities learned, new ranks included." },
+  spellsLearned = { "Spells and abilities learned." },
   itemsCrafted = { "Items made with a profession.", "Counts the number you get: a stack of 5 is 5." },
   fishingCatches = { "Times you looted a catch." },
   oreVeinsMined = { "Ore veins mined.", "Each vein counts once, however many swings it takes." },
@@ -93,7 +93,7 @@ ns.ABOUT = {
   rolled77 = { "Times your 1-100 roll was a lucky 77." },
   rollResults = { "How many of the numbers 1 to 100 you've rolled. Open the row to see each number." },
   rollRanges = { "Ranges you've rolled other than 1-100, such as /roll 20. Open the row to see each one.",
-    "The 50 ranges you use most are kept." },
+    "About 50 ranges are kept: a new one replaces the least used." },
   lootRollNeed = { "Need rolls on group loot. Open the row to see what you rolled and won.", LOOT_ROLLS },
   lootRollNeedWon = { "Need rolls on group loot that won you the item.", LOOT_ROLLS },
   lootRollGreed = { "Greed rolls on group loot. Open the row to see what you rolled and won.", LOOT_ROLLS },
@@ -101,7 +101,7 @@ ns.ABOUT = {
   lootRoll1 = { "Times you rolled a 1 on group loot, transmog rolls included." },
   lootRoll100 = { "Times you rolled a 100 on group loot, transmog rolls included." },
   lootRollAverage = { "The average of your group loot rolls, transmog rolls included." },
-  rollsAll = { "Your /roll results and your group loot rolls added up." },
+  rollsAll = { "How many times you've rolled: /roll and group loot together." },
 
   -- Travel
   zoneChanges = { "Times you crossed from one zone into another.", FLOWN_OVER },
@@ -140,7 +140,7 @@ ns.ABOUT = {
   spellDamage = { "How many spells you've done damage with. Open the row to see each spell.",
     "The 100 spells with the most damage are kept. " .. DAMAGE_METER },
   healingDone = { "All healing you've done.", DAMAGE_METER },
-  absorbs = { "Damage your shields absorbed.", DAMAGE_METER },
+  absorbs = { "Damage absorbed, as the game's damage meter counts it.", DAMAGE_METER },
   damageTaken = { "All damage you've taken.", DAMAGE_METER },
   avoidableDamage = { "Damage you could have avoided, as the game judges it.", DAMAGE_METER },
   interrupts = { "Enemy casts you interrupted.", DAMAGE_METER },
@@ -153,7 +153,7 @@ ns.ABOUT = {
   killingBlows = { "Kills where you struck the last blow." },
   worldKillingBlows = { "Killing blows out in the world." },
   honorKills = { "Kills of enemy players that gave honor." },
-  duels = { "Duels you've fought to the end.", "Duels between other players don't count." },
+  duels = { "Duels you were in that had a winner, also when someone fled.", "Duels between other players don't count." },
   duelsWon = { "Duels you won, also when the other player fled." },
 
   -- Deaths
