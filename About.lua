@@ -36,6 +36,8 @@ ns.ABOUT = {
     "A few may be missed: the game hides some messages in combat." },
   spellsLearned = { "Spells and abilities learned." },
   itemsCrafted = { "Items made with a profession.", "Counts the number you get: a stack of 5 is 5." },
+  craftedItems = { "The item you've made the most of. Open the row to see every item.",
+    "Counts the number you get: a stack of 5 is 5." },
   fishingCatches = { "Times you looted a catch." },
   oreVeinsMined = { "Ore veins mined.", "Each vein counts once, however many swings it takes." },
   herbsPicked = { "Herbs picked.", "Each herb counts once." },

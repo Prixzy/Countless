@@ -139,6 +139,32 @@ t.test("items crafted: the quantity, at least one", function()
   t.eq(stat("itemsCrafted"), 6, "3 + 1 + 1 + 1")
 end)
 
+t.test("most crafted item: counted per item ID, the biggest one shown, the rest in its rows", function()
+  local metric = ns.METRIC_BY_ID.craftedItems
+  local requests = 0
+  C_Item.GetItemNameByID = function(id) return id == 2996 and "Bolt of Linen Cloth" or nil end
+  C_Item.RequestLoadItemDataByID = function() requests = requests + 1 end
+  t.eq(ns.FormatStat(metric, {}), "|cff888888--|r", "nothing made")
+  t.eq(ns.HasValue(KEY, metric, ns.GetStat(KEY, "craftedItems")), false, "hidden with stats with no value")
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = 2996, quantity = 5 })
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = 1251, quantity = 2 })
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = 2996, quantity = 3 })
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", { itemID = 0, quantity = 1 }) -- no item (an enchant)
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", { quantity = 1 })
+  local value = ns.GetStat(KEY, "craftedItems")
+  t.eq(value["2996"], 8, "added up")
+  t.eq(value["1251"], 2, "another item")
+  t.eq(value["0"], nil, "no item, no entry")
+  t.eq(ns.FormatStat(metric, value), "Bolt of Linen Cloth (8)", "the biggest")
+  local rows = metric.details(nil, KEY)
+  t.eq(#rows, 2, "a row each")
+  t.eq(rows[2].label, "Item 1251", "a name the game doesn't know yet")
+  t.eq(rows[2].value, "2", "its count")
+  metric.details(nil, KEY)
+  t.eq(requests, 1, "asked for once")
+  C_Item.GetItemNameByID, C_Item.RequestLoadItemDataByID = nil, nil
+end)
+
 t.test("reputation: gained and lost, with a bonus at the end of the line", function()
   wow.fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Stormwind increased by 12.")
   wow.fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Stormwind increased by 8 (+2 bonus).")

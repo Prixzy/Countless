@@ -124,6 +124,17 @@ function ns.HasValue(charKey, metric, value)
   return ns.GetSince(charKey, metric.id) ~= nil
 end
 
+-- The name with the biggest count (ties: the first key, as in the tooltip's list), or nil.
+local function Biggest(counts)
+  local best
+  for name, count in pairs(counts) do
+    if not best or count > counts[best] or (count == counts[best] and name < best) then
+      best = name
+    end
+  end
+  return best
+end
+
 -- The text shown for a stat's value. noValue: show "--" (see ns.HasValue).
 function ns.FormatStat(metric, value, holder, noValue)
   if value == nil then
@@ -133,7 +144,13 @@ function ns.FormatStat(metric, value, holder, noValue)
     value = metric.kind == "keyed" and {} or 0
   end
   local text
-  if metric.kind == "keyed" then
+  if metric.top then
+    local name = Biggest(value)
+    if not name then
+      return GREY .. "--|r" -- nothing made yet
+    end
+    text = metric.nameFormat(name) .. " (" .. ns.FormatNumber(value[name]) .. ")"
+  elseif metric.kind == "keyed" then
     text = ns.FormatNumber(ns.CountKeys(value))
   elseif metric.format == "money" then
     text = ns.FormatCoins(value)
@@ -1208,7 +1225,8 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
-    local font = metric and metric.format == "money" and tile.moneyFont or tile.valueFont
+    local long = metric and (metric.format == "money" or metric.top) -- coins, an item's name
+    local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
     end
