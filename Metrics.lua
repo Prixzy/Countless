@@ -8,6 +8,7 @@
 --            "max"   a record; all characters: the highest, and whose it is
 --            "keyed" { [name] = count }; all characters: merged, counts added up
 --            "average" worked out (compute), never added up: all characters' rolls are merged first
+--   top      a "keyed" metric shown as its biggest name and that count, not how many names
 --   format   "number", "money" (copper), "time" (seconds), "decimal" or "distance" (yards)
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
@@ -62,6 +63,8 @@ ns.METRICS = {
   M("skillUps", "Skills", "Skills", "Skill-ups", "sum"),
   M("spellsLearned", "Skills", "Skills", "Spells learned", "sum"),
   M("itemsCrafted", "Skills", "Professions", "Items crafted", "sum"),
+  -- { [item ID] = number made }. Shown as the biggest one (metric.top), opening to all of them.
+  M("craftedItems", "Skills", "Professions", "Most crafted item", "keyed"),
   M("fishingCatches", "Skills", "Professions", "Fishing catches", "sum"),
   M("oreVeinsMined", "Skills", "Professions", "Ore veins mined", "sum"),
   M("herbsPicked", "Skills", "Professions", "Herbs picked", "sum"),
@@ -277,6 +280,29 @@ function ns.ItemName(itemID)
   end
   local ok, name = pcall(C_Item.GetItemNameByID, itemID)
   return ok and ns.IsReadable(name) and name or nil
+end
+
+-- An item's name for a list or a value, "Item <id>" while the game doesn't know it. Then the game
+-- is asked once to load it, and the window's next refresh has the name.
+local requested = {}
+function ns.ItemLabel(key)
+  local itemID = tonumber(key)
+  local name = itemID and ns.ItemName(itemID)
+  if name then
+    return name
+  end
+  if itemID and not requested[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+    requested[itemID] = true
+    pcall(C_Item.RequestLoadItemDataByID, itemID)
+  end
+  return "Item " .. tostring(key)
+end
+
+ns.METRIC_BY_ID.craftedItems.top = true
+ns.METRIC_BY_ID.craftedItems.noZero = true -- "--", not 0, until something is made
+ns.METRIC_BY_ID.craftedItems.nameFormat = ns.ItemLabel
+ns.METRIC_BY_ID.craftedItems.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "craftedItems", ns.ItemLabel)
 end
 
 -- The one name a kind goes by, or nil: an item's from the game, else the one this character saved
