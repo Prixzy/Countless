@@ -573,7 +573,7 @@ t.test("coverage: the share of /played time a stat has been counted for", functi
   t.eq(share, 1, "never over 100%")
   t.eq(counted, 100, "no more counted than played")
   t.eq(played, 100, "played")
-  _, counted, played = ns.GetCoverage(nil, "deaths")
+  counted, played = select(2, ns.GetCoverage(nil, "deaths"))
   t.eq(counted, 1000, "all characters: (900 + 100, not 120)")
   t.eq(played, 7100, "of (7000 + 100)")
   CountlessDB.chars["Alt-Forever"] = nil
