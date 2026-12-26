@@ -29,6 +29,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - "Things opened" is now called "Chests and boxes opened", so it can't be mistaken for "Loot
   windows opened". The tooltips of both say what counts.
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
+- The Coming next page also lists profiles, with their own Dashboard and settings.
 
 ### Fixed
 
