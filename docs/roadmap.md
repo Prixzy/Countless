@@ -576,6 +576,19 @@ below you: 5". Not built.
   marks them secret while unit identity is restricted) and the victim's level? If not, try the
   level remembered from targets and nameplates seen earlier in the fight.
 
+### Time per dungeon (owner, 2026-12-26; after 1.0.0, not built)
+
+How long you've spent in each dungeon. Today only the total (`timeInInstances`) and the visits per
+instance (`instances`) are stored, so time from before the stat exists can't be split.
+
+- **Stored:** seconds per instance name, per character: a keyed time stat under Dungeons and raids
+  > Instances. Raids and other instances get rows too, as in `instances`.
+- **How:** the timer behind `timeInInstances` also remembers the name (`GetInstanceInfo`) when it
+  starts, and adds its seconds to that name whenever it stops or is flushed. No new events and no
+  polling.
+- Names are saved in the client's language, as for `instances`: switching language starts new rows.
+  Say so in the tooltip and README.
+
 ### Not planned yet
 
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
