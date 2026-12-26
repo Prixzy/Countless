@@ -71,7 +71,8 @@ ive rolled 77. The more metrics, the better."
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** The window is built. Also the minimap/Titan tooltip or chat?
 4. ~~Distance travelled: track it too, or leave it to Azeroth Odometer?~~ Track it, see decisions
-   (2026-12-16). `UnitPosition` works outdoors (check 7, 2026-12-19); dungeons still to check.
+   (2026-12-16). `UnitPosition` works outdoors (check 7, 2026-12-19) and gives nothing in a
+   dungeon (2026-12-26).
 5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
@@ -83,21 +84,25 @@ ive rolled 77. The more metrics, the better."
 
 ## Next
 
+0. Steps need a step length per race and sex (check 117 failed, 2026-12-26): 50 footsteps showed
+   65 on a male tauren and 45 on a female gnome. Not fixed yet. The owner also found the Dashboard
+   star hard to see on the bright background (check 118, passed).
 1. In game: the open checks in `docs/in-game-checks.md`, run with the kit's dev-only KitProbe
    addon (`/probe`). Answered 2026-12-19: 2 (jumps), 5 (hearthstone),
    6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (which
-   messages arrive; the stats that read them are built, check 96) and 9 (the emote menu, check 98).
+   messages arrive; the stats that read them are built, check 96 passed) and 9 (the emote menu,
+   check 98 passed).
 2. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
 
 ### Batch A: rest of the ★ batch
 
-Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Built: damage done, healing and absorbs, damage taken and avoidable damage taken, plus batch D's
+Built: manual `/roll` results (PR #30, checks 71–74 passed). Built: jumps (check 2: skip presses while falling or swimming; holding the key adds one jump, check 70). Built: damage done, healing and absorbs, damage taken and avoidable damage taken, plus batch D's
 interrupts, dispels, overkill and damage by spell (PR #45, `Damage.lua`; check 6 outdoors
-answered, dungeons are check 95).
+answered, dungeons too, check 95).
 
 Built (PR #46, `Messages.lua`, check 3 format strings answered; real messages are
-check 96): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
+check 96 passed): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
 gained and lost, duels fought and won (check 97).
 
 Built (PR #49, `LootRolls.lua`): loot roll numbers and wins (`C_LootHistory`, the rest of the
@@ -113,7 +118,7 @@ reward messages) and groups left (not counted: leaving isn't interesting on its 
 greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
 login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
-things opened (44), groups joined on `/reload` (46), crowd control (47), guild
+groups joined on `/reload` (46), crowd control (47), guild
 messages (59), mounts vs flight paths (62), loot rolls (63). "Times camped" is
 only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
@@ -137,17 +142,17 @@ only the game's number: it counts gathering around a campfire, not `/camp` logou
 
 Start/stop timers and money diffs around rare events.
 
-- Time (**built, PR #39 (C1) merged 2026-12-22; checks 83-86 open**): per level, on flights, dead, AFK, resting, in instances, mounted (from
+- Time (**built, PR #39 (C1) merged 2026-12-22; checks 83-86 passed, riding waits for a mount**): per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
-- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-90 open**): gold spent on repairs, at
+- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-89 passed, 90 open**): gold spent on repairs, at
   vendors, on training and at the auction house, gold from auction sales and from mail, gold
   given and received in trades. Not built: gold on flights (the game counts "Gold spent on
   travel"), from quests (the game counts it), average gold per day (derived).
-- Deaths: durability points lost and items broken (**built, PR #50, `Durability.lua`; check 103**).
+- Deaths: durability points lost and items broken (**built, PR #50, `Durability.lua`; check 103 passed**).
   `UPDATE_INVENTORY_DURABILITY` schedules one look a second later; an item counts only while the
   same item is in the slot, repairs and swaps only remember.
-- Postage (**built, PR #50, `Mail.lua`; check 102.** `MAIL_SEND_SUCCESS` was never seen firing, so a
+- Postage (**built, PR #50, `Mail.lua`; check 102 passed, COD is disabled in the game.** `MAIL_SEND_SUCCESS` was never seen firing, so a
   mail counts once on the success event or on the loss of postage + gold, whichever comes first;
   that loss is the mail's, never "Gold spent at vendors"; postage paid stays the game's statistic)
   (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
@@ -157,7 +162,7 @@ Start/stop timers and money diffs around rare events.
   `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
   Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
 - Death details (owner, 2026-12-18), after batch B (**level, subzone and the last-20 log built
-  in PR #41 (C3), merged 2026-12-22; checks 91 and 92 open; the cause is not built**): level, zone and subzone at each death
+  in PR #41 (C3), merged 2026-12-22; checks 91 and 92 passed; the cause is not built**): level, zone and subzone at each death
   (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
   `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
   type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
@@ -514,8 +519,8 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 
 ### Before the first release (1.0.0)
 
-Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks. `1.0.0-beta.2` (the damage
-meter double count fixed) is prepared, waiting for the owner's tag. 1.0.0 is not released yet.
+Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, and `1.0.0-beta.2` (the
+damage meter double count fixed) on 2026-12-25. 1.0.0 is not released yet.
 
 The owner's must-haves, collected from the decisions above:
 
@@ -525,19 +530,19 @@ The owner's must-haves, collected from the decisions above:
   merged (PR #21), checked in game (64, 65). The CurseForge description has them too
   (written 2026-12-22).
 - Dashboard page step 1 (2026-12-18; step 2 is a later release): done, checked in game.
-- Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
+- Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 passed.
 - The checks under "Needed for 1.0.0" in KitProbe's `/probe` window passed. The others, mount
   checks included, may stay open (owner, 2026-12-24).
-- Anything that polls (Circles run and the distance stats): measure the cost in game (check 99).
-- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); checks 94–105 open. Nothing
-  in them has been tested in the game yet.
+- Anything that polls (Circles run and the distance stats): measure the cost in game (check 99, passed).
+- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) and loot
+  rolls (101) are still open (2026-12-26).
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
-  #31), needs checks 75–77. In game: the event fires with the target's GUID and
+  #31), checks 75 and 76 passed, 77 open. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
 - Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
-  page (PR #38, merged 2026-12-22); checks 79 and 81 open. The owner plans the first release
+  page (PR #38, merged 2026-12-22); checks 79 and 81 passed. The owner plans the first release
   within two weeks (by about 2027-01-04), so before Hardcore.
 - "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
   It links to GitHub issues and the CurseForge page.
@@ -616,5 +621,5 @@ How far you've travelled as a ghost, for example on the run back to your corpse.
 
 Everything above that is marked done is merged to `main`. What was checked in game, and what is
 still open, is only in `docs/in-game-checks.md` (one home, kit rule). Still open there for older
-features: the /played line on login (35), corpse runs (48), deaths after a resurrection
+features: the /played line on login (35), deaths after a resurrection
 (49), and Circles run mounted, on a flight path and in a dungeon (57).
