@@ -188,27 +188,29 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   local _, line = value("Creatures killed")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("Lifetime, from the game's statistics"), true, "lifetime")
-  t.eq(tooltipHas("counted since"), false, "no Countless count for kills")
+  t.eq(tooltipHas("Lifetime, from the game "), true, "lifetime")
+  t.eq(tooltipHas("Counting since"), false, "no Countless count for kills")
   parts.categoryButtons[8]:GetScript("OnClick")(parts.categoryButtons[8]) -- Deaths
   t.eq(value("Deaths"), "4", "game value shown")
   t.eq(select(2, value("Deaths")).gameIcon:IsShown(), true, "logo on deaths")
   _, line = value("Deaths")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("Lifetime, from the game's statistics"), true, "lifetime")
-  t.eq(tooltipHas("Countless: 1, counted since"), true, "own count and since")
+  t.eq(tooltipHas("Lifetime, from the game "), true, "lifetime")
+  t.eq(tooltipHas("Counted by Countless | 1"), true, "own count")
+  t.eq(tooltipHas("Counting since | "), true, "since")
   parts.categoryButtons[10]:GetScript("OnClick")(parts.categoryButtons[10]) -- Dungeons and raids
   t.eq(value("Different bosses killed"), "2", "bosses")
   t.eq(select(2, value("Instances entered")).gameIcon:IsShown(), false, "no logo on Countless's own counts")
-  t.eq(tooltipHas("|TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t Lifetime"), true, "logo in the tooltip")
+  local logo = "|TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t"
+  t.eq(tooltipHas("Lifetime, from the game " .. logo), true, "logo in the tooltip")
 end)
 
 t.test("English-only stats say so, louder in other languages", function()
   local _, line = value("Different bosses killed")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("English game client only"), true, "no locale: English")
+  t.eq(tooltipHas("Only works in an English game client."), true, "no locale: English")
   GetLocale = function()
     return "deDE"
   end

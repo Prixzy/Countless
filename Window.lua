@@ -235,135 +235,217 @@ function ns.MetricCounts()
   return total, own, game
 end
 
--- A row's tooltip: for the character the row shows (a per-character row), else the picker's.
+-- Stat tooltips -------------------------------------------------------------------------------
+
+local WHITE, GOLD_RGB, GREY_RGB = { 1, 1, 1 }, { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }
+local RED, GREEN = { 1, 0.3, 0.3 }, { 0, 1, 0 }
+
+-- A tooltip is a list of groups, each a list of lines, shown with an empty line between two
+-- groups. A group without lines is left out, with its empty line.
+local function Text(group, color, text, wrap)
+  group[#group + 1] = { text = text, color = color, wrap = wrap }
+end
+
+-- A label on the left and its value on the right.
+local function Pair(group, color, label, value)
+  group[#group + 1] = { text = label, color = color, value = value }
+end
+
+local function ShowGroups(owner, groups)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  local added = false
+  for _, group in ipairs(groups) do
+    if #group > 0 then
+      if added then
+        GameTooltip:AddLine(" ")
+      end
+      added = true
+      for _, l in ipairs(group) do
+        local r, g, b = 1, 1, 1
+        if l.color then
+          r, g, b = l.color[1], l.color[2], l.color[3]
+        end
+        if l.value then
+          GameTooltip:AddDoubleLine(l.text, l.value, r, g, b, 1, 1, 1)
+        else
+          GameTooltip:AddLine(l.text, r, g, b, l.wrap)
+        end
+      end
+    end
+  end
+  GameTooltip:Show()
+end
+
+-- The stat's name (with whose it is) and, right under it, what it counts. A character's row
+-- only warns about the language: the stat's row above explains.
+local function TitleGroup(metric, line, inspecting)
+  local group = {}
+  Text(group, WHITE, metric.label)
+  if line.charKey then
+    Text(group, nil, CharacterName(line.charKey)) -- its own colour codes
+  else
+    if line.holder then
+      Text(group, WHITE, "Character: " .. line.holder)
+    end
+    Text(group, GOLD_RGB, metric.about, true)
+  end
+  if metric.language == "english" and not ns.IsEnglishClient() then
+    Text(group, RED, (inspecting and "Not read" or "Not counted")
+      .. " in your game client's language: needs English", true)
+  end
+  return group
+end
+
+-- The biggest names of a "keyed" stat.
+local function ListGroup(metric, key)
+  local group = {}
+  if metric.kind ~= "keyed" then
+    return group
+  end
+  local entries = {}
+  for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
+    entries[#entries + 1] = { name = name, count = count }
+  end
+  table.sort(entries, function(a, b)
+    if a.count ~= b.count then
+      return a.count > b.count
+    end
+    return a.name < b.name
+  end)
+  for i = 1, math.min(TOOLTIP_TOP, #entries) do
+    local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
+    local name = entries[i].name
+    if type(metric.nameFormat) == "function" then
+      name = metric.nameFormat(name)
+    elseif metric.nameFormat then
+      name = metric.nameFormat:format(name)
+    end
+    Pair(group, WHITE, name, count)
+  end
+  if #entries > TOOLTIP_TOP then
+    Text(group, GREY_RGB, "and " .. (#entries - TOOLTIP_TOP) .. " more")
+  end
+  return group
+end
+
+-- Where the number comes from and since when.
+local function NumbersGroup(metric, key)
+  local group = {}
+  local value, _, fromGame = ns.GetStat(key, metric.id)
+  if fromGame or metric.gameOnly then
+    local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
+    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value) or "no value yet")
+  end
+  if metric.gameOnly then
+    return group
+  end
+  local since, latest = ns.GetSince(key, metric.id)
+  if since then
+    if fromGame then
+      Pair(group, GREY_RGB, "Counted by Countless", ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))))
+    end
+    Pair(group, GREY_RGB, "Counting since", ns.FormatDay(since))
+    if latest and ns.FormatDay(latest) ~= ns.FormatDay(since) then
+      Pair(group, GREY_RGB, "Some characters since", ns.FormatDay(latest))
+    end
+    local coverage = ns.GetCoverage(key, metric.id)
+    if coverage then
+      Pair(group, GREY_RGB, "Covers", ns.FormatCoverage(coverage) .. " of played time")
+    end
+  elseif not fromGame then
+    Pair(group, GREY_RGB, "Counting since", "your next login")
+  end
+  return group
+end
+
+-- Another player: only the game's statistics, with yours to compare.
+local function CompareGroup(metric)
+  local group = {}
+  local value = ns.GetStat(ns.COMPARED_KEY, metric.id)
+  Pair(group, GREY_RGB, CharacterName(ns.COMPARED_KEY, true) .. " " .. GAME_ICON_TEXT,
+    value == nil and "no value" or ns.FormatStat(metric, value))
+  local mine, _, mineFromGame = ns.GetStat(ns.charKey, metric.id)
+  Pair(group, GREY_RGB, "You" .. (mineFromGame and " " .. GAME_ICON_TEXT or ""),
+    ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine)))
+  return group
+end
+
+-- What isn't counted or may surprise, and what the client's language means for it.
+local function NoteGroup(metric)
+  local group = {}
+  if metric.note then
+    Text(group, GREY_RGB, metric.note, true)
+  end
+  if metric.language == "english" and ns.IsEnglishClient() then
+    Text(group, GREY_RGB, "Only works in an English game client.", true)
+  elseif metric.language == "names" then
+    Text(group, GREY_RGB, "Names are in your client's language. Switching language starts new entries.", true)
+  end
+  return group
+end
+
+local function ClickGroup(metric, line)
+  local group = {}
+  if line.isTile then
+    Text(group, GREEN, "Click to open its category")
+  elseif line.canExpand and metric.details then
+    Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
+  elseif line.canExpand then
+    Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
+  end
+  if not line.charKey then
+    Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
+      or "Right-click to show on the Dashboard")
+  end
+  return group
+end
+
+-- A row's or tile's tooltip: for the character the row shows (a per-character row), else the
+-- picker's.
 local function ShowStatTooltip(line)
   local metric = line.metric
   if not metric then
     return
   end
   if line.detail then
-    -- A row under an opened one: a number or range of /roll, a level.
-    GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(line.detail.label, 1, 1, 1)
-    for _, pair in ipairs(line.detail.tooltip or {}) do
-      GameTooltip:AddDoubleLine(pair[1], pair[2], 1, 0.82, 0, 1, 1, 1)
-    end
-    if line.detail.tooltip then
-      GameTooltip:Show()
-    else
+    -- A row under an opened one: a number or range of /roll, a level. Without details of its
+    -- own the row says it all.
+    if not line.detail.tooltip then
+      GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
       GameTooltip:Hide()
+      return
     end
+    local title, pairsGroup = {}, {}
+    Text(title, WHITE, line.detail.label)
+    for _, pair in ipairs(line.detail.tooltip) do
+      Pair(pairsGroup, WHITE, pair[1], pair[2])
+    end
+    ShowGroups(line, { title, pairsGroup })
     return
   end
-  local key
+  local key = line.charKey or CharKey()
   if line.charKey then
-    key = line.charKey
+    ShowGroups(line, {
+      TitleGroup(metric, line),
+      ListGroup(metric, key),
+      NumbersGroup(metric, key),
+    })
+  elseif key == ns.COMPARED_KEY then
+    ShowGroups(line, {
+      TitleGroup(metric, line, true),
+      ListGroup(metric, key),
+      CompareGroup(metric),
+      ClickGroup(metric, line),
+    })
   else
-    key = CharKey()
+    ShowGroups(line, {
+      TitleGroup(metric, line),
+      ListGroup(metric, key),
+      NumbersGroup(metric, key),
+      NoteGroup(metric),
+      ClickGroup(metric, line),
+    })
   end
-  GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
-  GameTooltip:AddLine(metric.label, 1, 1, 1)
-  if line.charKey then
-    GameTooltip:AddLine(CharacterName(key))
-  elseif line.holder then
-    GameTooltip:AddLine("Character: " .. line.holder, 1, 1, 1)
-  end
-  if metric.kind == "keyed" then
-    local entries = {}
-    for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
-      entries[#entries + 1] = { name = name, count = count }
-    end
-    table.sort(entries, function(a, b)
-      if a.count ~= b.count then
-        return a.count > b.count
-      end
-      return a.name < b.name
-    end)
-    for i = 1, math.min(TOOLTIP_TOP, #entries) do
-      local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
-      local name = entries[i].name
-      if type(metric.nameFormat) == "function" then
-        name = metric.nameFormat(name)
-      elseif metric.nameFormat then
-        name = metric.nameFormat:format(name)
-      end
-      GameTooltip:AddDoubleLine(name, count, 1, 0.82, 0, 1, 1, 1)
-    end
-    if #entries > TOOLTIP_TOP then
-      GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
-    end
-  end
-  if key == ns.COMPARED_KEY then
-    -- Another player: only the game's statistics, and yours to compare with.
-    local value = ns.GetStat(key, metric.id)
-    GameTooltip:AddLine(GAME_ICON_TEXT .. " From the game's statistics", 0.6, 0.6, 0.6)
-    local mine, _, mineFromGame = ns.GetStat(ns.charKey, metric.id)
-    GameTooltip:AddLine("You: " .. ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine))
-      .. (mineFromGame and " " .. GAME_ICON_TEXT or ""), 1, 1, 1)
-    if metric.language == "english" and not ns.IsEnglishClient() then
-      GameTooltip:AddLine("Not read in your game client's language: needs English", 1, 0.3, 0.3, true)
-    elseif value == nil then
-      GameTooltip:AddLine("No value for this player", 0.6, 0.6, 0.6)
-    end
-    if not line.charKey then
-      GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
-        or "Right-click to show on the Dashboard", 0, 1, 0)
-    end
-    GameTooltip:Show()
-    return
-  end
-  local _, _, fromGame = ns.GetStat(key, metric.id)
-  if fromGame then
-    local source = metric.gameSource or "the game's statistics"
-    GameTooltip:AddLine(GAME_ICON_TEXT .. " Lifetime, from " .. source, 0.6, 0.6, 0.6)
-  elseif metric.gameOnly then
-    GameTooltip:AddLine("From the game's statistics: no value yet", 0.6, 0.6, 0.6)
-  end
-  if not metric.gameOnly then
-    local since, latest = ns.GetSince(key, metric.id)
-    if since then
-      local own = ""
-      if fromGame then
-        own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
-      end
-      local coverage = ns.GetCoverage(key, metric.id)
-      if coverage then
-        coverage = " (" .. ns.FormatCoverage(coverage) .. " of played time)"
-      end
-      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since) .. (coverage or ""),
-        0.6, 0.6, 0.6, true)
-      if latest and latest > since then
-        GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
-      end
-    end
-    if not since and not fromGame then
-      GameTooltip:AddLine("Countless: not counted yet (no login since this stat was added)", 0.6, 0.6, 0.6)
-    end
-  end
-  if metric.language == "english" then
-    if ns.IsEnglishClient() then
-      GameTooltip:AddLine("English game client only", 0.6, 0.6, 0.6)
-    else
-      GameTooltip:AddLine("Not counted in your game client's language: needs English", 1, 0.3, 0.3, true)
-    end
-  elseif metric.language == "names" then
-    GameTooltip:AddLine("Names are in your game client's language; switching language starts new entries",
-      0.6, 0.6, 0.6, true)
-  end
-  if metric.note then
-    GameTooltip:AddLine(metric.note, 0.6, 0.6, 0.6, true)
-  end
-  if line.canExpand and metric.details then
-    GameTooltip:AddLine(expanded[metric.id] and "Click to close" or "Click to open", 0, 1, 0)
-  elseif line.canExpand then
-    GameTooltip:AddLine(expanded[metric.id] and "Click to hide the characters" or "Click to compare characters",
-      0, 1, 0)
-  end
-  if not line.charKey then
-    GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
-      or "Right-click to show on the Dashboard", 0, 1, 0)
-  end
-  GameTooltip:Show()
 end
 
 local function HideTooltip()
@@ -959,7 +1041,7 @@ local function ShowTileTooltip(tile)
   if tile.info then
     GameTooltip:SetOwner(tile, "ANCHOR_RIGHT")
     GameTooltip:AddLine(tile.label:GetText(), 1, 1, 1)
-    GameTooltip:AddLine(tile.info, 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine(tile.info, 1, 0.82, 0, true)
     GameTooltip:Show()
   end
 end
@@ -993,6 +1075,7 @@ local function CreateSummary()
     local column, row = (i - 1) % TILE_COLUMNS, math.floor((i - 1) / TILE_COLUMNS)
     tile:SetSize(tileWidth, TILE_HEIGHT)
     tile.valueFont, tile.moneyFont = valueFont, moneyFont
+    tile.isTile = true
     tile.x, tile.y = TILE_GAP + column * (tileWidth + TILE_GAP), -34 - row * (TILE_HEIGHT + TILE_GAP)
     tile:SetPoint("TOPLEFT", frame, "TOPLEFT", tile.x, tile.y)
     tile.value:SetPoint("TOP", tile, "TOP", 0, -8)

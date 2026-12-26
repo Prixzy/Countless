@@ -141,7 +141,7 @@ t.test("the tooltip says the value is from /played", function()
   line:GetScript("OnEnter")(line)
   local found = false
   for _, l in ipairs(wow.tooltip) do
-    if tostring(l):find("Lifetime, from /played", 1, true) then
+    if tostring(l):find("Lifetime, from /played ", 1, true) then
       found = true
     end
   end

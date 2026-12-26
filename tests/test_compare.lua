@@ -202,8 +202,8 @@ t.test("rows show their values, the tooltip shows yours", function()
   t.eq(line.toggle:IsShown(), false, "no per-character rows")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("You: 3"), true, "yours")
-  t.eq(tooltipHas("counted since"), false, "nothing about Countless counting")
+  t.eq(tooltipHas("You |TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t | 3"), true, "yours")
+  t.eq(tooltipHas("Counting since"), false, "nothing about Countless counting")
   t.eq(tooltipHas("Right-click to"), true, "summary hint stays")
   local abandoned = ns.METRIC_BY_ID.questsAbandoned
   t.eq(ns.HasValue(ns.COMPARED_KEY, abandoned, nil), false, "no game value")
@@ -426,6 +426,34 @@ t.test("your own view is unchanged after inspecting", function()
   t.eq(parts.summary.frame:IsShown(), true, "an empty category falls back to the summary")
 end)
 
+t.test("inspecting: every tooltip has single empty lines, their value above yours", function()
+  local parts = ns.GetWindowParts()
+  t.eq(ns.compared ~= nil, true, "compared")
+  local checked = 0
+  for _, button in ipairs(parts.categoryButtons) do
+    click(button)
+    for _, line in ipairs(parts.lines) do
+      if line:IsShown() and line.metric and not line.detail then
+        wow.tooltip = {}
+        line:GetScript("OnEnter")(line)
+        local lines, you = wow.tooltip, nil
+        for i, text in ipairs(lines) do
+          if text == " " then
+            t.eq(i > 1 and i < #lines and lines[i - 1] ~= " ", true, "empty lines of " .. line.metric.id)
+          elseif tostring(text):find("^You") then
+            you = i
+          end
+        end
+        t.eq(tostring(lines[(you or 0) - 1]):find("Dolf Redmane", 1, true) ~= nil, true,
+          "theirs, then yours: " .. line.metric.id)
+        t.eq(tooltipHas("Counting since"), false, "no Countless numbers")
+        checked = checked + 1
+      end
+    end
+  end
+  t.eq(checked > 20, true, "the game's stats seen: " .. checked)
+end)
+
 t.test("inspecting in another language: boss kills say they need English", function()
   local parts = ns.GetWindowParts()
   t.eq(ns.compared ~= nil, true, "compared")
@@ -438,7 +466,7 @@ t.test("inspecting in another language: boss kills say they need English", funct
   local line = row("Different bosses killed")
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("needs English"), true, "says why")
-  t.eq(tooltipHas("No value for this player"), false, "not blamed on the player")
+  t.eq(tooltipHas("Not read in your game client's language"), true, "not read, as they are another player")
   click(parts.summaryButton)
   ns.IsEnglishClient = english
 end)

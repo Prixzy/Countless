@@ -262,7 +262,7 @@ t.test("the tooltip shows the share of played time a stat was counted for", func
   local line = row("Logins")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("% of played time)"), true, "coverage")
+  t.eq(tooltipHas("% of played time"), true, "coverage")
   char.game = savedGame
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
@@ -315,9 +315,9 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   local line = row("Zones visited")
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("Westfall | 1"), true, "zone with its count")
-  t.eq(tooltipHas("counted since"), true, "start date")
-  t.eq(tooltipHas("started later"), false, "one character")
-  t.eq(tooltipHas("Names are in your game client's language"), true, "language note")
+  t.eq(tooltipHas("Counting since | "), true, "start date")
+  t.eq(tooltipHas("Some characters since"), false, "one character")
+  t.eq(tooltipHas("Names are in your client's language"), true, "language note")
 end)
 
 t.test("a long list stops at the top 10", function()
@@ -360,7 +360,12 @@ t.test("all characters: summed, records with their holder", function()
   wow.tooltip = {}
   local line = row("Logins")
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("started later"), true, "some characters started later")
+  t.eq(tooltipHas("Some characters since"), false, "all started on the same day")
+  CountlessDB.chars["Alt-Forever"].since.logins = 200000 -- two days later
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Some characters since | 03 Jan 1970"), true, "some characters started later")
+  CountlessDB.chars["Alt-Forever"].since.logins = 5000
   click(parts.categoryButtons[3])
   t.eq(value("Most gold owned"), "99g 99s 99c |cffd8d0c0(Alt)|r", "record holder")
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
@@ -402,7 +407,7 @@ t.test("every row expands to each character's value, in every view", function()
   wow.tooltip = {}
   rows[1]:GetScript("OnEnter")(rows[1])
   t.eq(tooltipHas("Alt"), true, "tooltip names the character")
-  t.eq(tooltipHas("counted since 01 Jan 1970"), true, "and that character's start date")
+  t.eq(tooltipHas("Counting since | 01 Jan 1970"), true, "and that character's start date")
   t.eq(tooltipHas("Click to"), false, "a character's row doesn't expand")
 
   click(parts.categoryButtons[3]) -- Wealth
@@ -684,7 +689,7 @@ t.test("hiding empty stats in per-character rows", function()
   t.eq(last.value:GetText(), "|cff888888--|r", "shown as --")
   wow.tooltip = {}
   last:GetScript("OnEnter")(last)
-  t.eq(tooltipHas("not counted yet"), true, "the tooltip says why")
+  t.eq(tooltipHas("Counting since | your next login"), true, "the tooltip says why")
   local before = #rows
   CountlessDB.settings.hideEmpty = true
   ns.RefreshWindow()
@@ -933,6 +938,115 @@ t.test("moving the window saves its position", function()
   local w = ns.GetWindowParts().window
   w:GetScript("OnDragStop")(w)
   t.eq(CountlessDB.settings.window.point, "CENTER", "saved")
+end)
+
+local function view(key)
+  click(ns.GetWindowParts().picker)
+  click(menuButton(key))
+end
+
+-- The tooltip's lines for a row or tile.
+local function tooltipOf(line)
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  return wow.tooltip
+end
+
+t.test("the tooltip's groups come in order, with an empty line between them", function()
+  local parts = ns.GetWindowParts()
+  if not parts.window:IsShown() then
+    ns.ToggleWindow()
+  end
+  view(KEY)
+  click(parts.categoryButtons[6]) -- Travel
+  local lines = tooltipOf(row("Zones visited"))
+  local function at(text)
+    for i, line in ipairs(lines) do
+      if tostring(line):find(text, 1, true) then
+        return i
+      end
+    end
+    error("not in the tooltip: " .. text)
+  end
+  local metric = ns.METRIC_BY_ID.zones
+  t.eq(at("Zones visited"), 1, "title")
+  t.eq(at(metric.about), 2, "what it counts, right under the name")
+  t.eq(lines[3], " ", "then a space")
+  t.eq(at("Zone 14 | 14") > at(metric.about), true, "then the list")
+  t.eq(at("Counting since") > at("and "), true, "then the numbers")
+  t.eq(at(metric.note) > at("Counting since"), true, "then the note")
+  t.eq(at("Names are in") == at(metric.note) + 1, true, "the language line with it")
+  t.eq(at("Right-click") > at("Names are in"), true, "clicks last")
+  local click1 = lines[#lines - 1]:find("Click to", 1, true) and #lines - 1 or #lines
+  t.eq(lines[click1 - 1], " ", "space before the clicks")
+end)
+
+-- Every stat row and character row of every category, and every tile.
+local function checkSpacing(what)
+  local parts = ns.GetWindowParts()
+  local checked, characterRowsSeen = 0, 0
+  local function check(line)
+    local lines = tooltipOf(line)
+    for i, text in ipairs(lines) do
+      if text == " " then
+        t.eq(i > 1 and i < #lines and lines[i - 1] ~= " ", true, what .. ": empty lines of " .. line.metric.id)
+      end
+    end
+    checked = checked + 1
+  end
+  for _, button in ipairs(parts.categoryButtons) do
+    click(button)
+    local stats = {}
+    for _, line in ipairs(parts.lines) do
+      if line:IsShown() and line.metric and not line.charKey and not line.detail then
+        stats[#stats + 1] = line.metric.id
+        check(line)
+      end
+    end
+    for _, id in ipairs(stats) do
+      for _, line in ipairs(parts.lines) do
+        if line:IsShown() and line.metric and line.metric.id == id and line.canExpand and not line.metric.details then
+          click(line)
+          for _, child in ipairs(parts.lines) do
+            if child:IsShown() and child.charKey and child.metric.id == id then
+              check(child)
+              local about, note = child.metric.about, child.metric.note
+              for _, text in ipairs(wow.tooltip) do
+                t.eq(text ~= about and text ~= note, true, what .. ": only the stat's row explains " .. id)
+              end
+              characterRowsSeen = characterRowsSeen + 1
+            end
+          end
+          click(line)
+          break
+        end
+      end
+    end
+  end
+  return checked, characterRowsSeen
+end
+
+t.test("no stat's tooltip has a double, first or last empty line", function()
+  -- Rows only open to characters with two of them saved.
+  local second = { name = "Second", realm = "Forever", class = "MAGE", stats = {}, since = {} }
+  CountlessDB.chars["Player-9-0000000E"] = second
+  for _, key in ipairs({ KEY, false }) do
+    view(key)
+    local what = key and "own" or "all characters"
+    local stats, characters = checkSpacing(what)
+    t.eq(stats >= #ns.METRICS, true, what .. ": every stat seen")
+    t.eq(characters > #ns.METRICS, true, what .. ": character rows seen: " .. characters)
+  end
+  CountlessDB.chars["Player-9-0000000E"] = nil
+  view(KEY)
+end)
+
+t.test("a Dashboard tile says that a click opens its category", function()
+  click(ns.GetWindowParts().summaryButton)
+  local jumps = tile("Jumps")
+  local lines = tooltipOf(jumps)
+  t.eq(lines[#lines - 1], "Click to open its category", "hint")
+  t.eq(lines[#lines], "Right-click to remove from the Dashboard", "and the other one")
 end)
 
 t.done()
