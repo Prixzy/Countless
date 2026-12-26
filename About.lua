@@ -153,7 +153,8 @@ ns.ABOUT = {
   killingBlows = { "Kills where you struck the last blow." },
   worldKillingBlows = { "Killing blows out in the world." },
   honorKills = { "Kills of enemy players that gave honor." },
-  duels = { "Duels you were in that had a winner, also when someone fled.", "Duels between other players don't count." },
+  duels = { "Duels you were in that had a winner, also when someone fled.",
+    "Duels between other players don't count." },
   duelsWon = { "Duels you won, also when the other player fled." },
 
   -- Deaths
