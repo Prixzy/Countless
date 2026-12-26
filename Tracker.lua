@@ -863,7 +863,13 @@ end
 -- data.quantity is how many were made; at least one.
 function handlers.TRADE_SKILL_ITEM_CRAFTED_RESULT(data)
   local quantity = ns.IsReadable(data) and type(data) == "table" and data.quantity
-  ns.Add("itemsCrafted", ns.IsReadable(quantity) and type(quantity) == "number" and quantity >= 1 and quantity or 1)
+  quantity = ns.IsReadable(quantity) and type(quantity) == "number" and quantity >= 1 and quantity or 1
+  ns.Add("itemsCrafted", quantity)
+  -- By item ID, so the list is the same in every client language (the name is looked up when shown).
+  local itemID = ns.IsReadable(data) and type(data) == "table" and data.itemID
+  if ns.IsReadable(itemID) and type(itemID) == "number" and itemID > 0 then
+    ns.AddKeyed("craftedItems", tostring(itemID), quantity)
+  end
 end
 
 function handlers.CHAT_MSG_CURRENCY()

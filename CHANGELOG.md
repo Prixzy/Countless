@@ -9,6 +9,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- "Most crafted item" under Skills: the item you've made the most of. Open the row to see every item
+  and how many you've made. Counted from now on, in every client language.
 - The Dashboard shows how much of your played time Countless was there for. Hover it for the two
   times behind the share.
 - Every stat's tooltip now says what it counts.
