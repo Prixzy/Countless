@@ -1048,19 +1048,16 @@ local function ShowTileTooltip(tile)
 end
 
 local function ShowShareTooltip(line)
-  GameTooltip:SetOwner(line, "ANCHOR_TOP")
-  GameTooltip:AddLine("Played time counted", 1, 1, 1)
-  GameTooltip:AddLine("How much of the time played (/played) Countless has been loaded for.", 1, 0.82, 0, true)
-  GameTooltip:AddLine(" ")
-  local r, g, b = unpack(GREY_RGB)
-  GameTooltip:AddDoubleLine("Counted by Countless", ns.FormatDuration(line.counted), r, g, b, 1, 1, 1)
-  GameTooltip:AddDoubleLine("Played (/played)", ns.FormatDuration(line.played), r, g, b, 1, 1, 1)
-  GameTooltip:AddLine(" ")
+  local title, times, notes = {}, {}, {}
+  Text(title, WHITE, "Played time counted")
+  Text(title, GOLD_RGB, "How much of the time played (/played) Countless has been loaded for.", true)
+  Pair(times, GREY_RGB, "Counted by Countless", ns.FormatDuration(line.counted))
+  Pair(times, GREY_RGB, "Played (/played)", ns.FormatDuration(line.played))
   if line.all then
-    GameTooltip:AddLine("Only characters you've logged in to with Countless, as of their last login.", r, g, b, true)
+    Text(notes, GREY_RGB, "Only characters you've logged in to with Countless, as of their last login.", true)
   end
-  GameTooltip:AddLine("Stats added later cover less: see each stat's tooltip.", r, g, b, true)
-  GameTooltip:Show()
+  Text(notes, GREY_RGB, "Stats added later cover less: see each stat's tooltip.", true)
+  ShowGroups(line, { title, times, notes })
 end
 
 local function CreateSummary()
@@ -1147,6 +1144,7 @@ local function CreateSummary()
   share:SetPoint("TOPLEFT", frame, "TOPLEFT", share.x, share.y)
   share.text = share:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   share.text:SetPoint("CENTER", share, "CENTER", 0, 0)
+  share.text:SetWidth(width - TILE_GAP * 2) -- a long name wraps to a second line
   share:SetScript("OnEnter", ShowShareTooltip)
   share:SetScript("OnLeave", HideTooltip)
   summary.share = share
@@ -1173,14 +1171,11 @@ local function SetSummaryTeaser(text)
   share:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", share.x, share.y - shift)
 end
 
--- "Countless was there for 62% of my played time". Hidden while inspecting (there's no /played
--- for another player) and until /played is known.
+-- "Countless was there for 62% of my played time". Hidden until /played is known, and while
+-- inspecting: another player has no /played, so no coverage.
 local function RefreshShare(key)
   local line = summary.share
-  local share, counted, played
-  if not Inspecting() then
-    share, counted, played = ns.GetCoverage(key, "sessionTime")
-  end
+  local share, counted, played = ns.GetCoverage(key, "sessionTime")
   line:SetShown(share ~= nil)
   if not share then
     return

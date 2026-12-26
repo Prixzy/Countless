@@ -565,6 +565,17 @@ t.test("coverage: the share of /played time a stat has been counted for", functi
   char.game = { sessionTime = 7000 }
   char.stats.sessionTime = 900
   t.eq(ns.GetCoverage(nil, "deaths"), 0.125, "all characters: (900 + 100) of (7000 + 1000)")
+  -- A /played total saved before Countless's own count caught up: that character counts as 100%.
+  CountlessDB.chars["Alt-Forever"] = {
+    name = "Alt", stats = { sessionTime = 120 }, game = { sessionTime = 100 }, sinceTime = { deaths = 0 },
+  }
+  local share, counted, played = ns.GetCoverage("Alt-Forever", "deaths")
+  t.eq(share, 1, "never over 100%")
+  t.eq(counted, 100, "no more counted than played")
+  t.eq(played, 100, "played")
+  _, counted, played = ns.GetCoverage(nil, "deaths")
+  t.eq(counted, 1000, "all characters: (900 + 100, not 120)")
+  t.eq(played, 7100, "of (7000 + 100)")
   CountlessDB.chars["Alt-Forever"] = nil
   char.stats.sessionTime, char.game = savedOwn, savedGame
   t.eq(ns.FormatCoverage(0.5), "50%", "percent")

@@ -897,10 +897,15 @@ t.test("the summary shows the Hardcore teaser and moves the tiles down for it", 
   t.eq(summary.teaser:IsShown(), true, "teaser shown")
   t.eq(summary.teaser:GetText():find("Hardcore arrives in", 1, true) ~= nil, true, "text")
   t.eq(summary.shift > 0, true, "tiles moved down")
+  local function shareY()
+    return summary.share.points[#summary.share.points][5]
+  end
+  t.eq(shareY(), summary.share.y - summary.shift, "the share line too")
   game.serverTime = ns.HARDCORE_LAUNCH + 30 * 86400
   ns.RefreshWindow()
   t.eq(summary.teaser:IsShown(), false, "gone a week after launch")
   t.eq(summary.shift, 0, "tiles back in their old places")
+  t.eq(shareY(), summary.share.y, "and the share line")
   game.serverTime = ns.HARDCORE_LAUNCH + 100
   CountlessDB.chars["Player-1-HC"] = { ruleset = "Hardcore" }
   ns.RefreshWindow()
@@ -1066,7 +1071,8 @@ t.test("the Dashboard shows the share of played time Countless was there for", f
   t.eq(text, "Countless was there for 50% of my played time", "own")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("Played (/played)"), true, "the two times")
+  t.eq(tooltipHas("Counted by Countless | " .. ns.FormatDuration(3600)), true, "counted")
+  t.eq(tooltipHas("Played (/played) | " .. ns.FormatDuration(7200)), true, "played")
 
   CountlessDB.chars["Player-9-0000000F"] = {
     name = "Alt", stats = { sessionTime = 300 }, game = { sessionTime = 2800 }, since = {},
