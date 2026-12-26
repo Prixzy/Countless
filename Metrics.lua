@@ -23,7 +23,7 @@
 --   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
 --            ranges, levels, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
---   note     extra tooltip line (a caveat the player should know).
+--   about, note  the tooltip's texts: what it counts, and a caveat. All of them are in About.lua.
 --   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s", or a function).
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
@@ -247,32 +247,8 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
-ns.METRIC_BY_ID.timesCamped.note = "How often you gathered around a campfire."
--- Where gold goes (Money.lua): one cause per change of money, so these never add up to more than
--- Gold earned and Gold spent.
-ns.METRIC_BY_ID.goldOnRepairs.note = "Repair all, and one item at a time at a vendor. Repairs paid by a guild "
-  .. "aren't counted."
-ns.METRIC_BY_ID.goldAtVendors.note = "Anything else you pay while a vendor's window is open."
-ns.METRIC_BY_ID.goldOnTraining.note = "Paid while a trainer's window is open."
-ns.METRIC_BY_ID.goldAtAuction.note = "Bids, buyouts and deposits."
-ns.METRIC_BY_ID.goldFromAuctions.note = "Money taken from a sale's mail; the mail's invoice must be readable."
-ns.METRIC_BY_ID.goldFromMail.note = "Money taken from other mail, such as gold sent by a player or a refund."
-ns.METRIC_BY_ID.goldTradedAway.note = "Counted for completed trades only, from the amounts in the trade window."
-ns.METRIC_BY_ID.goldFromTrades.note = "Counted for completed trades only, from the amounts in the trade window."
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
-ns.METRIC_BY_ID.timePerLevel.note = "The average of the levels you finished; until then, the level you're on. "
-  .. "Levels before Countless was installed are missing, except the level you were on when you first logged in."
-ns.METRIC_BY_ID.timeDead.note = "Dead or a ghost."
-ns.METRIC_BY_ID.timeAFK.note = "Not counted where the game hides your AFK flag."
-ns.METRIC_BY_ID.timeResting.note = "In an inn or a city, where you rest."
-ns.METRIC_BY_ID.timeMounted.note = "On a mount, not counting flight paths."
 -- Damage and healing: the game's damage meter, the player's own entry.
-for _, id in ipairs({ "damageDone", "mostDamageFight", "overkill", "spellDamage", "healingDone", "absorbs",
-  "damageTaken", "avoidableDamage", "interrupts", "dispels" }) do
-  ns.METRIC_BY_ID[id].note = "From the game's damage meter. Pets may or may not be included."
-end
-ns.METRIC_BY_ID.mostDamageFight.note = "From the game's damage meter: the biggest total in one of its fights."
-ns.METRIC_BY_ID.spellDamage.note = "The 100 spells with the most damage; spell names show in your client's language."
 ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
   return ns.SpellName(key)
 end
@@ -289,36 +265,11 @@ end
 ns.METRIC_BY_ID.timeStanding.compute = function(_, charKey)
   return ns.StandingTime(charKey)
 end
-for _, id in ipairs({ "distanceOnFoot", "distanceMounted", "distanceSwimming", "distanceInVehicles",
-  "distanceFlown" }) do
-  ns.METRIC_BY_ID[id].note = "Worked out from where you were a few times a second while moving. "
-    .. "Not counted where the game hides your position (dungeons), and teleports are left out."
-end
-ns.METRIC_BY_ID.distance.note = "All the ways added up."
-ns.METRIC_BY_ID.distanceMounted.note = "Moving on a mount, not counting flight paths."
-ns.METRIC_BY_ID.distanceInVehicles.note = "In a vehicle, as the game counts it."
-ns.METRIC_BY_ID.distanceFlown.note = "Flight paths, from where you were once a second. Boats and zeppelins "
-  .. "aren't counted."
-ns.METRIC_BY_ID.steps.note = "An estimate: one step for every 2.4 yards on foot, about what a running "
-  .. "character covers. The game has no step counter."
-ns.METRIC_BY_ID.timeOnFoot.note = "Time spent moving on foot, from starting to stopping."
-ns.METRIC_BY_ID.timeRiding.note = "Time spent moving on a mount, not counting flight paths."
-ns.METRIC_BY_ID.timeSwimming.note = "Time spent moving while swimming."
-ns.METRIC_BY_ID.timeStanding.note = "Time logged in, minus the time moving and on flight paths, from when Countless "
-  .. "started counting movement. Time in vehicles and on boats, zeppelins and the tram counts as standing still."
 
 -- Loot, skills, reputation and duels (Messages.lua).
-ns.METRIC_BY_ID.itemsLooted.note = "Your own loot messages: stacks count as the number of items. "
-  .. "Quest rewards and crafted items aren't looted."
 ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
-ns.METRIC_BY_ID.fishingCatches.note = "Each time you looted a catch."
-ns.METRIC_BY_ID.containersOpened.note = "Each chest, lockbox, clam or quest object once, even if you take nothing. "
-  .. "Ore, herbs and fishing don't count."
-ns.METRIC_BY_ID.containersReopened.note = "Each time you open a chest, lockbox, clam or quest object again."
-ns.METRIC_BY_ID.containerKinds.note = "Different names, however often you opened them. A chest the game gave no "
-  .. "name for is told apart by its type number."
 -- An item's name in the client's language, or nil while the game doesn't know it.
 function ns.ItemName(itemID)
   if not (C_Item and C_Item.GetItemNameByID) then
@@ -363,20 +314,11 @@ ns.METRIC_BY_ID.containerKinds.compute = function(_, charKey)
   end
   return next(names) and names or nil
 end
-ns.METRIC_BY_ID.chestsLeft.note = "Chests and quest objects you closed with something still in them. "
-  .. "Come back and empty one, and it no longer counts. A full bag counts too."
-ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many times you mine it."
-ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
-ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."
 ns.METRIC_BY_ID.skillUps.language = "names" -- skill names in the client's language
-ns.METRIC_BY_ID.skillUps.note = "Professions and weapon skills. A few may be missed: the game hides some "
-  .. "messages in combat."
 ns.METRIC_BY_ID.skillUps.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "skillNames")
 end
-ns.METRIC_BY_ID.itemsCrafted.note = "Items made with a profession, by the number you get."
 ns.METRIC_BY_ID.repGained.language = "names" -- faction names in the client's language
-ns.METRIC_BY_ID.repGained.note = "From the game's reputation messages; open the row for each faction."
 ns.METRIC_BY_ID.repGained.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repGainedBy")
 end
@@ -384,38 +326,15 @@ ns.METRIC_BY_ID.repLost.language = "names"
 ns.METRIC_BY_ID.repLost.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repLostBy")
 end
-ns.METRIC_BY_ID.duels.note = "Only duels you were in."
 -- Mail and durability (Mail.lua, Durability.lua).
 ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
   return ns.MailRecipientName(key)
 end
-ns.METRIC_BY_ID.mailRecipients.note = "Who you mailed, from this character: at most 200 different pairs. Names stay "
-  .. "in your own SavedVariables."
-ns.METRIC_BY_ID.lootWindows.note = "Every time you open something to loot: corpses, chests, veins, herbs, "
-  .. "fishing. Opening the same one again counts again."
-ns.METRIC_BY_ID.mailsSent.note = "Counted when the game confirms the mail or the postage leaves your purse."
-ns.METRIC_BY_ID.goldMailed.note = "Gold attached to mails. Cash on delivery isn't gold you sent; postage is in the "
-  .. "game's own gold statistic."
-ns.METRIC_BY_ID.durabilityLost.note = "Points your equipped items lost, from deaths and from fighting. Repairs and "
-  .. "changing gear don't count."
-ns.METRIC_BY_ID.itemsBroken.note = "Each time an equipped item reached 0 durability."
 -- Activity counters (Activity.lua, Tracker.lua).
 ns.METRIC_BY_ID.emotes.nameFormat = function(key)
   return ns.EmoteName(key)
 end
-ns.METRIC_BY_ID.emotesUsed.note = "Every emote you used: typed, from the menu or from a button."
-ns.METRIC_BY_ID.emotes.note = "With how often you used each. At most 300 different ones."
-ns.METRIC_BY_ID.saysSent.note = "Only counted, never read. Not counted where the game hides who said it."
-ns.METRIC_BY_ID.yellsSent.note = ns.METRIC_BY_ID.saysSent.note
-ns.METRIC_BY_ID.spellsCast.note = "Every spell that went off, including instant and automatic ones."
-ns.METRIC_BY_ID.targetsSelected.note = "Each time you picked a new target."
 ns.METRIC_BY_ID.subzones.language = "names" -- place names in the client's language
-ns.METRIC_BY_ID.subzones.note = "Each time you entered a place: the area name in the zone, such as a town or a "
-  .. "valley. Places you fly over count too. At most 1,500 different places."
-ns.METRIC_BY_ID.zones.note = "Zones you fly over count too."
-ns.METRIC_BY_ID.zoneChanges.note = ns.METRIC_BY_ID.zones.note
-ns.METRIC_BY_ID.hearthstones.note = "The game's own number, with Countless's count from when it started."
-ns.METRIC_BY_ID.questsAbandoned.note = "The game's own number, with Countless's count from when it started."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
@@ -480,7 +399,6 @@ for id, compute in pairs(ROLL_COMPUTE) do
   ns.METRIC_BY_ID[id].compute = compute
 end
 ns.METRIC_BY_ID.rollAverage.noZero = true
-ns.METRIC_BY_ID.rollsAll.note = "Your /roll results and the loot rolls (need, greed and transmog) added up."
 
 -- Loot rolls (LootRolls.lua): what you rolled on group loot, from the game's loot history, once a
 -- drop is finished. Passes are never counted here (they're under Loot).
@@ -528,11 +446,6 @@ ns.METRIC_BY_ID.lootRollNeed.details = function(_, charKey)
 end
 ns.METRIC_BY_ID.lootRollGreed.details = function(_, charKey)
   return ns.LootRollRows(ns.GetLootRolls(charKey), "greed")
-end
-for _, id in ipairs({ "lootRollNeed", "lootRollNeedWon", "lootRollGreed", "lootRollGreedWon", "lootRoll1",
-  "lootRoll100", "lootRollAverage" }) do
-  ns.METRIC_BY_ID[id].note = "Group loot rolls, counted when the roll is over. Need includes main and off spec; "
-    .. "transmog counts in the 1s, 100s and the average only. Passes are under Loot."
 end
 
 local function Average(sum, n)
