@@ -62,6 +62,11 @@ function ns.FormatDate(t)
   return date("%d %b %Y, %H:%M", t)
 end
 
+-- A time() value -> "15 Dec 2026".
+function ns.FormatDay(t)
+  return date("%d %b %Y", t)
+end
+
 -- "|cffrrggbbName|r" in the class colour, or the plain name if the class isn't known.
 function ns.ClassColored(name, classFile)
   local color = classFile and C_ClassColor and C_ClassColor.GetClassColor(classFile)
