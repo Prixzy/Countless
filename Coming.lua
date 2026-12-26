@@ -43,6 +43,7 @@ ns.COMING = {
       "Your most flown routes and most visited flight masters",
       "Boat, zeppelin and tram trips",
       "What killed you",
+      "Time spent in each dungeon",
       "The levels of the players you've killed",
       "A calendar of when you play",
       "Your own stats, made from two others",
