@@ -172,6 +172,14 @@ t.test("a finished drop without our roll number yet waits; counted once when it 
   t.eq(loot().need[45][1], 1, "once")
 end)
 
+t.test("a Greed beaten by Need gets no number: nothing counted, no error", function()
+  local last = CountlessCharDB.lootDrops[#CountlessCharDB.lootDrops]
+  drop(24, 1, finished(mine(3, nil, false)))
+  wow.fire("LOOT_HISTORY_UPDATE_DROP", 24, 1)
+  t.eq(loot().greed[12][1], 1, "greed numbers unchanged")
+  t.eq(CountlessCharDB.lootDrops[#CountlessCharDB.lootDrops], last, "not remembered")
+end)
+
 t.test("no loot history, missing events: no error", function()
   local saved = C_LootHistory
   C_LootHistory = nil

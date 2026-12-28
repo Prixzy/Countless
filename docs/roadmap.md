@@ -118,9 +118,9 @@ One event each, rare, plain counters (PR #15), except currency gained (counted a
 reward messages) and groups left (not counted: leaving isn't interesting on its own). Need,
 greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
-login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
-groups joined on `/reload` (46), crowd control (47), guild
-messages (59), mounts vs flight paths (62), loot rolls (63). "Times camped" is
+login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Since then
+also groups joined on `/reload` (46) and loot rolls (63), 2026-12-28. Open: crowd control (47), a
+guildmate's guild line (59) and mounts vs flight paths (62). "Times camped" is
 only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
@@ -146,7 +146,7 @@ Start/stop timers and money diffs around rare events.
 - Time (**built, PR #39 (C1) merged 2026-12-22; checks 83-86 passed, riding waits for a mount**): per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
-- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-89 passed, 90 open**): gold spent on repairs, at
+- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-90 passed**): gold spent on repairs, at
   vendors, on training and at the auction house, gold from auction sales and from mail, gold
   given and received in trades. Not built: gold on flights (the game counts "Gold spent on
   travel"), from quests (the game counts it), average gold per day (derived).
@@ -328,7 +328,7 @@ Next, using that data:
 The owner wants this in the first release: look at another player's stats. Two kinds, two ways:
 
 - **The game's statistics of any player** (first release, decided 2026-12-21; **built, PR #31
-  merged 2026-12-21; checks 75–77 open**): target a player, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
+  merged 2026-12-21; checks 75–77 passed**): target a player, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
   (✅ in the Forever reference) and read `GetComparisonStatistic(id)` for the same statistics
   `GameStats.lua` reads. Works on anyone, with or without Countless. Shown side by side with
   yours on hover (`/cl inspect`). Both functions are undocumented but return readable
@@ -353,7 +353,7 @@ Merged 2026-12-25 (#72, #74, #75) after the owner tried it in game.
 that entries added to the game's unit menus can break the game's own entries, and the button
 gives the same result. The owner asked for the entry and can overrule this.
 
-### Inspecting: its own Dashboard, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
+### Inspecting: its own Dashboard, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 passed)
 
 Inspecting a player only gives the game's statistics (30 of the 165 stats). Decided by
 the owner, before 1.0.0:
@@ -537,10 +537,10 @@ The owner's must-haves, collected from the decisions above:
 - The checks under "Needed for 1.0.0" in KitProbe's `/probe` window passed. The others, mount
   checks included, may stay open (owner, 2026-12-24).
 - Anything that polls (Circles run and the distance stats): measure the cost in game (check 99, passed).
-- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) and loot
-  rolls (101) are still open (2026-12-26).
+- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) is open, and
+  the `/reload` after a won loot roll (101) (2026-12-28).
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
-  #31), checks 75 and 76 passed, 77 open. In game: the event fires with the target's GUID and
+  #31), checks 75–77 passed. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
