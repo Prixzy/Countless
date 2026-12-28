@@ -537,8 +537,8 @@ The owner's must-haves, collected from the decisions above:
 - The checks under "Needed for 1.0.0" in KitProbe's `/probe` window passed. The others, mount
   checks included, may stay open (owner, 2026-12-24).
 - Anything that polls (Circles run and the distance stats): measure the cost in game (check 99, passed).
-- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) is open, and
-  the `/reload` after a won loot roll (101) (2026-12-28).
+- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) is still
+  open (2026-12-28).
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
   #31), checks 75–77 passed. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
