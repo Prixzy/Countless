@@ -64,7 +64,7 @@ local inspectButton -- "Inspect target", at the top right
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
 local hardcoreButton, comingButton -- the two buttons after the real categories
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
-local coming -- the "Coming next" page: { frame, boxes = { ... } }
+local coming -- the "Coming next" page: { frame, scroll, list, footer, texts, boxes }
 local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
@@ -1303,46 +1303,98 @@ local function ClearComingFocus()
   end
 end
 
--- Same place and style as the summary. Texts stack under each other, so none overlaps.
-local function CreateComing()
-  local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
-  coming = { frame = frame, boxes = {}, texts = {} }
-  local width = content:GetWidth()
+-- A scroll frame with the game's scrollbar, or the mouse wheel without it. The scrollbar sits
+-- outside the frame on the right. Returns the frame and its scroll child.
+local function CreateScroll(name, parent, width)
+  local template = ns.Template("UIPanelScrollFrameTemplate")
+  local scroll = CreateFrame("ScrollFrame", name, parent, template)
+  local child = CreateFrame("Frame", nil, scroll)
+  child:SetSize(width, 1)
+  scroll:SetScrollChild(child)
+  if not template then
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+      local new = self:GetVerticalScroll() - delta * ROW_HEIGHT * 3
+      self:SetVerticalScroll(math.max(0, math.min(new, self:GetVerticalScrollRange())))
+    end)
+  end
+  return scroll, child
+end
+
+-- Texts stacked under each other from the top of parent, so none overlaps.
+-- Add(fontObject, text, gap, x): x is the indent from the page's left margin.
+-- Height() is what the texts and gaps take, from the top of parent.
+local function TextStack(parent, width)
   local last
   local lastX = 0 -- the last one's indent: each is placed relative to it
+  local height = 0
 
-  -- x: the indent from the page's left margin.
-  local function AddText(fontObject, text, gap, x)
+  local function Add(fontObject, text, gap, x)
     x = x or 0
-    local fs = frame:CreateFontString(nil, "OVERLAY", fontObject)
+    local fs = parent:CreateFontString(nil, "OVERLAY", fontObject)
     if last then
       fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x - lastX, -gap)
     else
-      fs:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -8)
+      gap = 8
+      fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -gap)
     end
     fs:SetWidth(width - 24 - x)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
+    local textHeight = fs:GetStringHeight()
+    height = height + gap + (textHeight and textHeight > 0 and textHeight or 14)
     coming.texts[#coming.texts + 1] = fs
     last, lastX = fs, x
     return fs
   end
 
-  AddText("GameFontNormalLarge", "Coming next", 0)
+  -- Puts a frame below the last text; the next text goes below it.
+  local function AddFrame(frame, gap)
+    frame:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
+    last = frame
+  end
+
+  return Add, AddFrame, function() return height end
+end
+
+local FOOTER_HEADING = 24 -- the footer's heading and the space around it
+local FOOTER_ENTRY = 50 -- one address: its label, its box and the space above each
+
+-- Same place and style as the summary. The planned stats scroll; the feedback addresses stay
+-- at the bottom, so they're in view however long the list gets.
+local function CreateComing()
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
+  coming = { frame = frame, boxes = {}, texts = {} }
+  local width = content:GetWidth()
+  local links = ns.FeedbackLinks()
+
+  local footer = CreateFrame("Frame", nil, frame)
+  footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+  footer:SetSize(width, FOOTER_HEADING + #links * FOOTER_ENTRY)
+
+  local scroll, list = CreateScroll("CountlessComingScrollFrame", frame, width)
+  scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+  scroll:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, 4)
+  coming.scroll, coming.list, coming.footer = scroll, list, footer
+
+  local AddItem, _, ListHeight = TextStack(list, width)
+  AddItem("GameFontNormalLarge", "Coming next", 0)
   for _, group in ipairs(ns.COMING) do
-    AddText("GameFontNormal", group.title, 14)
+    AddItem("GameFontNormal", group.title, 14)
     for _, item in ipairs(group.items) do
-      AddText("GameFontHighlight", "- " .. item, 2, 8)
+      AddItem("GameFontHighlight", "- " .. item, 4, 8)
     end
   end
-  AddText("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 18)
-  for _, entry in ipairs(ns.FeedbackLinks()) do
-    local label = AddText("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 10)
-    local box = CreateAddressBox(frame, entry.url, width - 24)
-    box:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+  list:SetSize(width, ListHeight() + 8)
+
+  local AddFooter, AddBox = TextStack(footer, width)
+  AddFooter("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 0)
+  for _, entry in ipairs(links) do
+    AddFooter("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 10)
+    local box = CreateAddressBox(footer, entry.url, width - 24)
+    AddBox(box, 4)
     coming.boxes[#coming.boxes + 1] = box
-    last = box
   end
   frame:SetScript("OnHide", ClearComingFocus)
   frame:Hide()
@@ -1681,6 +1733,7 @@ local function CreateCategoryButton(i, name, parent, slot)
     selectedCategory = i
     ns.ClearSearch()
     scrollFrame:SetVerticalScroll(0) -- start the category at its top
+    coming.scroll:SetVerticalScroll(0)
     ns.RefreshWindow()
   end)
   return button
@@ -1812,24 +1865,12 @@ local function CreateSearchBox()
 end
 
 local function CreateScrollArea()
-  local template = ns.Template("UIPanelScrollFrameTemplate")
   local left = INSET + LEFT_WIDTH + 10
   -- The template's scrollbar sits outside the frame on the right: leave room for it.
-  local right = template and INSET + 24 or INSET + 4
-  scrollFrame = CreateFrame("ScrollFrame", "CountlessWindowScrollFrame", window, template)
+  local right = ns.Template("UIPanelScrollFrameTemplate") and INSET + 24 or INSET + 4
+  scrollFrame, content = CreateScroll("CountlessWindowScrollFrame", window, WIDTH - left - right)
   scrollFrame:SetPoint("TOPLEFT", window, "TOPLEFT", left, -TOP - 4)
   scrollFrame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -right, INSET + 4)
-  content = CreateFrame("Frame", nil, scrollFrame)
-  content:SetSize(WIDTH - left - right, 1)
-  scrollFrame:SetScrollChild(content)
-  if not template then
-    -- No scrollbar: scroll with the mouse wheel.
-    scrollFrame:EnableMouseWheel(true)
-    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
-      local new = self:GetVerticalScroll() - delta * ROW_HEIGHT * 3
-      self:SetVerticalScroll(math.max(0, math.min(new, self:GetVerticalScrollRange())))
-    end)
-  end
 end
 
 local function CreateWindow()

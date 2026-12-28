@@ -10,7 +10,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 ### Changed
 
 - The Coming next page also lists mobs left with loot.
-- The lines on the Coming next page sit a little closer, so the longer list stays inside the window.
+- The Coming next page scrolls, and the two feedback addresses stay at the bottom.
 
 ## [1.0.0-beta.3] - 2026-12-28
 
