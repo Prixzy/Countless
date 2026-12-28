@@ -11,6 +11,12 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 First release.
 
+## [2026-12-28 #106]
+
+### Changed
+
+- "Missing a stat? Found a bug?" and the two addresses have their own Feedback page, under Coming next. The window is a little taller.
+
 ## [2026-12-28 #104]
 
 ### Added

@@ -16,7 +16,7 @@ see that player's game statistics, with yours when you hover (not saved; boss ki
 English client). That view lists only what the game counts, and has its own Dashboard picks.
 The "Coming next" page in the window lists the stats planned next. Missing a stat, or found a
 bug? Open an issue at https://github.com/Prixzy/Countless/issues, or comment on
-https://www.curseforge.com/wow/addons/countless.
+https://www.curseforge.com/wow/addons/countless. The "Feedback" page has both addresses.
 
 ## Client languages
 
