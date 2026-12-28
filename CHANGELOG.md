@@ -28,6 +28,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- The GitHub address for bugs and stat requests is now github.com/Prixzy/Countless.
 - A clearer tooltip on every stat: what it counts first, then the numbers in two columns, then notes and
   what clicking does. Dashboard tiles now say that a click opens the stat's category.
 - "Things opened" is now called "Chests and boxes opened", so it can't be mistaken for "Loot
