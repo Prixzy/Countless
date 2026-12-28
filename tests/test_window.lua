@@ -839,7 +839,7 @@ end)
 t.test("Coming next: items share one indent, headings and boxes stay at the margin", function()
   local coming = ns.GetWindowParts().coming
   local function left(object) -- from the page's left edge, through the chain of anchors
-    if object == coming.frame then
+    if object == coming.list or object == coming.footer then
       return 0
     end
     local _, relative, _, x = unpack(object.points[1])
@@ -851,6 +851,21 @@ t.test("Coming next: items share one indent, headings and boxes stay at the marg
   for _, box in ipairs(coming.boxes) do
     t.eq(left(box), 12, box.url)
   end
+end)
+
+t.test("Coming next: the list scrolls, with the addresses pinned below it", function()
+  local parts = ns.GetWindowParts()
+  local coming = parts.coming
+  for _, box in ipairs(coming.boxes) do
+    t.eq(box:GetParent(), coming.footer, "a box is outside the scrolling list")
+  end
+  local scrolledTo
+  coming.scroll.SetVerticalScroll = function(_, v)
+    scrolledTo = v
+  end
+  click(parts.comingButton)
+  coming.scroll.SetVerticalScroll = nil
+  t.eq(scrolledTo, 0, "opens at the top")
 end)
 
 t.test("Coming next: only addresses that exist get a box, and typing can't change them", function()
