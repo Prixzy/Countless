@@ -44,6 +44,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-26 | **Profiles** (owner): named sets of settings, not only a Dashboard per character. A profile holds the Dashboard picks, "Hide stats with no value" and the settings that come later. Every character uses one, and the logged-in character's always applies, also while viewing another character. After 1.0.0, not built. Plan: "Profiles" under Next. |
 | 2026-12-26 | **Opened once, reopened apart** (owner: "unique" sounds like one per kind of clam). "Loot windows opened": every loot window. "Chests and boxes opened" (was "Things opened"): each chest, lockbox, clam or quest object once, also with nothing taken. "Chests and boxes reopened": every later opening of the same one. Three clams, one opened twice: 3 opened, 1 reopened. The first "unique" stat, one per chest, is now "opened" (schema 5). "Unique chests and boxes opened" (owner: "for the actual uniqueness") counts different names instead, and its tooltip lists them with how often each was opened (owner: yes). Things are saved by object and item ID; a chest's name comes from the "Opening" cast and needs an in-game check. |
 | 2026-12-28 | **Mobs left with loot** (owner): like "Chests left with loot", for the mobs you loot. After 1.0.0, not built. Plan under Next. |
+| 2026-12-28 | **Duels lost** (owner): in 1.0.0. Every counted duel is won or lost, so it's duels minus duels won, also for duels from before. |
 | 2026-12-25 | **Chests left with loot** (owner: "kind of a douche move"): +1 when a chest is closed with something in it, taken away again if the player comes back and empties it (owner chose "forgive if emptied later"). A full bag counts too. Locked slots (being rolled for) don't. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
@@ -104,7 +105,7 @@ answered, dungeons too, check 95).
 
 Built (PR #46, `Messages.lua`, check 3 format strings answered; real messages are
 check 96 passed): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
-gained and lost, duels fought and won (check 97).
+gained and lost, duels fought, won and lost (check 97).
 
 Built (PR #49, `LootRolls.lua`): loot roll numbers and wins (`C_LootHistory`, the rest of the
 2026-12-17 `/roll` decision; check 101). Disenchant has no state of its own in the loot history, so

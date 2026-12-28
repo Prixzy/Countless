@@ -7,6 +7,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Added
+
+- "Duels lost" under Combat. Duels you lost before this update count too.
+
 ### Changed
 
 - The Coming next page also lists mobs left with loot.

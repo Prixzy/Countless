@@ -167,7 +167,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | Built (only when a target exists). |
 | Spells cast | `UNIT_SPELLCAST_SUCCEEDED` (unit "player") | ✅ | Frequent | Built with `RegisterUnitEvent`, on its own frame. 15,305 in the probe; the spell ID can be secret: counting doesn't read it. |
 | Honorable kills | `PLAYER_PVP_KILLS_CHANGED`, `GetPVPLifetimeStats` | ✅ | Rare | Lifetime numbers from the game. |
-| Duels fought / won | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. |
+| Duels fought / won / lost | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. Lost is fought minus won, never saved. |
 
 ### Deaths
 

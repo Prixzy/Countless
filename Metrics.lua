@@ -21,6 +21,7 @@
 --            /roll results, Rolls.lua; time per level, Timers.lua; last deaths, Deaths.lua): gets one
 --            character's rolls, or all characters' merged, and the character's key (nil: all characters). Returns the
 --            value (nil: none yet). Never stored.
+--   countedAs  the id of the stat whose "counted since" a computed one shares.
 --   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
 --            ranges, levels, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
@@ -171,6 +172,7 @@ ns.METRICS = {
   G("honorKills", "Combat", "PvP", "Honorable kills", "sum"),
   M("duels", "Combat", "PvP", "Duels", "sum"),
   M("duelsWon", "Combat", "PvP", "Duels won", "sum"),
+  M("duelsLost", "Combat", "PvP", "Duels lost", "sum"),
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
@@ -257,6 +259,13 @@ ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
 end
 ns.METRIC_BY_ID.spellDamage.details = function(_, charKey)
   return ns.SpellDamageRows(charKey)
+end
+-- A counted duel is won or lost (Messages.lua), so the lost ones are worked out, never saved: duels
+-- from before this stat count too, and it's "counted since" whenever duels are.
+ns.METRIC_BY_ID.duelsLost.countedAs = "duels"
+ns.METRIC_BY_ID.duelsLost.compute = function(_, charKey)
+  local duels = ns.GetStat(charKey, "duels")
+  return duels and duels - (ns.GetStat(charKey, "duelsWon") or 0)
 end
 -- Movement (Movement.lua): distance by the way of travelling, time moving and standing.
 ns.METRIC_BY_ID.distance.compute = function(_, charKey)
@@ -660,6 +669,7 @@ end
 -- and as a second value the latest (later than the first if some characters started later).
 -- nil if no character has started counting it.
 function ns.GetSince(charKey, id)
+  id = ns.METRIC_BY_ID[id] and ns.METRIC_BY_ID[id].countedAs or id
   if charKey then
     local char = ns.LookupChar(charKey)
     return char and char.since and char.since[id]
@@ -684,6 +694,7 @@ end
 -- characters (charKey nil), summed over the characters that have both. nil if unknown.
 -- Also returns the two times in seconds: counted, and played.
 function ns.GetCoverage(charKey, id)
+  id = ns.METRIC_BY_ID[id] and ns.METRIC_BY_ID[id].countedAs or id
   local counted, played = 0, 0
   local function Add(char)
     local start = type(char.sinceTime) == "table" and char.sinceTime[id]
