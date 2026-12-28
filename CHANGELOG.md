@@ -7,6 +7,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+## [1.0.0-beta.3] - 2026-12-28
+
 ### Added
 
 - "Most crafted item" under Skills: the item you've made the most of. Open the row to see every item

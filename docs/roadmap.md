@@ -520,7 +520,9 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 ### Before the first release (1.0.0)
 
 Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, and `1.0.0-beta.2` (the
-damage meter double count fixed) on 2026-12-25. 1.0.0 is not released yet.
+damage meter double count fixed) on 2026-12-25. `1.0.0-beta.3` (the features merged since, and a test
+that CurseForge still builds after the GitHub account was renamed) is prepared 2026-12-28 and waits for
+the owner's tag. 1.0.0 is not released yet.
 
 The owner's must-haves, collected from the decisions above:
 
