@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- Shows all of WoW's own statistics: the ones without a place of their own are in a new category, More from WoW, and new ones in a game patch show up by themselves.
 - More of WoW's own statistics: profession skills and recipes, auctions posted and your most expensive sale, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks, healthstones and more.
 - "Gold from auction sales" shows the game's lifetime number, also from before Countless was installed.
 

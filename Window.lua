@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 614 -- 614: room for 17 category buttons (Dashboard, 13, Hardcore, Coming next, Feedback)
+local WIDTH, HEIGHT = 720, 640 -- 640: room for 18 category buttons (Dashboard, 14, Hardcore, Coming next, Feedback)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -120,6 +120,10 @@ function ns.HasValue(charKey, metric, value)
   if value ~= nil then
     return true
   end
+  -- No total for all characters, but a character may have a value: "per character".
+  if metric.kind == "none" and charKey == nil then
+    return select(3, ns.GetStat(nil, metric.id)) == true
+  end
   if metric.gameOnly or metric.noZero then
     return false
   end
@@ -140,6 +144,9 @@ end
 -- The text shown for a stat's value. noValue: show "--" (see ns.HasValue).
 function ns.FormatStat(metric, value, holder, noValue, gameName)
   if value == nil then
+    if metric.kind == "none" and noValue == false then
+      return SOFT .. "per character|r"
+    end
     if metric.gameOnly or noValue then
       return GREY .. "--|r" -- like the game: no value (yet)
     end
@@ -218,7 +225,9 @@ end
 function ns.ToggleSummary(id, inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
-    if ns.METRIC_BY_ID[chosen] then -- drop IDs of metrics that no longer exist
+    -- Drop IDs of metrics that no longer exist, but keep "More from WoW" picks: the game's list
+    -- may not have arrived yet.
+    if ns.METRIC_BY_ID[chosen] or chosen:match("^wow%d+$") then
       ids[#ids + 1] = chosen
     end
   end
@@ -246,12 +255,15 @@ end
 function ns.MetricCounts()
   local total, own, game = 0, 0, 0
   for _, metric in ipairs(ns.METRICS) do
-    total = total + 1
-    if not metric.gameOnly then
-      own = own + 1
-    end
-    if metric.gameOnly or metric.game or metric.gameSource then
-      game = game + 1
+    -- A "More from WoW" statistic counts once some character has a value: most never do.
+    if not metric.wow or select(3, ns.GetStat(nil, metric.id)) then
+      total = total + 1
+      if not metric.gameOnly then
+        own = own + 1
+      end
+      if metric.gameOnly or metric.game or metric.gameSource then
+        game = game + 1
+      end
     end
   end
   return total, own, game
@@ -356,7 +368,7 @@ local function NumbersGroup(metric, key)
   local value, _, fromGame, name = ns.GetStat(key, metric.id)
   if fromGame or metric.gameOnly then
     local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
-    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, nil, name) or "no value yet")
+    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, false, name) or "no value yet")
   end
   if metric.gameOnly then
     return group
@@ -773,7 +785,11 @@ end
 
 -- While inspecting, only the stats the game has for other players.
 local function Visible(metric)
-  return not Inspecting() or ns.IsInspectable(metric)
+  if Inspecting() then
+    return ns.IsInspectable(metric)
+      and (not metric.onlyWithValue or ns.GetStat(ns.COMPARED_KEY, metric.id) ~= nil)
+  end
+  return not metric.onlyWithValue or select(3, ns.GetStat(nil, metric.id)) == true
 end
 
 local function HasVisible(category)
@@ -791,9 +807,6 @@ end
 -- match in any category (all of a section's stats when its section or category name matches).
 local function ShownSections()
   if searchText == "" then
-    if not Inspecting() then
-      return categories[selectedCategory].sections
-    end
     local shown = {}
     for _, section in ipairs(categories[selectedCategory].sections) do
       local metrics = {}
@@ -1236,7 +1249,7 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
-    local long = metric and (metric.format == "money" or metric.top or metric.named) -- coins, a name
+    local long = metric and (metric.format == "money" or metric.top or metric.named or metric.wow) -- coins, a name
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
@@ -1758,6 +1771,41 @@ function ns.CategoryScrollRange(count)
   return math.max(0, needed - shown)
 end
 
+-- The button for categories[i], in the slot after the Dashboard's.
+local function AddCategoryButton(i, child)
+  local category = categories[i]
+  local button = CreateCategoryButton(i, category.name, child, i + 1)
+  button:SetScript("OnEnter", function(self)
+    if self.unavailable then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(category.name, 1, 1, 1)
+      GameTooltip:AddLine("The game has no statistics here for other players.", 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+    end
+  end)
+  button:SetScript("OnLeave", HideTooltip)
+  categoryButtons[i] = button
+end
+
+-- Puts Hardcore, Coming next and Feedback after the categories, and sets how far the list scrolls.
+local function LayoutCategoryList(child)
+  for offset, button in ipairs({ hardcoreButton, comingButton, feedbackButton }) do
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(#categories + offset) * CATEGORY_STEP)
+  end
+  local slots = #categories + 4 -- the summary first, then Hardcore, Coming next and Feedback last
+  child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
+  local range = ns.CategoryScrollRange(slots)
+  categoryList.range = range
+  if range > 0 then
+    categoryList:EnableMouseWheel(true)
+    categoryList:SetScript("OnMouseWheel", function(self, delta)
+      local new = self:GetVerticalScroll() - delta * CATEGORY_STEP
+      self:SetVerticalScroll(math.max(0, math.min(new, range)))
+    end)
+  end
+end
+
 -- The category buttons, in a frame that clips them above the checkbox and scrolls with the
 -- mouse wheel when they don't all fit.
 local function CreateCategoryList()
@@ -1766,22 +1814,11 @@ local function CreateCategoryList()
   categoryList:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 8, CATEGORY_BOTTOM)
   categoryList:SetWidth(LEFT_WIDTH - 16)
   local child = CreateFrame("Frame", nil, categoryList)
-  local slots = #categories + 4 -- the summary first, then Hardcore, Coming next and Feedback last
-  child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
+  categoryList:SetScrollChild(child)
   categoryList:SetScrollChild(child)
   summaryButton = CreateCategoryButton(SUMMARY, "Dashboard", child, 1)
-  for i, category in ipairs(categories) do
-    local button = CreateCategoryButton(i, category.name, child, i + 1)
-    button:SetScript("OnEnter", function(self)
-      if self.unavailable then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(category.name, 1, 1, 1)
-        GameTooltip:AddLine("The game has no statistics here for other players.", 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-      end
-    end)
-    button:SetScript("OnLeave", HideTooltip)
-    categoryButtons[i] = button
+  for i = 1, #categories do
+    AddCategoryButton(i, child)
   end
   -- Hardcore: not a category yet. Grey, doing nothing when clicked; the mouse stays on for its tooltip.
   hardcoreButton = CreateCategoryButton(nil, "Hardcore", child, #categories + 2)
@@ -1804,14 +1841,14 @@ local function CreateCategoryList()
   hardcoreButton:SetScript("OnLeave", HideTooltip)
   comingButton = CreateCategoryButton(COMING, "Coming next", child, #categories + 3)
   feedbackButton = CreateCategoryButton(FEEDBACK, "Feedback", child, #categories + 4)
-  local range = ns.CategoryScrollRange(slots)
-  categoryList.range = range
-  if range > 0 then
-    categoryList:EnableMouseWheel(true)
-    categoryList:SetScript("OnMouseWheel", function(self, delta)
-      local new = self:GetVerticalScroll() - delta * CATEGORY_STEP
-      self:SetVerticalScroll(math.max(0, math.min(new, range)))
-    end)
+  LayoutCategoryList(child)
+  -- The game's list of statistics arrived, or grew.
+  ns.OnWowStatsChanged = function()
+    categories = BuildCategories()
+    for n = #categoryButtons + 1, #categories do
+      AddCategoryButton(n, child)
+    end
+    LayoutCategoryList(child)
   end
 end
 
@@ -1887,6 +1924,7 @@ local function CreateScrollArea()
 end
 
 local function CreateWindow()
+  ns.ReadGameStats() -- first: "More from WoW" is made from the game's list
   categories = BuildCategories()
   selectedCategory = SUMMARY
   if selectedChar == nil then

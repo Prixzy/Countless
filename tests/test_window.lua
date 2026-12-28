@@ -717,9 +717,9 @@ t.test("the category list never reaches the checkbox: extra categories scroll", 
   local parts = ns.GetWindowParts()
   -- Summary, the real categories, Hardcore, Coming next and Feedback:
   t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 4), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(17), 0, "17 fit")
+  t.eq(ns.CategoryScrollRange(18), 0, "18 fit, with More from WoW")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(18) > 0, true, "18 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(19) > 0, true, "19 scroll instead of overlapping")
   t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
 end)
 

@@ -67,37 +67,76 @@ function ns.ParseStatisticName(text)
   return name
 end
 
+local function HasCoins(text)
+  return ns.IsReadable(text) and type(text) == "string"
+    and (text:find("GoldIcon") or text:find("SilverIcon") or text:find("CopperIcon")) ~= nil
+end
+
+local function SaveName(game, id, text)
+  local name = ns.ParseStatisticName(text)
+  if name or (game.names and game.names[id]) then
+    game.names = game.names or {}
+    game.names[id] = name
+  end
+end
+
+-- A statistic without a stat of its own, for "More from WoW" (MoreStats.lua).
+local function ReadOther(game, statID, text)
+  local isMoney = HasCoins(text)
+  local v = ns.ParseStatistic(text, isMoney)
+  if not v then
+    return
+  end
+  game.wow = game.wow or {}
+  game.wow[statID] = v
+  if isMoney then
+    game.wowMoney = game.wowMoney or {}
+    game.wowMoney[statID] = true
+  end
+  SaveName(game, "wow" .. statID, text)
+end
+
 -- Reads every statistic once through getStat (GetStatistic for this character,
 -- GetComparisonStatistic for an inspected player) into the table game. A statistic without a
 -- value never erases one read before (the server may not have sent the statistics yet at login).
 local function ReadStatsInto(game, getStat)
+  local others, seen = {}, {}
   for _, category in ipairs(GetStatisticsCategoryList() or {}) do
     for i = 1, GetCategoryNumAchievements(category) or 0 do
       local statID, name = GetAchievementInfo(category, i)
-      local metric = statID and BY_STAT[statID]
-      if metric then
-        local text = getStat(statID)
-        local v = ns.ParseStatistic(text, metric.format == "money")
-        if v then
-          game[metric.id] = v
-          if metric.named then
-            game.names = game.names or {}
-            game.names[metric.id] = ns.ParseStatisticName(text)
-          end
-        end
-      elseif statID and ns.IsReadable(name) and type(name) == "string" then
+      if statID and not seen[statID] then
+        seen[statID] = true
+        local metric = BY_STAT[statID]
+        local readable = ns.IsReadable(name) and type(name) == "string"
         -- "Edwin VanCleef Kills (Deadmines)": one statistic per boss (English client names).
-        local boss, place = name:match("^(.-) [Kk]ills %((.-)%)$")
-        if boss then
+        local boss, place
+        if readable then
+          boss, place = name:match("^(.-) [Kk]ills %((.-)%)$")
+        end
+        if metric then
+          local text = getStat(statID)
+          local v = ns.ParseStatistic(text, metric.format == "money")
+          if v then
+            game[metric.id] = v
+            if metric.named then
+              SaveName(game, metric.id, text)
+            end
+          end
+        elseif boss then
           local v = ns.ParseStatistic(getStat(statID))
           if v and v > 0 then
             game.bossKills = game.bossKills or {}
             game.bossKills[boss .. " (" .. place .. ")"] = v
           end
+        elseif readable and not ns.WOW_NEVER[statID] then
+          others[#others + 1] = { id = statID, name = name, category = category }
+          ReadOther(game, statID, getStat(statID))
         end
       end
     end
   end
+  ns.SyncWowStats(others)
+  ns.MarkWowMoney(game)
 end
 
 function ns.ReadGameStats()
@@ -133,7 +172,7 @@ local pending -- { guid, name, class } while waiting for INSPECT_ACHIEVEMENT_REA
 -- boss kills (read by statistic name). Not Honorable kills: they're not in the achievement
 -- comparison Countless reads (the inspect window's honor data might have them, untested).
 function ns.IsInspectable(metric)
-  return type(metric.game) == "number" or metric.id == "bossKills"
+  return type(metric.game) == "number" or metric.wow ~= nil or metric.id == "bossKills"
 end
 
 local compareFrame = CreateFrame("Frame")

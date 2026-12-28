@@ -7,6 +7,7 @@
 --   kind     "sum"   a number; all characters: added up
 --            "max"   a record; all characters: the highest, and whose it is
 --            "keyed" { [name] = count }; all characters: merged, counts added up
+--            "none"   no total (a statistic Countless doesn't know): all characters see it per character
 --            "average" worked out (compute), never added up: all characters' rolls are merged first
 --   top      a "keyed" metric shown as its biggest name and that count, not how many names
 --   format   "number", "money" (copper), "time" (seconds), "decimal" or "distance" (yards)
@@ -641,7 +642,11 @@ end
 local function CharValue(char, metric, ownOnly)
   local v
   if not ownOnly and type(char.game) == "table" then
-    v = char.game[metric.id]
+    if metric.wow then
+      v = char.game.wow and char.game.wow[metric.wow]
+    else
+      v = char.game[metric.id]
+    end
   end
   if v ~= nil then
     return v, true
@@ -663,7 +668,7 @@ end
 
 -- The name saved with a named statistic's value, or nil.
 local function GameName(char, metric)
-  local names = metric.named and type(char.game) == "table" and char.game.names
+  local names = (metric.named or metric.wow) and type(char.game) == "table" and char.game.names
   return names and names[metric.id] or nil
 end
 
@@ -684,11 +689,15 @@ local function Collect(charKey, id, ownOnly)
     return v, nil, fromGame, fromGame and GameName(char, metric) or nil
   end
   local total, holder, anyGame, gameName
+  local only, onlyName, characters = nil, nil, 0 -- for "none": what a single character has
   for _, char in pairs(CountlessDB.chars) do
     local v, fromGame = CharValue(char, metric, ownOnly)
+    characters = characters + 1
     if v ~= nil then
       anyGame = anyGame or fromGame
-      if metric.kind == "sum" then
+      if metric.kind == "none" then
+        only, onlyName = v, GameName(char, metric)
+      elseif metric.kind == "sum" then
         total = (total or 0) + v
       elseif metric.kind == "max" then
         if total == nil or v > total then
@@ -702,6 +711,9 @@ local function Collect(charKey, id, ownOnly)
         end
       end
     end
+  end
+  if characters == 1 then
+    total, gameName = total or only, gameName or onlyName
   end
   return total, holder, anyGame or false, gameName
 end

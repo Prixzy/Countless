@@ -282,10 +282,11 @@ function ns.InitCharacter()
   end
   for _, metric in ipairs(ns.METRICS) do
     local id = metric.id
-    if char.since[id] == nil then
+    local own = not metric.wow -- "More from WoW" is only the game's number: nothing counted from any moment
+    if own and char.since[id] == nil then
       char.since[id] = now
       char.sinceTime[id] = counted
-    elseif char.sinceTime[id] == nil and sessionSince and char.since[id] <= sessionSince then
+    elseif own and char.sinceTime[id] == nil and sessionSince and char.since[id] <= sessionSince then
       char.sinceTime[id] = 0 -- counted from the start, like time logged in
     end
   end
