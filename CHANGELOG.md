@@ -7,6 +7,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Changed
+
+- The Coming next page also lists mobs left with loot.
+
 ## [1.0.0-beta.3] - 2026-12-28
 
 ### Added

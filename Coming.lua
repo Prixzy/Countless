@@ -42,6 +42,7 @@ ns.COMING = {
     items = {
       "Your most flown routes and most visited flight masters",
       "Boat, zeppelin and tram trips",
+      "Mobs left with loot",
       "What killed you",
       "Time spent in each dungeon",
       "How far you've travelled while dead",
