@@ -526,8 +526,10 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 
 Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, `1.0.0-beta.2` (the
 damage meter double count fixed) on 2026-12-25, and `1.0.0-beta.3` (the features merged since) on
-2026-12-28, which also showed that CurseForge still builds after the GitHub account was renamed. 1.0.0
-was prepared on 2026-12-28 and is released when the owner pushes the tag `v1.0.0`.
+2026-12-28, which also showed that CurseForge still builds after the GitHub account was renamed.
+**1.0.0 tagged 2026-12-28** (`v1.0.0` on 043459c; not yet listed on CurseForge when this was written),
+with new CurseForge screenshots (Dashboard,
+kills per character, inspecting a player).
 
 The owner's must-haves, collected from the decisions above:
 
@@ -555,9 +557,8 @@ The owner's must-haves, collected from the decisions above:
 - "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
   It links to GitHub issues and the CurseForge page.
 - ~~Create the CurseForge project~~: created 2026-12-22,
-  https://www.curseforge.com/wow/addons/countless. Still to do: connect its webhook to this repo (`docs/release-workflow.md`,
-  "First release").
-- Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
+  https://www.curseforge.com/wow/addons/countless. The webhook is connected (2026-12-24).
+- ~~Upload the CurseForge icon~~: done (2026-12-24).
 
 ### Flight routes and flight masters (owner, 2026-12-24; after 1.0.0)
 
