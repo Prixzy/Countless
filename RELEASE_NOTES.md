@@ -42,4 +42,4 @@ some races (too high on tauren, too low on gnomes). Please report anything odd a
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.
 
-Full history: CHANGELOG.md
+Full history: [CHANGELOG.md](https://github.com/Prixzy/Countless/blob/main/CHANGELOG.md) · [Report a bug](https://github.com/Prixzy/Countless/issues)
