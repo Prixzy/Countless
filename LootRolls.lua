@@ -144,7 +144,8 @@ function ns.OnLootHistoryDrop(encounterID, lootListKey)
   if kind then
     local roll = Number(own.roll)
     if not roll then
-      return -- the number may come with a later event
+      -- The number may come with a later event, or never: a Greed gets none when someone picks Need.
+      return
     end
     if roll >= 1 and roll <= 100 and roll == math.floor(roll) then
       ns.AddLootRoll(kind, roll, own.isWinner == true) -- no winner flag: lost

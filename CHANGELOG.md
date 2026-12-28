@@ -11,6 +11,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - The Coming next page also lists mobs left with loot.
 - The Coming next page scrolls, and the two feedback addresses stay at the bottom.
+- The tooltip on Greed rolls says that a Greed isn't counted there when someone picks Need.
 
 ## [1.0.0-beta.3] - 2026-12-28
 

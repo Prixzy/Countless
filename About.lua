@@ -98,7 +98,9 @@ ns.ABOUT = {
     "About 50 ranges are kept: a new one replaces the least used." },
   lootRollNeed = { "Need rolls on group loot. Open the row to see what you rolled and won.", LOOT_ROLLS },
   lootRollNeedWon = { "Need rolls on group loot that won you the item.", LOOT_ROLLS },
-  lootRollGreed = { "Greed rolls on group loot. Open the row to see what you rolled and won.", LOOT_ROLLS },
+  lootRollGreed = { "Greed rolls on group loot. None is rolled when someone picks Need. "
+    .. "Open the row for rolled and won.",
+    LOOT_ROLLS },
   lootRollGreedWon = { "Greed rolls on group loot that won you the item.", LOOT_ROLLS },
   lootRoll1 = { "Times you rolled a 1 on group loot, transmog rolls included." },
   lootRoll100 = { "Times you rolled a 100 on group loot, transmog rolls included." },
