@@ -286,6 +286,7 @@ game" means an automated test proves it.
 | 125 | Coming next scrolls (PR #101): `/cl`, Coming next: the list scrolls with the wheel and the scrollbar, the two address boxes stay at the bottom, and Ctrl+C still copies an address | OK (2026-12-28, owner looked at it in game and said to merge; the steps weren't reported one by one) |
 | 126 | Duels lost, in the window (`/probe`): `/cl` > Combat: Duels lost is Duels minus Duels won, also for duels from before the update | OK (2026-12-28, owner: 2 duels, 1 won, 1 lost) |
 | 127 | Duels lost, later (`/probe`): lose a duel by running from it: Duels +1, Duels lost +1, Duels won unchanged | open |
+| 128 | Feedback page (`/probe`): `/cl`: all 17 buttons fit above the checkbox and the window fits your screen. Feedback: click an address, Ctrl+C. Coming next: only the list, using the whole height | OK (2026-12-28, owner looked at it in game and said to merge; the steps weren't reported one by one) |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

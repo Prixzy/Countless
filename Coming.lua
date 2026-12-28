@@ -1,5 +1,5 @@
 -- What's coming, and where to send feedback: data and pure logic for the Hardcore teaser and the
--- "Coming next" page. No frames here (see Window.lua).
+-- "Coming next" and "Feedback" pages. No frames here (see Window.lua).
 local _, ns = ...
 
 -- Hardcore goes live on Forever on 2027-02-04 at 23:00 UTC.

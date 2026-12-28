@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 588 -- 588: room for 16 category buttons (Summary, 13, Hardcore, Coming next)
+local WIDTH, HEIGHT = 720, 614 -- 614: room for 17 category buttons (Dashboard, 13, Hardcore, Coming next, Feedback)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -62,9 +62,10 @@ local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local inspectButton -- "Inspect target", at the top right
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
-local hardcoreButton, comingButton -- the two buttons after the real categories
+local hardcoreButton, comingButton, feedbackButton -- the buttons after the real categories
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
-local coming -- the "Coming next" page: { frame, scroll, list, footer, texts, boxes }
+local coming -- the "Coming next" page: { frame, scroll, list, texts }
+local feedback -- the "Feedback" page: { frame, texts, boxes }
 local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
@@ -75,9 +76,10 @@ local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop k
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
 -- selectedCategory: an index into categories, SUMMARY for the summary page, or COMING for the
--- "Coming next" page.
+-- "Coming next" page, or FEEDBACK for the "Feedback" page.
 local SUMMARY = 0
 local COMING = -1
+local FEEDBACK = -2
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -959,6 +961,7 @@ local function RefreshHeader()
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
   comingButton.selected:SetShown(searchText == "" and selectedCategory == COMING)
+  feedbackButton.selected:SetShown(searchText == "" and selectedCategory == FEEDBACK)
   hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
 end
 
@@ -975,16 +978,18 @@ function ns.RefreshWindow()
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
   end
   RefreshHeader()
-  -- Exactly one of the summary, the "Coming next" page and the stats is shown; a search always
-  -- shows stats.
+  -- Exactly one of the summary, the "Coming next" page, the "Feedback" page and the stats is
+  -- shown; a search always shows stats.
   local onSummary = searchText == "" and selectedCategory == SUMMARY
   local onComing = searchText == "" and selectedCategory == COMING
+  local onFeedback = searchText == "" and selectedCategory == FEEDBACK
   summary.frame:SetShown(onSummary)
   coming.frame:SetShown(onComing)
-  scrollFrame:SetShown(not onSummary and not onComing)
+  feedback.frame:SetShown(onFeedback)
+  scrollFrame:SetShown(not onSummary and not onComing and not onFeedback)
   if onSummary then
     RefreshSummary()
-  elseif not onComing then
+  elseif not onComing and not onFeedback then
     RefreshStats()
   end
 end
@@ -1295,9 +1300,9 @@ local function CreateAddressBox(parent, url, width)
 end
 
 -- Releases the keyboard if one of the address boxes holds it.
-local function ClearComingFocus()
-  if coming then
-    for _, box in ipairs(coming.boxes) do
+local function ClearFeedbackFocus()
+  if feedback then
+    for _, box in ipairs(feedback.boxes) do
       box:ClearFocus()
     end
   end
@@ -1323,8 +1328,8 @@ end
 
 -- Texts stacked under each other from the top of parent, so none overlaps.
 -- Add(fontObject, text, gap, x): x is the indent from the page's left margin.
--- Height() is what the texts and gaps take, from the top of parent.
-local function TextStack(parent, width)
+-- Height() is what the texts and gaps take, from the top of parent. Each text is added to texts.
+local function TextStack(parent, width, texts)
   local last
   local lastX = 0 -- the last one's indent: each is placed relative to it
   local height = 0
@@ -1343,7 +1348,7 @@ local function TextStack(parent, width)
     fs:SetText(text)
     local textHeight = fs:GetStringHeight()
     height = height + gap + (textHeight and textHeight > 0 and textHeight or 14)
-    coming.texts[#coming.texts + 1] = fs
+    texts[#texts + 1] = fs
     last, lastX = fs, x
     return fs
   end
@@ -1357,28 +1362,19 @@ local function TextStack(parent, width)
   return Add, AddFrame, function() return height end
 end
 
-local FOOTER_HEADING = 24 -- the footer's heading and the space around it
-local FOOTER_ENTRY = 50 -- one address: its label, its box and the space above each
-
--- Same place and style as the summary. The planned stats scroll; the feedback addresses stay
--- at the bottom, so they're in view however long the list gets.
+-- Same place and style as the summary. The planned stats scroll.
 local function CreateComing()
   local frame = CreateFrame("Frame", nil, window)
   frame:SetAllPoints(scrollFrame)
-  coming = { frame = frame, boxes = {}, texts = {} }
+  coming = { frame = frame, texts = {} }
   local width = content:GetWidth()
-  local links = ns.FeedbackLinks()
-
-  local footer = CreateFrame("Frame", nil, frame)
-  footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-  footer:SetSize(width, FOOTER_HEADING + #links * FOOTER_ENTRY)
 
   local scroll, list = CreateScroll("CountlessComingScrollFrame", frame, width)
   scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-  scroll:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, 4)
-  coming.scroll, coming.list, coming.footer = scroll, list, footer
+  scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+  coming.scroll, coming.list = scroll, list
 
-  local AddItem, _, ListHeight = TextStack(list, width)
+  local AddItem, _, ListHeight = TextStack(list, width, coming.texts)
   AddItem("GameFontNormalLarge", "Coming next", 0)
   for _, group in ipairs(ns.COMING) do
     AddItem("GameFontNormal", group.title, 14)
@@ -1387,16 +1383,26 @@ local function CreateComing()
     end
   end
   list:SetSize(width, ListHeight() + 8)
+  frame:Hide()
+end
 
-  local AddFooter, AddBox = TextStack(footer, width)
-  AddFooter("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 0)
-  for _, entry in ipairs(links) do
-    AddFooter("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 10)
-    local box = CreateAddressBox(footer, entry.url, width - 24)
+-- Where to send feedback: one address box per link.
+local function CreateFeedback()
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
+  feedback = { frame = frame, texts = {}, boxes = {} }
+  local width = content:GetWidth()
+
+  local AddItem, AddBox = TextStack(frame, width, feedback.texts)
+  AddItem("GameFontNormalLarge", "Feedback", 0)
+  AddItem("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 14)
+  for _, entry in ipairs(ns.FeedbackLinks()) do
+    AddItem("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 14)
+    local box = CreateAddressBox(frame, entry.url, width - 24)
     AddBox(box, 4)
-    coming.boxes[#coming.boxes + 1] = box
+    feedback.boxes[#feedback.boxes + 1] = box
   end
-  frame:SetScript("OnHide", ClearComingFocus)
+  frame:SetScript("OnHide", ClearFeedbackFocus)
   frame:Hide()
 end
 
@@ -1701,7 +1707,7 @@ local function DecorateWindow()
 end
 
 -- A category, as the game's bronze-framed category button.
--- i: the category's index (SUMMARY or COMING for those pages); slot: its place in the list.
+-- i: the category's index (SUMMARY, COMING or FEEDBACK for those pages); slot: its place in the list.
 local function CreateCategoryButton(i, name, parent, slot)
   local button = CreateFrame("Button", nil, parent)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
@@ -1754,7 +1760,7 @@ local function CreateCategoryList()
   categoryList:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 8, CATEGORY_BOTTOM)
   categoryList:SetWidth(LEFT_WIDTH - 16)
   local child = CreateFrame("Frame", nil, categoryList)
-  local slots = #categories + 3 -- the summary first, then Hardcore and Coming next last
+  local slots = #categories + 4 -- the summary first, then Hardcore, Coming next and Feedback last
   child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
   categoryList:SetScrollChild(child)
   summaryButton = CreateCategoryButton(SUMMARY, "Dashboard", child, 1)
@@ -1791,6 +1797,7 @@ local function CreateCategoryList()
   end)
   hardcoreButton:SetScript("OnLeave", HideTooltip)
   comingButton = CreateCategoryButton(COMING, "Coming next", child, #categories + 3)
+  feedbackButton = CreateCategoryButton(FEEDBACK, "Feedback", child, #categories + 4)
   local range = ns.CategoryScrollRange(slots)
   categoryList.range = range
   if range > 0 then
@@ -1968,6 +1975,7 @@ local function CreateWindow()
   CreateScrollArea() -- before the category list: its buttons scroll the stats to the top
   CreateSummary()
   CreateComing()
+  CreateFeedback()
   CreateCategoryList()
 
   window:Hide() -- before the scripts below: creating the window is not closing it
@@ -1988,7 +1996,7 @@ local function CreateWindow()
   window:SetScript("OnHide", function()
     menu:Hide()
     removeArmed = false
-    ClearComingFocus() -- or the keyboard stays captured
+    ClearFeedbackFocus() -- or the keyboard stays captured
     -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
     if not window:IsShown() then
       EndInspect()
@@ -2027,8 +2035,10 @@ function ns.GetWindowParts()
     summaryButton = summaryButton,
     hardcoreButton = hardcoreButton,
     comingButton = comingButton,
+    feedbackButton = feedbackButton,
     summary = summary,
     coming = coming,
+    feedback = feedback,
     categoryList = categoryList,
     scrollFrame = scrollFrame,
     searchBox = searchBox,

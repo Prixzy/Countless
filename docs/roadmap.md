@@ -517,6 +517,8 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
   (comments) and the GitHub issues page. WoW can't open links, so each address sits in a
   read-only box that selects its text on click, ready to copy (Ctrl+C).
 - The greyed-out Hardcore category's tooltip points here too.
+- **Its own page** (owner, 2026-12-28, for 1.0.0): the feedback text and addresses moved from
+  "Coming next" to a "Feedback" button under it. The window is 26 taller to fit it.
 - Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
   `/countless help` pointing to the page.
 

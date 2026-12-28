@@ -714,11 +714,11 @@ end)
 
 t.test("the category list never reaches the checkbox: extra categories scroll", function()
   local parts = ns.GetWindowParts()
-  -- Summary, the real categories, Hardcore and Coming next:
-  t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 3), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(16), 0, "16 fit")
+  -- Summary, the real categories, Hardcore, Coming next and Feedback:
+  t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 4), 0, "today's buttons all fit")
+  t.eq(ns.CategoryScrollRange(17), 0, "17 fit")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(17) > 0, true, "17 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(18) > 0, true, "18 scroll instead of overlapping")
   t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
 end)
 
@@ -836,29 +836,28 @@ t.test("Coming next opens, search shows stats, clearing the search returns", fun
   t.eq(parts.summary.frame:IsShown(), true, "summary shown")
 end)
 
-t.test("Coming next: items share one indent, headings and boxes stay at the margin", function()
-  local coming = ns.GetWindowParts().coming
-  local function left(object) -- from the page's left edge, through the chain of anchors
-    if object == coming.list or object == coming.footer then
-      return 0
+t.test("Coming next and Feedback: items share one indent, headings and boxes stay at the margin", function()
+  local parts = ns.GetWindowParts()
+  for _, page in ipairs({ parts.coming, parts.feedback }) do
+    local function left(object) -- from the page's left edge, through the chain of anchors
+      if object == parts.coming.list or object == parts.feedback.frame then
+        return 0
+      end
+      local _, relative, _, x = unpack(object.points[1])
+      return left(relative) + x
     end
-    local _, relative, _, x = unpack(object.points[1])
-    return left(relative) + x
-  end
-  for _, text in ipairs(coming.texts) do
-    t.eq(left(text), text:GetText():sub(1, 2) == "- " and 20 or 12, text:GetText())
-  end
-  for _, box in ipairs(coming.boxes) do
-    t.eq(left(box), 12, box.url)
+    for _, text in ipairs(page.texts) do
+      t.eq(left(text), text:GetText():sub(1, 2) == "- " and 20 or 12, text:GetText())
+    end
+    for _, box in ipairs(page.boxes or {}) do
+      t.eq(left(box), 12, box.url)
+    end
   end
 end)
 
-t.test("Coming next: the list scrolls, with the addresses pinned below it", function()
+t.test("Coming next: the list scrolls and opens at the top", function()
   local parts = ns.GetWindowParts()
   local coming = parts.coming
-  for _, box in ipairs(coming.boxes) do
-    t.eq(box:GetParent(), coming.footer, "a box is outside the scrolling list")
-  end
   local scrolledTo
   coming.scroll.SetVerticalScroll = function(_, v)
     scrolledTo = v
@@ -868,10 +867,28 @@ t.test("Coming next: the list scrolls, with the addresses pinned below it", func
   t.eq(scrolledTo, 0, "opens at the top")
 end)
 
-t.test("Coming next: only addresses that exist get a box, and typing can't change them", function()
+t.test("Feedback has its own page; Coming next has no address boxes", function()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.coming.boxes, 2, "GitHub and CurseForge")
-  local box = parts.coming.boxes[1]
+  click(parts.feedbackButton)
+  t.eq(parts.feedback.frame:IsShown(), true, "page shown")
+  t.eq(parts.coming.frame:IsShown(), false, "Coming next hidden")
+  t.eq(parts.scrollFrame:IsShown(), false, "no stats")
+  t.eq(parts.feedbackButton.selected:IsShown(), true, "lit")
+  typeInto(parts.searchBox, "deaths")
+  t.eq(parts.feedback.frame:IsShown(), false, "hidden while searching")
+  t.eq(parts.feedbackButton.selected:IsShown(), false, "not lit while searching")
+  typeInto(parts.searchBox, "")
+  t.eq(parts.feedback.frame:IsShown(), true, "back on the page")
+  click(parts.comingButton)
+  t.eq(parts.feedback.frame:IsShown(), false, "Coming next replaces it")
+  t.eq(parts.coming.boxes, nil, "no boxes there")
+  click(parts.summaryButton)
+end)
+
+t.test("Feedback: only addresses that exist get a box, and typing can't change them", function()
+  local parts = ns.GetWindowParts()
+  t.eq(#parts.feedback.boxes, 2, "GitHub and CurseForge")
+  local box = parts.feedback.boxes[1]
   t.eq(box:GetText(), "https://github.com/Prixzy/Countless/issues", "the address")
   typeInto(box, "https://github.com/Prixzy/Countless/issuesX")
   t.eq(box:GetText(), "https://github.com/Prixzy/Countless/issues", "typing is undone")
@@ -883,9 +900,9 @@ t.test("Coming next: only addresses that exist get a box, and typing can't chang
   box:SetText("https://github.com/Prixzy/Countless/issues")
 end)
 
-t.test("Coming next: Escape, Enter, hiding the page and closing the window release the keyboard", function()
+t.test("Feedback: Escape, Enter, leaving the page and closing the window release the keyboard", function()
   local parts = ns.GetWindowParts()
-  local box = parts.coming.boxes[1]
+  local box = parts.feedback.boxes[1]
   local cleared = 0
   box.ClearFocus = function()
     cleared = cleared + 1
@@ -894,10 +911,10 @@ t.test("Coming next: Escape, Enter, hiding the page and closing the window relea
   t.eq(cleared, 1, "Escape")
   box:GetScript("OnEnterPressed")(box)
   t.eq(cleared, 2, "Enter")
-  click(parts.comingButton)
+  click(parts.feedbackButton)
   click(parts.summaryButton)
   t.eq(cleared, 3, "leaving the page")
-  click(parts.comingButton)
+  click(parts.feedbackButton)
   parts.window:Hide()
   t.eq(cleared >= 4, true, "closing the window")
   parts.window:Show()
