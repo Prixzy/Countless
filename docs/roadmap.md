@@ -45,6 +45,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-26 | **Opened once, reopened apart** (owner: "unique" sounds like one per kind of clam). "Loot windows opened": every loot window. "Chests and boxes opened" (was "Things opened"): each chest, lockbox, clam or quest object once, also with nothing taken. "Chests and boxes reopened": every later opening of the same one. Three clams, one opened twice: 3 opened, 1 reopened. The first "unique" stat, one per chest, is now "opened" (schema 5). "Unique chests and boxes opened" (owner: "for the actual uniqueness") counts different names instead, and its tooltip lists them with how often each was opened (owner: yes). Things are saved by object and item ID; a chest's name comes from the "Opening" cast and needs an in-game check. |
 | 2026-12-28 | **Mobs left with loot** (owner): like "Chests left with loot", for the mobs you loot. After 1.0.0, not built. Plan under Next. |
 | 2026-12-28 | **Duels lost** (owner): in 1.0.0. Every counted duel is won or lost, so it's duels minus duels won, also for duels from before. |
+| 2026-12-28 | **1.0.0 is released with check 35 open** (owner): the `/played` line at login wasn't seen, but the time is counted. |
 | 2026-12-25 | **Chests left with loot** (owner: "kind of a douche move"): +1 when a chest is closed with something in it, taken away again if the player comes back and empties it (owner chose "forgive if emptied later"). A full bag counts too. Locked slots (being rolled for) don't. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
@@ -524,7 +525,7 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, `1.0.0-beta.2` (the
 damage meter double count fixed) on 2026-12-25, and `1.0.0-beta.3` (the features merged since) on
 2026-12-28, which also showed that CurseForge still builds after the GitHub account was renamed. 1.0.0
-is not released yet.
+was prepared on 2026-12-28 and is released when the owner pushes the tag `v1.0.0`.
 
 The owner's must-haves, collected from the decisions above:
 
@@ -536,10 +537,11 @@ The owner's must-haves, collected from the decisions above:
 - Dashboard page step 1 (2026-12-18; step 2 is a later release): done, checked in game.
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 passed.
 - The checks under "Needed for 1.0.0" in KitProbe's `/probe` window passed. The others, mount
-  checks included, may stay open (owner, 2026-12-24).
+  checks included, may stay open (owner, 2026-12-24). Done 2026-12-28, except 35 (the `/played` line at
+  login; the time itself is counted), which the owner releases with.
 - Anything that polls (Circles run and the distance stats): measure the cost in game (check 99, passed).
-- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); of checks 94–105, only duels (97) is still
-  open (2026-12-28).
+- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); checks 94–105 are answered
+  (duels, 97, on 2026-12-28).
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
   #31), checks 75–77 passed. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
