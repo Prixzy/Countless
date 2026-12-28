@@ -360,10 +360,11 @@ end)
 
 t.test("inspecting: empty categories are grey and do nothing", function()
   ns.RefreshWindow()
-  for _, name in ipairs({ "Skills", "Loot", "Rolls", "Social", "Time" }) do
+  for _, name in ipairs({ "Loot", "Rolls", "Social", "Time" }) do
     t.eq(category(name).unavailable, true, name)
   end
   t.eq(category("Character").unavailable, false, "has Times camped")
+  t.eq(category("Skills").unavailable, false, "has skill levels")
   click(category("Combat"))
   click(category("Time"))
   t.eq(category("Combat").selected:IsShown(), true, "the click did nothing")

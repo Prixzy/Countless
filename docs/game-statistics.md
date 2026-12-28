@@ -11,6 +11,9 @@ Listed with:
 /run local n,f=0,0 for _,c in ipairs(GetStatisticsCategoryList())do for i=1,GetCategoryNumAchievements(c)do local d,m=GetAchievementInfo(c,i)if d then n=n+1 local v=GetStatistic(d)if v~="--"then f=f+1 print(d,m,v)end end end end print(f,"of",n)
 ```
 
+Countless shows these in its categories (`Metrics.lua`, the `game` field). Left out: 1466 (says 4
+on a character that has met 6 factions) and 95 (always equals the total quests completed).
+
 Notes:
 
 - Money stats (marked 💰) printed as `gold silver copper` numbers, e.g. `30 86 86` = 30g 86s 86c:

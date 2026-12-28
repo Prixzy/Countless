@@ -16,7 +16,7 @@ end
 local COIN_COPPER = { gold = 10000, silver = 100, copper = 1 }
 
 -- GetStatistic text -> number, or nil when there's no value ("--", empty, secret).
---   "2966" -> 2966      "1,363 (Humanoid)" -> 1363 (the name is dropped)
+--   "2966" -> 2966      "1,363 (Humanoid)" -> 1363 (the name: ns.ParseStatisticName)
 --   money (isMoney): coin icons "30|T...GoldIcon...|t 86|T...SilverIcon...|t ..." -> copper;
 --   without icons the numbers are read right to left as copper, silver, gold ("77 40" = 77s 40c).
 function ns.ParseStatistic(text, isMoney)
@@ -57,6 +57,16 @@ function ns.ParseStatistic(text, isMoney)
   return digits and tonumber((digits:gsub("[^%d]", "")))
 end
 
+-- The name in "1,400 (Humanoid)", or nil.
+function ns.ParseStatisticName(text)
+  if not ns.IsReadable(text) or type(text) ~= "string" then
+    return nil
+  end
+  text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  local name = text:match("^%s*%d[%d,%. ]*%((.+)%)%s*$")
+  return name
+end
+
 -- Reads every statistic once through getStat (GetStatistic for this character,
 -- GetComparisonStatistic for an inspected player) into the table game. A statistic without a
 -- value never erases one read before (the server may not have sent the statistics yet at login).
@@ -66,9 +76,14 @@ local function ReadStatsInto(game, getStat)
       local statID, name = GetAchievementInfo(category, i)
       local metric = statID and BY_STAT[statID]
       if metric then
-        local v = ns.ParseStatistic(getStat(statID), metric.format == "money")
+        local text = getStat(statID)
+        local v = ns.ParseStatistic(text, metric.format == "money")
         if v then
           game[metric.id] = v
+          if metric.named then
+            game.names = game.names or {}
+            game.names[metric.id] = ns.ParseStatisticName(text)
+          end
         end
       elseif statID and ns.IsReadable(name) and type(name) == "string" then
         -- "Edwin VanCleef Kills (Deadmines)": one statistic per boss (English client names).

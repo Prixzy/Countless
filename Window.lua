@@ -138,7 +138,7 @@ local function Biggest(counts)
 end
 
 -- The text shown for a stat's value. noValue: show "--" (see ns.HasValue).
-function ns.FormatStat(metric, value, holder, noValue)
+function ns.FormatStat(metric, value, holder, noValue, gameName)
   if value == nil then
     if metric.gameOnly or noValue then
       return GREY .. "--|r" -- like the game: no value (yet)
@@ -164,6 +164,9 @@ function ns.FormatStat(metric, value, holder, noValue)
     text = string.format("%.1f", value)
   else
     text = ns.FormatNumber(value)
+  end
+  if gameName then
+    text = text .. " (" .. gameName .. ")"
   end
   if holder then
     text = text .. " " .. SOFT .. "(" .. holder .. ")|r"
@@ -350,10 +353,10 @@ end
 -- Where the number comes from and since when.
 local function NumbersGroup(metric, key)
   local group = {}
-  local value, _, fromGame = ns.GetStat(key, metric.id)
+  local value, _, fromGame, name = ns.GetStat(key, metric.id)
   if fromGame or metric.gameOnly then
     local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
-    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value) or "no value yet")
+    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, nil, name) or "no value yet")
   end
   if metric.gameOnly then
     return group
@@ -380,12 +383,12 @@ end
 -- Another player: only the game's statistics, with yours to compare.
 local function CompareGroup(metric)
   local group = {}
-  local value = ns.GetStat(ns.COMPARED_KEY, metric.id)
+  local value, _, _, name = ns.GetStat(ns.COMPARED_KEY, metric.id)
   Pair(group, GREY_RGB, CharacterName(ns.COMPARED_KEY, true) .. " " .. GAME_ICON_TEXT,
-    value == nil and "no value" or ns.FormatStat(metric, value))
-  local mine, _, mineFromGame = ns.GetStat(ns.charKey, metric.id)
+    value == nil and "no value" or ns.FormatStat(metric, value, nil, nil, name))
+  local mine, _, mineFromGame, myName = ns.GetStat(ns.charKey, metric.id)
   Pair(group, GREY_RGB, "You" .. (mineFromGame and " " .. GAME_ICON_TEXT or ""),
-    ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine)))
+    ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine), myName))
   return group
 end
 
@@ -397,6 +400,8 @@ local function NoteGroup(metric)
   end
   if metric.language == "english" and ns.IsEnglishClient() then
     Text(group, GREY_RGB, "Only works in an English game client.", true)
+  elseif metric.named then
+    Text(group, GREY_RGB, "The name is in your client's language.", true)
   elseif metric.language == "names" then
     Text(group, GREY_RGB, "Names are in your client's language. Switching language starts new entries.", true)
   end
@@ -613,7 +618,7 @@ local function SetMessage(line, text)
   line.title:Show()
 end
 
-local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue)
+local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue, name)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, canExpand, nil, nil
   ShowBanner(line, false)
   line.band:Hide()
@@ -632,7 +637,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
     PlaceLabel(line, 8)
   end
   line.label:SetText(metric.label)
-  line.value:SetText(ns.FormatStat(metric, value, holder, noValue))
+  line.value:SetText(ns.FormatStat(metric, value, holder, noValue, name))
   SetStar(line, SummaryIndex(metric.id) ~= nil)
   line.gameIcon:SetShown(fromGame == true)
 end
@@ -651,7 +656,7 @@ local function SetCharacterLine(line, metric, entry)
   line.band:Show()
   PlaceLabel(line, CHILD_INDENT)
   line.label:SetText(entry.name)
-  line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
+  line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue, entry.valueName))
   SetStar(line, false)
   line.gameIcon:SetShown(entry.fromGame == true)
 end
@@ -719,7 +724,7 @@ local function CharacterEntries(metric)
   local namesakes = Namesakes()
   local entries = {}
   for key, char in pairs(CountlessDB.chars) do
-    local value, _, fromGame = ns.GetStat(key, metric.id)
+    local value, _, fromGame, valueName = ns.GetStat(key, metric.id)
     local name = CharacterName(key)
     local details = {}
     if char.realm and char.realm ~= realm then
@@ -736,6 +741,7 @@ local function CharacterEntries(metric)
       sortName = char.name or key,
       name = name,
       value = value,
+      valueName = valueName,
       fromGame = fromGame,
       noValue = not ns.HasValue(key, metric, value),
       order = SortValue(metric, value),
@@ -831,7 +837,7 @@ local function RefreshStats()
   for _, section in ipairs(sections) do
     local shownInSection = 0
     for _, metric in ipairs(section.metrics) do
-      local value, holder, fromGame = ns.GetStat(key, metric.id)
+      local value, holder, fromGame, name = ns.GetStat(key, metric.id)
       local noValue = not ns.HasValue(key, metric, value)
       if not (hideEmpty and noValue) then
         if shownInSection == 0 then
@@ -842,7 +848,7 @@ local function RefreshStats()
         n = n + 1
         if metric.details then
           local canOpen = value ~= nil and value ~= 0
-          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canOpen, value, holder, fromGame, noValue)
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canOpen, value, holder, fromGame, noValue, name)
           -- Built only for an open row: this runs every second while the window is open.
           if canOpen and expanded[metric.id] then
             for _, detail in ipairs(metric.details(ns.GetRolls(key), key)) do
@@ -851,7 +857,7 @@ local function RefreshStats()
             end
           end
         else
-          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue)
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue, name)
         end
         if canExpand and expanded[metric.id] and not metric.details then
           for _, entry in ipairs(CharacterEntries(metric)) do
@@ -1230,15 +1236,15 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
-    local long = metric and (metric.format == "money" or metric.top) -- coins, an item's name
+    local long = metric and (metric.format == "money" or metric.top or metric.named) -- coins, a name
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
     end
     if metric then
-      local value, holder, fromGame = ns.GetStat(key, metric.id)
+      local value, holder, fromGame, name = ns.GetStat(key, metric.id)
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
-      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value)))
+      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(fromGame == true)
       tile:SetAlpha(1)

@@ -27,6 +27,7 @@ the window says so:
 |---|---|
 | Different bosses killed (Dungeons and raids) | English client only: found by the English names of the game's boss statistics. |
 | Unique chests and boxes opened (the names in its tooltip) | Counted. Chest names are saved in your client's language, so after switching, two chest types with one name can count as two until both are opened again. |
+| Creature type killed the most, Continent with the most killing blows, Mage portal taken most | Counted. The name after the number is the game's, in your client's language. |
 | Places visited | Counted, with names in your client's language. Switching language starts new entries. |
 | Skill-ups, Reputation gained and lost (the rows that open by skill or faction) | Counted, with names in your client's language. Switching language starts new entries. |
 | Zones visited, Zones died in, Places died in, Instances | Counted, with names in your client's language. Switching language starts new entries. "Last deaths" shows the names as they were when you died. |

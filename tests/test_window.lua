@@ -612,7 +612,8 @@ t.test("search shows matching stats from every category", function()
   search("kills")
   t.eq(value("Total kills") ~= nil, true, "stat names")
   t.eq(value("Different bosses killed"), nil, "no match: hidden")
-  t.eq(headers(), "Skills: Skills | Skills: Professions | Combat: Kills | Combat: PvP",
+  t.eq(headers(), "Skills: Skills | Skills: Professions | Skills: Skill levels | Skills: Recipes known | "
+    .. "Combat: Kills | Combat: PvP",
     "a category name match (Skills too), and Honorable kills")
 
   search("%(|r[")
