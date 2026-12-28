@@ -291,7 +291,7 @@ game" means an automated test proves it.
 | 130 | Creature type killed the most (`/probe`): `/cl`, Combat, Kills. Expect: a number and a creature type, such as "1,400 (Humanoid)", matching the game's Statistics window | open |
 | 131 | More from WoW (`/probe`): `/cl`: More from WoW is the last category before Hardcore, and all buttons fit above the checkbox. Open it. Expect: section names like the game's Statistics window, and no Lua error | open |
 | 132 | More from WoW, empty rows (`/probe`): in More from WoW, tick "Hide stats with no value". Expect: only rows with a value remain | open |
-| 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character | open |
+| 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character (in the tooltip when the row is full) | open |
 | 134 | More from WoW on the Dashboard (`/probe`): right-click a stat there, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
 | 135 | More from WoW, inspecting (`/probe`): target a player, `/cl inspect`, More from WoW. Expect: their values | open |
 

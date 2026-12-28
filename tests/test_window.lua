@@ -1125,4 +1125,57 @@ t.test("the Dashboard shows the share of played time Countless was there for", f
   view(KEY)
 end)
 
+-- Text widths as in game, roughly: 6 a letter, without colour codes.
+local function measured(fontString)
+  fontString.GetStringWidth = function(self)
+    local text = (self:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    return #text * 6
+  end
+  fontString.SetWidth = function(self, width)
+    self.width = width
+  end
+end
+
+t.test("a long name never runs into its value: the holder moves to the tooltip, then the name is cut", function()
+  local parts = ns.GetWindowParts()
+  ns.ClearSearch()
+  local char = CountlessDB.chars[KEY]
+  local savedGame = char.game
+  char.game = { continentMost = 1564, creatureTypes = 8, names = { continentMost = "Eastern Kingdoms" } }
+  -- Rows are made as needed: open the category first.
+  parts.searchBox:SetText("most killing blows")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  view(false)
+  for _, line in ipairs(parts.lines) do
+    measured(line.label)
+    measured(line.value)
+    line:GetParent().GetWidth = function()
+      return 448
+    end
+  end
+  ns.RefreshWindow()
+  local label = "Continent with the most killing blows"
+  local line = row(label)
+  t.eq(line.value:GetText(), "1,564 (Eastern Kingdoms)", "no room for the character")
+  t.eq(line.holder, char.name, "in the tooltip")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Character: " .. char.name), true, "the tooltip says whose")
+  t.eq(line.label.width, 0, "the name fits now")
+
+  char.game.names.continentMost = ("Long "):rep(10)
+  ns.RefreshWindow()
+  local room = line.label.width
+  t.eq(room > 0 and room < #label * 6, true, "the name is cut")
+
+  char.game.names.continentMost = "X"
+  ns.RefreshWindow()
+  t.eq(line.label.width, 0, "whole again")
+  t.eq(line.holder, nil, "and named in the row")
+  t.eq(line.value:GetText():find(char.name, 1, true) ~= nil, true, "in the row")
+  char.game = savedGame
+  ns.ClearSearch()
+  view(KEY)
+end)
+
 t.done()

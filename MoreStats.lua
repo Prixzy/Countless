@@ -55,6 +55,11 @@ end
 
 local made = 0 -- how many statistics the metrics were made from
 
+-- True once the game's list has been read.
+function ns.WowStatsListed()
+  return made > 0
+end
+
 -- list: { { id = statistic ID, name = its name, category = category ID }, ... } in the game's
 -- order. Makes the metrics again only when the list has grown (at login it can still be empty).
 function ns.SyncWowStats(list)

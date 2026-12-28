@@ -52,6 +52,11 @@ function ns.ParseStatistic(text, isMoney)
     end
     return copper
   end
+  -- One separator with one or two digits after it: a decimal ("12.5", an average).
+  local whole, part = text:match("^%s*(%d+)[,%.](%d%d?)%f[^%d]")
+  if whole and not text:match("^%s*%d+[,%.]%d+[,%.]%d") then
+    return tonumber(whole .. "." .. part)
+  end
   -- Digits with thousands separators (",", "." or a space), up to the first other character.
   local digits = text:match("^%s*(%d[%d,%. ]*)")
   return digits and tonumber((digits:gsub("[^%d]", "")))

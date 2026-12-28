@@ -13,6 +13,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - More of WoW's own statistics: profession skills and recipes, auctions posted and your most expensive sale, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks, healthstones and more.
 - "Gold from auction sales" shows the game's lifetime number, also from before Countless was installed.
 
+### Fixed
+
+- A long name in a row no longer runs into its value. Whose record it is moves to the tooltip when there's no room.
+
 ## [1.0.0] - 2026-12-28
 
 First release.

@@ -225,9 +225,9 @@ end
 function ns.ToggleSummary(id, inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
-    -- Drop IDs of metrics that no longer exist, but keep "More from WoW" picks: the game's list
-    -- may not have arrived yet.
-    if ns.METRIC_BY_ID[chosen] or chosen:match("^wow%d+$") then
+    -- Drop IDs of metrics that no longer exist (they'd take a place nobody can see), but keep
+    -- "More from WoW" picks while the game's list hasn't arrived.
+    if ns.METRIC_BY_ID[chosen] or (chosen:match("^wow%d+$") and not ns.WowStatsListed()) then
       ids[#ids + 1] = chosen
     end
   end
@@ -556,6 +556,7 @@ local function GetLine(i)
     line.toggle:SetPoint("LEFT", line, "LEFT", 5, 0)
     line.label = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     line.label:SetJustifyH("LEFT")
+    line.label:SetWordWrap(false)
     line.value = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     line.value:SetPoint("RIGHT", line, "RIGHT", -8, 0)
     line.value:SetJustifyH("RIGHT")
@@ -596,6 +597,42 @@ local function SetStar(line, shown)
   line.gameIcon:SetPoint("LEFT", shown and line.star or line.label, "RIGHT", 4, 0)
 end
 
+-- The width a font string needs for its text on one line, or nil if the client can't say.
+local function TextWidth(fontString)
+  if not fontString then
+    return nil
+  end
+  for _, method in ipairs({ "GetUnboundedStringWidth", "GetStringWidth" }) do
+    local width = fontString[method] and fontString[method](fontString)
+    if type(width) == "number" and width > 0 then
+      return width
+    end
+  end
+  return nil
+end
+
+-- Cuts a row's name off with "..." where it would run into the value (the tooltip has it in full).
+-- Call it once the texts, the star and the logo are set. Returns false if the name was cut.
+local function FitLabel(line, x)
+  line.label:SetWidth(0) -- as wide as its text
+  local label, value = TextWidth(line.label), TextWidth(line.value)
+  if not (label and value) then
+    return true
+  end
+  local room = content:GetWidth() - x - value - 16 -- 8 right of the value, 8 between the two
+  if line.star:IsShown() then
+    room = room - 16
+  end
+  if line.gameIcon:IsShown() then
+    room = room - GAME_ICON_WIDTH - 4
+  end
+  if label <= room then
+    return true
+  end
+  line.label:SetWidth(math.max(room, 40))
+  return false
+end
+
 local function SetHeader(line, text)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = nil, nil, false, nil, nil
   ShowBanner(line, true)
@@ -632,9 +669,12 @@ end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue, name)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, canExpand, nil, nil
+  line.holder = nil
   ShowBanner(line, false)
   line.band:Hide()
   SetStripe(line.stripe, light)
+  local x = canExpand and 24 or 8
+  PlaceLabel(line, x)
   if canExpand then
     -- Plus to expand, minus to collapse (UI-Achievement-PlusMinus).
     if expanded[metric.id] then
@@ -643,15 +683,19 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
       line.toggle:SetTexCoord(0, 0.5, 0, 0.25)
     end
     line.toggle:Show()
-    PlaceLabel(line, 24)
   else
     line.toggle:Hide()
-    PlaceLabel(line, 8)
   end
   line.label:SetText(metric.label)
   line.value:SetText(ns.FormatStat(metric, value, holder, noValue, name))
   SetStar(line, SummaryIndex(metric.id) ~= nil)
   line.gameIcon:SetShown(fromGame == true)
+  if not FitLabel(line, x) and holder then
+    -- No room for whose record it is: the tooltip says it instead.
+    line.holder = holder
+    line.value:SetText(ns.FormatStat(metric, value, nil, noValue, name))
+    FitLabel(line, x)
+  end
 end
 
 local function SetCharacterLine(line, metric, entry)
@@ -671,6 +715,7 @@ local function SetCharacterLine(line, metric, entry)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue, entry.valueName))
   SetStar(line, false)
   line.gameIcon:SetShown(entry.fromGame == true)
+  FitLabel(line, CHILD_INDENT)
 end
 
 -- One of a metric's own rows (a rolled number, a level, a death, a spell), indented like a character's row.
@@ -686,6 +731,7 @@ local function SetDetailLine(line, metric, detail)
   line.value:SetText(detail.value)
   SetStar(line, false)
   line.gameIcon:Hide()
+  FitLabel(line, CHILD_INDENT)
 end
 
 -- A value's place in the per-character list: bigger first, no value last.
@@ -896,20 +942,6 @@ local function RefreshStats()
     lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].detail = nil, nil, false, nil
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
-end
-
--- The width a font string needs for its text on one line, or nil if the client can't say.
-local function TextWidth(fontString)
-  if not fontString then
-    return nil
-  end
-  for _, method in ipairs({ "GetUnboundedStringWidth", "GetStringWidth" }) do
-    local width = fontString[method] and fontString[method](fontString)
-    if type(width) == "number" and width > 0 then
-      return width
-    end
-  end
-  return nil
 end
 
 -- Sets the picker's text and fits the button to it (see PICKER_MAX_WIDTH).
@@ -1249,13 +1281,16 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
-    local long = metric and (metric.format == "money" or metric.top or metric.named or metric.wow) -- coins, a name
+    local value, holder, fromGame, name
+    if metric then
+      value, holder, fromGame, name = ns.GetStat(key, metric.id)
+    end
+    local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
     end
     if metric then
-      local value, holder, fromGame, name = ns.GetStat(key, metric.id)
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
       tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
       tile.label:SetText(metric.label)
@@ -1815,7 +1850,6 @@ local function CreateCategoryList()
   categoryList:SetWidth(LEFT_WIDTH - 16)
   local child = CreateFrame("Frame", nil, categoryList)
   categoryList:SetScrollChild(child)
-  categoryList:SetScrollChild(child)
   summaryButton = CreateCategoryButton(SUMMARY, "Dashboard", child, 1)
   for i = 1, #categories do
     AddCategoryButton(i, child)
@@ -1924,7 +1958,6 @@ local function CreateScrollArea()
 end
 
 local function CreateWindow()
-  ns.ReadGameStats() -- first: "More from WoW" is made from the game's list
   categories = BuildCategories()
   selectedCategory = SUMMARY
   if selectedChar == nil then
