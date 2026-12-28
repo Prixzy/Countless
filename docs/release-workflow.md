@@ -34,6 +34,7 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
    with the line "First release." above those entries.
 2. Replace the contents of `RELEASE_NOTES.md` with that version's section, under the heading
    `# Countless x.y.z`. If this is skipped, CurseForge shows the previous version's notes.
+   Keep the "Full history" line with its full GitHub link: a relative link doesn't work on CurseForge.
 3. Set `## Version: x.y.z` in `Countless.toc`.
 4. Update the status in `docs/roadmap.md` ("x.y.z released YYYY-MM-DD") and the kit's
    `PLAN.md` phase row (kit PR), so nothing still says "not released".
