@@ -15,7 +15,7 @@ Click "Stats" under the game's inspect window, or target a player and type `/cl 
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.
 The "Coming next" page in the window lists the stats planned next. Missing a stat, or found a
-bug? Open an issue at https://github.com/ProgTon/Countless/issues, or comment on
+bug? Open an issue at https://github.com/Prixzy/Countless/issues, or comment on
 https://www.curseforge.com/wow/addons/countless.
 
 ## Client languages

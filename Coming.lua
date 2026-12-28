@@ -69,7 +69,7 @@ ns.COMING = {
 
 -- Places to send feedback. An entry without a url isn't shown.
 ns.FEEDBACK = {
-  { label = "GitHub (bugs and stat requests)", url = "https://github.com/ProgTon/Countless/issues" },
+  { label = "GitHub (bugs and stat requests)", url = "https://github.com/Prixzy/Countless/issues" },
   { label = "CurseForge (comments)", url = "https://www.curseforge.com/wow/addons/countless" },
 }
 

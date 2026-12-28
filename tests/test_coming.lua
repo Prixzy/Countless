@@ -51,7 +51,7 @@ end)
 t.test("an entry without an address isn't a feedback link", function()
   local links = ns.FeedbackLinks()
   t.eq(#links, 2, "GitHub and CurseForge")
-  t.eq(links[1].url, "https://github.com/ProgTon/Countless/issues", "GitHub issues")
+  t.eq(links[1].url, "https://github.com/Prixzy/Countless/issues", "GitHub issues")
   t.eq(links[2].url, "https://www.curseforge.com/wow/addons/countless", "the CurseForge page")
   local curse = ns.FEEDBACK[2]
   local url = curse.url

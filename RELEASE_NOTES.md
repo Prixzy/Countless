@@ -4,7 +4,7 @@
 Because those totals can't be corrected, this version starts them over, once.
 
 This is still a beta. Much of it hasn't been tested in the game yet, so some counts may be wrong or
-missing. Please report anything odd at https://github.com/ProgTon/Countless/issues.
+missing. Please report anything odd at https://github.com/Prixzy/Countless/issues.
 
 ### Added
 
