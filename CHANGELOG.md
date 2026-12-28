@@ -7,15 +7,33 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+First release.
+
+## [2026-12-28 #104]
+
 ### Added
 
 - "Duels lost" under Combat. Duels you lost before this update count too.
 
+## [2026-12-28 #103]
+
+### Changed
+
+- The tooltip on Greed rolls says that a Greed isn't counted there when someone picks Need.
+
+## [2026-12-28 #101]
+
+### Changed
+
+- The Coming next page scrolls, and the two feedback addresses stay at the bottom.
+
+## [2026-12-28 #100]
+
 ### Changed
 
 - The Coming next page also lists mobs left with loot.
-- The Coming next page scrolls, and the two feedback addresses stay at the bottom.
-- The tooltip on Greed rolls says that a Greed isn't counted there when someone picks Need.
 
 ## [1.0.0-beta.3] - 2026-12-28
 
