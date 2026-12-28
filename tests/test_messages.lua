@@ -219,6 +219,22 @@ t.test("duels lost: the lines the game printed, and duels from before the stat",
   reset()
 end)
 
+t.test("duels lost: fleeing, with the winner numbered first but printed last", function()
+  reset()
+  ns.char.stats.duels, ns.char.stats.duelsWon = nil, nil
+  Strings({ DUEL_WINNER_RETREAT = "%2$s has fled from %1$s in a duel" })
+  ns.ResetPatterns()
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil has fled from Bob Stone in a duel")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 1, "we fled: lost")
+  t.eq(stat("duelsWon"), 0, "not won")
+  wow.fire("CHAT_MSG_SYSTEM", "Bob Stone has fled from Prixzy Ashveil in a duel")
+  t.eq(stat("duelsWon"), 1, "they fled: won")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 1, "still one lost")
+  Strings(ENGLISH)
+  ns.ResetPatterns()
+  reset()
+end)
+
 t.test("a hidden or missing craft result still counts one item, without an error", function()
   local hidden = setmetatable({}, { __index = function() error("read a secret value") end })
   local saved = issecretvalue
