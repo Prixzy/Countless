@@ -7,6 +7,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Changed
+
+- Stats only WoW counts show the WoW logo also while they have no value.
+
 ### Added
 
 - Shows all of WoW's own statistics: the ones without a place of their own are in a new category, More from WoW, and new ones in a game patch show up by themselves.

@@ -590,6 +590,12 @@ local function PlaceLabel(line, x)
   line.label:SetPoint("LEFT", line, "LEFT", x, 0)
 end
 
+-- The game's logo marks a number from the game, and a stat only WoW counts also while it shows
+-- "--": it fills in by itself.
+local function ShowsLogo(metric, value, fromGame)
+  return fromGame == true or (value == nil and metric.gameOnly == true)
+end
+
 -- Shows or hides a row's star; the game's logo goes after the star when both show.
 local function SetStar(line, shown)
   line.star:SetShown(shown)
@@ -689,7 +695,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
   line.label:SetText(metric.label)
   line.value:SetText(ns.FormatStat(metric, value, holder, noValue, name))
   SetStar(line, SummaryIndex(metric.id) ~= nil)
-  line.gameIcon:SetShown(fromGame == true)
+  line.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
   if not FitLabel(line, x) and holder then
     -- No room for whose record it is: the tooltip says it instead.
     line.holder = holder
@@ -714,7 +720,7 @@ local function SetCharacterLine(line, metric, entry)
   line.label:SetText(entry.name)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue, entry.valueName))
   SetStar(line, false)
-  line.gameIcon:SetShown(entry.fromGame == true)
+  line.gameIcon:SetShown(ShowsLogo(metric, entry.value, entry.fromGame))
   FitLabel(line, CHILD_INDENT)
 end
 
@@ -1294,7 +1300,7 @@ function RefreshSummary()
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
       tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
       tile.label:SetText(metric.label)
-      tile.gameIcon:SetShown(fromGame == true)
+      tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
       tile:SetAlpha(1)
     else
       tile.value:SetText(SOFT .. "+|r")

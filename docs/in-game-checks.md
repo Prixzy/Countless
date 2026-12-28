@@ -192,7 +192,7 @@ game" means an automated test proves it.
 | 29 | Combat → Kills matches the game's Statistics window | OK (2026-12-16) |
 | 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | OK (2026-12-19): matched the game; travel gold differed only by the 14 flights taken after the run (2,376c) |
 | 31 | Travel → Getting around and Consumables match the game's Statistics window | OK (2026-12-19) |
-| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | OK (2026-12-19) |
+| 32 | WoW logo after the names of game values and of stats only WoW counts (also while they show `--`), not after Countless's own (e.g. Logins) | OK (2026-12-19), before `--` rows got the logo (2026-12-28, that part not checked in game) |
 | 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | OK (2026-12-19) |
 | 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | OK (2026-12-19) |
 | 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none So far (2026-12-25, build 71619, KitProbe): no Lua error; three `TIME_PLAYED_MSG` per load, the chat line not checked. | open. Owner 2026-12-27 00:36: failed, "No /played line at all". KitProbe (2026-12-28): no Lua error, and a login has one `TIME_PLAYED_MSG` more than a `/reload` (4 and 3), so Countless asks once per login; "Time logged in" matches the total. Why no line shows in chat isn't known. A typed `/played` prints once (owner, 2026-12-28) |

@@ -246,7 +246,8 @@ Expanded stats (`expanded[metric id]`) last until `/reload`; they're not saved. 
 character there is nothing to compare, so only rows with their own `details` (rolls, levels,
 deaths, spells, ...) open. Those rows are built only while open: the window redraws every second.
 
-In the window, a row whose value came from the game shows the World of Warcraft logo after
+In the window, a row whose value came from the game, or of a stat only WoW counts (`gameOnly`)
+also while it shows `--`, shows the World of Warcraft logo after
 its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);
 the tooltip's "Lifetime" line carries the same logo.
 
