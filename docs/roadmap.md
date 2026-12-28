@@ -527,7 +527,8 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, `1.0.0-beta.2` (the
 damage meter double count fixed) on 2026-12-25, and `1.0.0-beta.3` (the features merged since) on
 2026-12-28, which also showed that CurseForge still builds after the GitHub account was renamed.
-**1.0.0 released 2026-12-28** (tag `v1.0.0` on 043459c), with new CurseForge screenshots (Dashboard,
+**1.0.0 tagged 2026-12-28** (`v1.0.0` on 043459c; not yet listed on CurseForge when this was written),
+with new CurseForge screenshots (Dashboard,
 kills per character, inspecting a player).
 
 The owner's must-haves, collected from the decisions above:
