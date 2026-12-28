@@ -1,7 +1,7 @@
 # Countless 1.0.0-beta.3
 
-This is still a beta. Much of it hasn't been tested in the game yet, so some counts may be wrong or
-missing. Please report anything odd at https://github.com/Prixzy/Countless/issues.
+This is still a beta. A few counts haven't been fully tested yet, and estimated steps are off for
+some races (too high on tauren, too low on gnomes). Please report anything odd at https://github.com/Prixzy/Countless/issues.
 
 ### Added
 
