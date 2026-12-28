@@ -69,6 +69,19 @@ t.test("an empty list at login: nothing yet; a picked stat survives", function()
   t.eq(table.concat(CountlessDB.settings.summary, " "), "wow839 deaths jumps", "kept")
 end)
 
+t.test("the list arrives as the window opens the first time: one read each, and the category's button", function()
+  listed = true
+  reads = {}
+  ns.ToggleWindow()
+  for id, n in pairs(reads) do
+    t.eq(n, 1, "one read of " .. id)
+  end
+  t.eq(reads[839], 1, "read")
+  local parts = ns.GetWindowParts()
+  t.eq(parts.categoryButtons[#parts.categoryButtons].text:GetText(), "More from WoW", "button added")
+  ns.ToggleWindow()
+end)
+
 t.test("the list arrives later: metrics under the game's category names", function()
   listed = true
   reads = {}
@@ -123,16 +136,6 @@ t.test("a picked stat the game doesn't list doesn't take a place on the Dashboar
   CountlessDB.settings.summary = { "wow424242", "wow839", "deaths" }
   ns.ToggleSummary("jumps")
   t.eq(table.concat(CountlessDB.settings.summary, " "), "wow839 deaths jumps", "dropped")
-end)
-
-t.test("the first opening reads each statistic once", function()
-  reads = {}
-  ns.ToggleWindow()
-  ns.ToggleWindow()
-  for id, n in pairs(reads) do
-    t.eq(n, 1, "one read of " .. id)
-  end
-  t.eq(reads[839], 1, "read")
 end)
 
 t.test("the window: its own category, hidden statistics stay away until they have a value", function()
