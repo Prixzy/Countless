@@ -198,6 +198,43 @@ t.test("duels: own duels only, as winner or loser, both ways to win", function()
   t.eq(stat("duelsWon"), 2, "two won")
 end)
 
+t.test("duels lost: the lines the game printed, and duels from before the stat", function()
+  reset()
+  ns.char.stats.duels, ns.char.stats.duelsWon = nil, nil
+  Strings({ DUEL_WINNER_KNOCKOUT = "%1$s has defeated %2$s in a duel" })
+  ns.ResetPatterns()
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil has defeated Bob Stone in a duel")
+  t.eq(ns.char.stats.duelsLost, nil, "not saved")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 0, "won")
+  wow.fire("CHAT_MSG_SYSTEM", "Bob Stone has defeated Prixzy Ashveil in a duel")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 1, "lost")
+  t.eq(ns.GetStat(nil, "duelsLost"), 1, "all characters")
+  -- Saved by a version without the stat: worked out, with the duels' "counted since".
+  ns.char.stats.duels, ns.char.stats.duelsWon = 5, nil
+  ns.char.since.duels, ns.char.since.duelsLost = 100, 200
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 5, "none won")
+  t.eq(ns.GetSince(ns.charKey, "duelsLost"), 100, "counted since the duels")
+  Strings(ENGLISH)
+  ns.ResetPatterns()
+  reset()
+end)
+
+t.test("duels lost: fleeing, with the winner numbered first but printed last", function()
+  reset()
+  ns.char.stats.duels, ns.char.stats.duelsWon = nil, nil
+  Strings({ DUEL_WINNER_RETREAT = "%2$s has fled from %1$s in a duel" })
+  ns.ResetPatterns()
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil has fled from Bob Stone in a duel")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 1, "we fled: lost")
+  t.eq(stat("duelsWon"), 0, "not won")
+  wow.fire("CHAT_MSG_SYSTEM", "Bob Stone has fled from Prixzy Ashveil in a duel")
+  t.eq(stat("duelsWon"), 1, "they fled: won")
+  t.eq(ns.GetStat(ns.charKey, "duelsLost"), 1, "still one lost")
+  Strings(ENGLISH)
+  ns.ResetPatterns()
+  reset()
+end)
+
 t.test("a hidden or missing craft result still counts one item, without an error", function()
   local hidden = setmetatable({}, { __index = function() error("read a secret value") end })
   local saved = issecretvalue

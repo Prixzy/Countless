@@ -160,6 +160,7 @@ ns.ABOUT = {
   duels = { "Duels you were in that had a winner, also when someone fled.",
     "Duels between other players don't count." },
   duelsWon = { "Duels you won, also when the other player fled." },
+  duelsLost = { "Duels you lost, also when you fled." },
 
   -- Deaths
   deaths = { "Times you died." },
