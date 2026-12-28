@@ -110,6 +110,31 @@ t.test("all characters: known ones add up or take the highest, new ones show per
   t.eq(shown(99999), "5", "one character: its value")
 end)
 
+t.test("a decimal isn't read as a big number", function()
+  local P = ns.ParseStatistic
+  t.eq(P("12.5"), 12.5, "point")
+  t.eq(P("3,75 (Something)"), 3.75, "comma, with a name")
+  t.eq(P("1.400 (Humanoid)"), 1400, "thousands")
+  t.eq(P("1,234,567"), 1234567, "millions")
+  t.eq(P("12,34,567"), 1234567, "groups of two")
+end)
+
+t.test("a picked stat the game doesn't list doesn't take a place on the Dashboard", function()
+  CountlessDB.settings.summary = { "wow424242", "wow839", "deaths" }
+  ns.ToggleSummary("jumps")
+  t.eq(table.concat(CountlessDB.settings.summary, " "), "wow839 deaths jumps", "dropped")
+end)
+
+t.test("the first opening reads each statistic once", function()
+  reads = {}
+  ns.ToggleWindow()
+  ns.ToggleWindow()
+  for id, n in pairs(reads) do
+    t.eq(n, 1, "one read of " .. id)
+  end
+  t.eq(reads[839], 1, "read")
+end)
+
 t.test("the window: its own category, hidden statistics stay away until they have a value", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
