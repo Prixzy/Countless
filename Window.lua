@@ -1333,7 +1333,7 @@ local function CreateComing()
   for _, group in ipairs(ns.COMING) do
     AddText("GameFontNormal", group.title, 14)
     for _, item in ipairs(group.items) do
-      AddText("GameFontHighlight", "- " .. item, 4, 8)
+      AddText("GameFontHighlight", "- " .. item, 2, 8)
     end
   end
   AddText("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 18)
