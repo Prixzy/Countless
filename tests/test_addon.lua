@@ -8,14 +8,14 @@ wow.fire("ADDON_LOADED", "Countless")
 
 t.test("SavedVariables get defaults", function()
   t.eq(type(CountlessDB.settings), "table", "settings")
-  t.eq(CountlessDB.settings.hideEmpty, false, "hideEmpty")
+  t.eq(CountlessDB.profiles.Default.hideEmpty, false, "hideEmpty")
   t.eq(type(CountlessCharDB), "table", "char db")
 end)
 
 t.test("saved values survive a reload", function()
-  CountlessDB.settings.hideEmpty = true
+  CountlessDB.profiles.Default.hideEmpty = true
   wow.fire("ADDON_LOADED", "Countless") -- already unregistered: nothing changes
-  t.eq(CountlessDB.settings.hideEmpty, true, "hideEmpty")
+  t.eq(CountlessDB.profiles.Default.hideEmpty, true, "hideEmpty")
 end)
 
 t.test("/countless help lists the commands", function()

@@ -190,7 +190,7 @@ end
 
 -- Summary page ---------------------------------------------------------------------------
 
--- The stats the summary shows, chosen by the player (right-click a stat), saved account-wide.
+-- The stats the summary shows, chosen by the player (right-click a stat), saved in the profile.
 -- There are two sets: your own, and one for players you inspect, which can only hold stats the
 -- game has for them (ns.IsInspectable). Until the player changes a set, its default. Unknown
 -- IDs (a metric removed later) are skipped.
@@ -213,7 +213,7 @@ local SUMMARY_SETS = {
 -- The chosen metric IDs (a list, in order), for inspected players if inspect. Never nil.
 function ns.SummaryIDs(inspect)
   local set = SUMMARY_SETS[inspect and "inspect" or "own"]
-  return CountlessDB.settings[set.setting] or set.default
+  return ns.Profile()[set.setting] or set.default
 end
 
 local function Inspecting()
@@ -253,7 +253,7 @@ function ns.ToggleSummary(id, inspect)
   else
     ids[#ids + 1] = id
   end
-  CountlessDB.settings[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
+  ns.Profile()[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
   return true
 end
 
@@ -900,7 +900,7 @@ local function ShownSections()
 end
 
 local function RefreshStats()
-  local hideEmpty = CountlessDB.settings.hideEmpty
+  local hideEmpty = ns.Profile().hideEmpty
   local key = CharKey()
   -- With one character there's nothing to compare.
   local canExpand = CountCharacters() > 1 and key ~= ns.COMPARED_KEY
@@ -1024,7 +1024,7 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
-  hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
+  hideEmptyCheck:SetChecked(ns.Profile().hideEmpty and true or false)
 end
 
 -- Redraws everything shown. Also adds the session time so far, so time stats are current.
@@ -2137,7 +2137,7 @@ local function CreateWindow()
 
   CreateSearchBox()
   hideEmptyCheck = ns.CreateCheck(window, "Hide stats with no value", function(checked)
-    CountlessDB.settings.hideEmpty = checked
+    ns.Profile().hideEmpty = checked
     ns.RefreshWindow()
   end)
   hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, CHECK_BOTTOM)

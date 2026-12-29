@@ -569,8 +569,8 @@ t.test("schema 5: the unique chest stat becomes opened, the openings above it re
   for _, field in ipairs({ "stats", "since", "sinceTime" }) do
     t.eq(a[field].uniqueContainers, nil, field .. " of the unique stat is gone")
   end
-  t.eq(table.concat(CountlessDB.settings.summary, " "), "containersOpened deaths", "a pick moves")
-  t.eq(table.concat(CountlessDB.settings.inspectSummary, " "), "containersOpened", "no double pick")
+  t.eq(table.concat(CountlessDB.profiles.Default.summary, " "), "containersOpened deaths", "a pick moves")
+  t.eq(table.concat(CountlessDB.profiles.Default.inspectSummary, " "), "containersOpened", "no double pick")
   ns.InitDB()
   t.eq(a.stats.containersReopened, 2, "only once")
   CountlessDB = { schemaVersion = 3, chars = { a = { stats = values(3) } } }
