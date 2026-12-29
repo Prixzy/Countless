@@ -821,7 +821,16 @@ end
 
 local fight = 0 -- counts fights, so a late look doesn't count for the next one
 
+-- "Took more damage than your health, and lived" counts only fights alone: in a group a healer makes
+-- it an ordinary fight.
+local function Grouped()
+  return IsInGroup ~= nil and Flag(IsInGroup())
+end
+
 local function CloseBeating()
+  if Grouped() then
+    ns.BeatingSkip() -- joined before it was judged
+  end
   ns.BeatingClose(not Flag(UnitIsDeadOrGhost("player")))
 end
 
@@ -836,7 +845,7 @@ function handlers.PLAYER_REGEN_DISABLED()
   fight = fight + 1
   CloseBeating() -- the last fight's second read hasn't come yet
   local health = UnitHealthMax and UnitHealthMax("player")
-  ns.BeatingStart(Readable(health))
+  ns.BeatingStart(not Grouped() and Readable(health) or nil)
   ns.RiskyReset()
   LookAtTarget()
   local mine = fight
@@ -1103,7 +1112,15 @@ function handlers.READY_CHECK()
   ns.Add("readyChecks")
 end
 
+-- Joining a group mid-fight: the fight isn't one alone, also if the group is left again.
+function handlers.GROUP_ROSTER_UPDATE()
+  if IsInGroup and IsInGroup() == true then
+    ns.BeatingSkip()
+  end
+end
+
 function handlers.GROUP_JOINED()
+  ns.BeatingSkip()
   ns.Add("groupsJoined")
 end
 
