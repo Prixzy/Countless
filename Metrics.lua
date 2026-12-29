@@ -194,6 +194,14 @@ ns.METRICS = {
   M("lossOfControl", "Combat", "Fights", "Times crowd-controlled", "sum"),
   M("spellsCast", "Combat", "Fights", "Spells cast", "sum"),
   M("targetsSelected", "Combat", "Fights", "Targets selected", "sum"),
+  -- Dangers.lua. Only mobs the player targets.
+  M("eliteFights", "Combat", "Risky fights", "Fights against elites", "sum"),
+  M("highLevelFights", "Combat", "Risky fights", "Fights against mobs 3+ levels above you", "sum"),
+  M("highestMob", "Combat", "Risky fights", "Highest level mob fought", "max"),
+  M("beatings", "Combat", "Close calls", "Took more damage than your health, and lived", "sum"),
+  M("biggestBeating", "Combat", "Close calls", "Biggest beating survived", "max", "percent"),
+  -- { [spell ID] = times }: the row shows the presses added up and opens to one row each.
+  M("emergencyButtons", "Combat", "Close calls", "Emergency buttons pressed", "keyed"),
   -- From the game's damage meter (Damage.lua).
   M("damageDone", "Combat", "Damage and healing", "Damage done", "sum"),
   M("mostDamageFight", "Combat", "Damage and healing", "Most damage in one fight", "max"),
@@ -298,6 +306,7 @@ ns.METRICS = {
   M("timeAFK", "Time", "Other", "Time AFK", "sum", "time"),
   M("timeResting", "Time", "Other", "Time resting", "sum", "time"),
   M("timeInInstances", "Time", "Other", "Time in instances", "sum", "time"),
+  M("timePvP", "Time", "Other", "Time flagged for PvP", "sum", "time"),
 }
 
 ns.METRIC_BY_ID = {}
@@ -320,6 +329,15 @@ ns.METRIC_BY_ID.duelsLost.countedAs = "duels"
 ns.METRIC_BY_ID.duelsLost.compute = function(_, charKey)
   local duels = ns.GetStat(charKey, "duels")
   return duels and duels - (ns.GetStat(charKey, "duelsWon") or 0)
+end
+ns.METRIC_BY_ID.biggestBeating.noZero = true
+-- "keyed" shows how many names; this one shows the presses (total), and opens to each ability.
+ns.METRIC_BY_ID.emergencyButtons.total = true
+ns.METRIC_BY_ID.emergencyButtons.nameFormat = function(key)
+  return ns.SpellName(key)
+end
+ns.METRIC_BY_ID.emergencyButtons.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "emergencyButtons", ns.SpellName)
 end
 -- Movement (Movement.lua): distance by the way of travelling, time moving and standing.
 ns.METRIC_BY_ID.distance.compute = function(_, charKey)

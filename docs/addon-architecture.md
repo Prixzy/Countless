@@ -18,7 +18,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
 | `LootRolls.lua` | Group loot rolls from the loot history: `ns.OnLootHistoryDrop` counts a finished drop (winner known or everyone passed) once, remembering `encounterID-lootListKey-startTime` of the last 50 in `CountlessCharDB.lootDrops` (so a `/reload` doesn't count it again). Saved as `stats.lootRolls = { need/greed/other = { [roll] = { rolled, won } } }`; passes and "no roll" are never counted (passes are under Loot). Reading: `ns.GetLootRolls`, `LootRollTotals`, `LootRollsOf`, `LootRollAverage`, `LootRollRows` (groups of ten). |
 | `Rolls.lua` | `/roll` results: the roll message's pattern built from the client's `RANDOM_ROLL_RESULT` (`ns.RollPattern`, every language, positional `%1$s` forms too), the player's own rolls saved per range (`ns.AddRoll`, `ns.OnSystemMessage`), and reading them for the window (`ns.GetRolls` merges all characters, `ns.RangeSummary`, `ns.OtherRanges`). Limits in `ns.ROLLS`. |
-| `Dangers.lua` | Falls, breath and fatigue, and what killed the character. Pure logic, times passed in: `ns.FallLook` (a fall is `IsFalling()` for over `ns.DANGER.FALL_MIN`), `ns.BarStart`/`ns.BarStop` (the breath and fatigue bars), `ns.DeathCause` (`fall`, `drown`, `fatigue` or `unknown`; `ns.CauseName` gives the word). |
+| `Dangers.lua` | Falls, breath and fatigue, what killed the character, risky fights (`ns.RiskyTarget`) and fights survived after taking more damage than the max health (`ns.BeatingStart`, `ns.BeatingDamage` from `Damage.lua`, `ns.BeatingClose`). Pure logic, times passed in: `ns.FallLook` (a fall is `IsFalling()` for over `ns.DANGER.FALL_MIN`), `ns.BarStart`/`ns.BarStop` (the breath and fatigue bars), `ns.DeathCause` (`fall`, `drown`, `fatigue` or `unknown`; `ns.CauseName` gives the word). |
 | `Deaths.lua` | Death details: the place name (`ns.PlaceName`: "Subzone, Zone", or the zone alone), the saved log of the last 20 deaths (`ns.RecordDeath`, `char.deathLog`, oldest dropped) and reading it for the window (`ns.GetDeathLog`: one character, or all merged by time with the name; `ns.DescribeDeath`). The "Last deaths" metric uses `compute`/`details` with the character key as their second argument. |
 | `Money.lua` | Where gold goes and comes from: `ns.MoneyChanged(diff, now)` gives a change of money to one cause or none (contexts `ns.MoneyContext`, marks `ns.MarkRepair`, `ns.MarkMail`, `ns.MarkQuestMoney`, `ns.ClearMoneyContexts`), and `ns.TradeAmounts`. Pure logic. What matches nothing stays only in Gold earned and spent, so causes never add up to more than those. |
 | `Timers.lua` | Time in a state (`ns.SetTimer(id, on, now)`, `ns.FlushTimers(now)`; state in locals, so a `/reload` or login reads every state again and offline time is never counted), `ns.RaiseLevelTime` for the game's own "time played this level", and reading the time per level for the window: `ns.AverageLevelTime` (finished levels; the current one while none is finished) and `ns.LevelTimeRows` (the row opens to one row per level instead of one per character; with all characters each level is their average, and each level's tooltip lists every character's time). |
@@ -147,6 +147,14 @@ flight path or in a vehicle, and a loading screen forgets the fall. `MIRROR_TIME
 `_STOP` follow the bars: one timer for the moment 10 s of breath are left, then
 `GetMirrorTimerProgress` confirms it. At `PLAYER_DEAD` the cause is saved in `deathCauses` and in the
 death log's `cause`; the death the game resends at login isn't counted.
+
+**Risky fights** (`Tracker.lua`): at `PLAYER_REGEN_DISABLED`, a second later and at
+`PLAYER_TARGET_CHANGED` in combat, the target counts if it isn't a player and
+`UnitThreatSituation("player", "target")` isn't nil (`UnitClassification`, `UnitLevel`; once per fight
+per stat). Max health (`UnitHealthMax`) is read when the fight starts; the growth of the meter's
+damage taken in the two reads after the fight is added to it. Emergency buttons are counted from
+`UNIT_SPELLCAST_SUCCEEDED` in combat (and 1 s after), by ID or the base spell's name. `UNIT_FACTION`
+for the player runs the `timePvP` timer.
 
 ## More from WoW
 

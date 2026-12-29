@@ -171,6 +171,12 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
       return GREY .. "--|r" -- nothing made yet
     end
     text = metric.nameFormat(name) .. " (" .. ns.FormatNumber(value[name]) .. ")"
+  elseif metric.total then
+    local sum = 0
+    for _, count in pairs(value) do
+      sum = sum + count
+    end
+    text = ns.FormatNumber(sum)
   elseif metric.kind == "keyed" then
     text = ns.FormatNumber(ns.CountKeys(value))
   elseif metric.format == "money" then
@@ -179,6 +185,8 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     text = ns.FormatDuration(value)
   elseif metric.format == "distance" then
     text = ns.FormatNumber(math.floor(value + 0.5)) .. " yd"
+  elseif metric.format == "percent" then
+    text = ns.FormatNumber(value) .. "%"
   elseif metric.format == "decimal" then
     text = string.format("%.1f", value)
   else

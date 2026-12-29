@@ -303,6 +303,10 @@ game" means an automated test proves it.
 | 142 | Falls (`/probe`): note Falls and Longest fall (`/cl`, Travel, Movement). Jump on flat ground a few times: nothing changes. Jump off something high (a few seconds in the air, without dying): Falls +1, Longest fall about the seconds you were in the air | open |
 | 143 | Breath (`/probe`): dive and stay under until about 10 seconds of breath are left, then come up: Breath nearly gone (`/cl`, Deaths, Close calls) +1, not +2. A short dive: nothing | open |
 | 144 | Cause of death (`/probe`): die from a fall. `/cl`, Deaths: Causes of death shows Falling, and the newest of Last deaths ends in "falling" | open |
+| 145 | Elites (`/probe`): target and fight an elite, then note `/cl`, Combat, Risky fights: Fights against elites +1 for that fight (not more). A mob 3+ levels above you: that row +1, and Highest level mob fought is its level | open |
+| 146 | More damage than your health (`/probe`): fight long enough to take more than your full health while healing or eating through it, then live. `/cl`, Combat, Close calls: +1, and Biggest beating survived shows over 100%. An easy fight: nothing | open |
+| 147 | Emergency buttons (`/probe`): in combat, use one (Evasion, Vanish, Feign Death, Divine Shield, Shield Wall or the like). `/cl`, Combat, Close calls: the number +1 and the row opens to the ability's name. Out of combat: nothing | open |
+| 148 | PvP time (`/probe`): flag yourself with `/pvp`, wait a minute: `/cl`, Time, Other: Time flagged for PvP grows. It stops after the flag runs out | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

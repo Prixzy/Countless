@@ -33,6 +33,11 @@ local OPENING = { 3365, 6477 }
 local OPENING_WAIT = 10 -- seconds from the start of the cast to its loot opening
 local openingName, openingTime
 
+-- True only for a readable true.
+local function Flag(value)
+  return ns.IsReadable(value) and value == true
+end
+
 local function SpellName(spellID)
   local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
   return ns.IsReadable(name) and name or nil
@@ -58,6 +63,9 @@ local function GatherKind(spellID)
   end
   return kind
 end
+
+local combatStart, combatEnd -- GetTime() of the fight's start (nil outside one) and its end
+local COMBAT_GRACE = 1 -- seconds after a fight: Vanish and Feign Death end it as they're pressed
 
 local spellFrame = CreateFrame("Frame")
 local function RememberOpening(target, spellID)
@@ -88,6 +96,12 @@ spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
   if spellID == HEARTHSTONE then
     ns.Add("hearthstones")
   end
+  if combatStart or (combatEnd and GetTime() - combatEnd <= COMBAT_GRACE) then
+    local emergency = ns.EmergencyID(spellID)
+    if emergency then
+      ns.AddKeyed("emergencyButtons", tostring(emergency))
+    end
+  end
   local kind = GatherKind(spellID)
   if kind then
     gathering, gatherTime = kind, GetTime()
@@ -96,7 +110,7 @@ spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
 end)
 
 -- State for differences between events. Starts empty at login and /reload.
-local lastXP, lastXPMax, lastMoney, lastZone, combatStart
+local lastXP, lastXPMax, lastMoney, lastZone
 local mounted -- IsMounted() at the last check, so a mount is counted once
 local died -- true from PLAYER_DEAD until the character is alive again (this login only)
 -- True from login or /reload while a counted death is still saved (CountlessCharDB.dead) until
@@ -145,6 +159,52 @@ local function CheckFall(since)
   if not watchingFall then
     WatchFall(since)
   end
+end
+
+-- Risky fights (Dangers.lua): the mob the player targets, if it's fighting them. Looked at when the
+-- fight starts, a second later and when the target changes.
+local function Readable(value)
+  if ns.IsReadable(value) then
+    return value
+  end
+end
+
+local function LookAtTarget()
+  if not (UnitExists("target") and UnitThreatSituation) or Flag(UnitIsPlayer("target"))
+    or Readable(UnitThreatSituation("player", "target")) == nil then
+    return
+  end
+  local classification = UnitClassification and UnitClassification("target")
+  ns.RiskyTarget(Readable(classification), Readable(UnitLevel("target")), Readable(UnitLevel("player")))
+end
+
+-- Emergency buttons: one ID per ability. Other ranks are found by the base ability's name, so they
+-- count in every client language. Seen on wowhead.com/forever: 1856, 5277, 5384, 11958, 871, 22812,
+-- 22842; the paladin ones and Last Stand are Classic IDs (in-game check 147). Templar's Bulwark has
+-- no known ID, so it's found by its English name.
+local EMERGENCY = { 1856, 5277, 5384, 11958, 871, 12975, 642, 633, 1022, 22812, 22842 }
+local BULWARK = "Templar's Bulwark"
+local emergencyBySpell = {} -- spell ID -> the ID it's counted as, or false
+function ns.EmergencyID(spellID)
+  local key = emergencyBySpell[spellID]
+  if key ~= nil then
+    return key
+  end
+  local name = SpellName(spellID)
+  key = false
+  for _, id in ipairs(EMERGENCY) do
+    if id == spellID or (name and SpellName(id) == name) then
+      key = id
+      break
+    end
+  end
+  if not key and name == BULWARK then
+    key = spellID
+  end
+  if key or name then
+    emergencyBySpell[spellID] = key
+  end
+  return key
 end
 
 local function TrackMoney()
@@ -349,9 +409,6 @@ end
 
 -- Time in a state (Timers.lua). Each reads the game's own answer for its state, so an event
 -- that fires twice or in an odd order is harmless. A value the game hides (secret) stops the timer.
-local function Flag(value)
-  return ns.IsReadable(value) and value == true
-end
 
 local function UpdateDead()
   ns.SetTimer("timeDead", Flag(UnitIsDeadOrGhost("player")), GetTime())
@@ -608,7 +665,12 @@ local function CountLoot()
   end
 end
 
+local function UpdatePvP()
+  ns.SetTimer("timePvP", UnitIsPVP ~= nil and Flag(UnitIsPVP("player")), GetTime())
+end
+
 local function UpdateTimers()
+  UpdatePvP()
   UpdateDead()
   UpdateAFK()
   UpdateResting()
@@ -743,9 +805,27 @@ function handlers.ZONE_CHANGED_NEW_AREA()
   PlaceChanged()
 end
 
+local fight = 0 -- counts fights, so a late look doesn't count for the next one
+
+local function CloseBeating()
+  ns.BeatingClose(not Flag(UnitIsDeadOrGhost("player")))
+end
+
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
   ns.MeterFought()
+  fight = fight + 1
+  CloseBeating() -- the last fight's second read hasn't come yet
+  local health = UnitHealthMax and UnitHealthMax("player")
+  ns.BeatingStart(Readable(health))
+  ns.RiskyReset()
+  LookAtTarget()
+  local mine = fight
+  C_Timer.After(1, function()
+    if mine == fight and combatStart then
+      LookAtTarget()
+    end
+  end)
 end
 
 function handlers.PLAYER_REGEN_ENABLED()
@@ -754,12 +834,19 @@ function handlers.PLAYER_REGEN_ENABLED()
     ns.Add("fights")
     ns.Add("combatTime", duration)
     ns.SetMax("longestFight", duration)
-    combatStart = nil
+    combatStart, combatEnd = nil, GetTime()
   end
   -- The game's damage meter (Damage.lua): now, and once more a second later for late data.
   ns.MeterFought()
+  ns.BeatingEnd()
   ns.ReadDamageMeter()
-  C_Timer.After(1, ns.ReadDamageMeter)
+  local mine = fight
+  C_Timer.After(1, function()
+    ns.ReadDamageMeter()
+    if mine == fight then
+      CloseBeating()
+    end
+  end)
 end
 
 -- The player cleared the meter: what was counted for its sessions no longer applies.
@@ -1143,6 +1230,9 @@ end
 function handlers.PLAYER_TARGET_CHANGED()
   if UnitExists("target") then
     ns.Add("targetsSelected")
+    if combatStart then
+      LookAtTarget()
+    end
   end
 end
 
@@ -1297,6 +1387,12 @@ function handlers.PLAYER_FLAGS_CHANGED(unit)
 end
 
 handlers.PLAYER_UPDATE_RESTING = UpdateResting
+
+function handlers.UNIT_FACTION(unit)
+  if unit == "player" then
+    UpdatePvP()
+  end
+end
 
 -- Control is lost and regained at take-off and landing, but UnitOnTaxi lags behind both
 -- (findings, 2026-12-16): ask again half a second later, and once more in case that was too early.
