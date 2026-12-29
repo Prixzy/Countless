@@ -36,6 +36,12 @@ local function die()
   wow.fire("PLAYER_DEAD")
   game.dead = false
   wow.fire("PLAYER_ALIVE")
+end
+
+-- Lands, and lets the running look see it, which ends its chain.
+local function land()
+  game.falling = false
+  C_Timer.RunPending()
   C_Timer.pending = {}
 end
 
@@ -67,7 +73,7 @@ t.test("a jump off a ledge is timed from the press", function()
   game.falling = false
   C_Timer.RunPending()
   t.eq(stat("falls"), before + 1, "counted")
-  t.near(stat("longestFall"), 4.2, "from the press")
+  t.eq(math.abs(stat("longestFall") - 4.2) < 0.001, true, "from the press")
   C_Timer.pending = {}
 end)
 
@@ -108,15 +114,14 @@ t.test("death on landing, or while still falling, is a fall", function()
   game.falling = false
   die() -- the death comes before the chain has looked again
   t.eq(lastCause(), "fall", "landing")
+  land()
   wow.clock = wow.clock + 100
   game.falling = true
   wow.fire("PLAYER_STARTED_MOVING")
   wow.clock = wow.clock + 2
   die()
   t.eq(lastCause(), "fall", "in the air")
-  game.falling = false
-  C_Timer.pending = {}
-  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  land()
 end)
 
 t.test("a death long after landing, or after a short fall, is unknown", function()
