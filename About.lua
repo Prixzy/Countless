@@ -129,6 +129,9 @@ ns.ABOUT = {
   circlesRun = { "Full circles you've run, back to where you started.",
     "Each circle within 30 seconds. Not counted in dungeons." },
   circlesInARow = { "The most circles you've run without stopping." },
+  falls = { "Falls of more than a second, jumps off high places included.",
+    "In dungeons, only falls that begin while you press to move or jump. Slow falls count." },
+  longestFall = { "Your longest time in the air in one fall.", "Slow Fall and Levitate make falls longer." },
 
   -- Combat
   fights = { "Times you went into combat and out again.", "Several enemies at once are one fight." },
@@ -170,6 +173,10 @@ ns.ABOUT = {
   deathSubzones = { "Different places you've died in, and how often." },
   deathLog = { "Your latest deaths. Open the row to see when, where and at what level.", "The last 20 are kept." },
   spiritReleases = { "Times you released your spirit after dying." },
+  deathCauses = { "What your deaths came from: falling, drowning or fatigue.",
+    "Anything else, such as a monster or a player, shows as Unknown." },
+  breathLow = { "Dives where your breath got down to 10 seconds.", "At most once per dive." },
+  fatigue = { "Times the fatigue bar started, from swimming too far out." },
   resurrectOffers = { "Times someone offered to resurrect you.", "Counts even if you said no." },
 
   -- Quests

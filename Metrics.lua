@@ -185,6 +185,8 @@ ns.METRICS = {
   M("jumps", "Travel", "Movement", "Jumps", "sum"),
   M("circlesRun", "Travel", "Movement", "Circles run", "sum"),
   M("circlesInARow", "Travel", "Movement", "Most circles in a row", "max"),
+  M("falls", "Travel", "Movement", "Falls", "sum"), -- Dangers.lua
+  M("longestFall", "Travel", "Movement", "Longest fall", "max", "time"),
 
   M("fights", "Combat", "Fights", "Fights", "sum"),
   M("combatTime", "Combat", "Fights", "Time in combat", "sum", "time"),
@@ -226,9 +228,12 @@ ns.METRICS = {
   -- Deaths.lua. "Last deaths" is worked out from the saved log when shown (compute, details).
   M("deathLevels", "Deaths", "Deaths", "Levels died at", "keyed"),
   M("deathSubzones", "Deaths", "Deaths", "Places died in", "keyed"),
+  M("deathCauses", "Deaths", "Deaths", "Causes of death", "keyed"), -- Dangers.lua
   M("deathLog", "Deaths", "Deaths", "Last deaths", "sum"),
   M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
   M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
+  M("breathLow", "Deaths", "Close calls", "Breath nearly gone", "sum"), -- Dangers.lua
+  M("fatigue", "Deaths", "Close calls", "Times in fatigue", "sum"),
 
   M("questsAccepted", "Quests", "Quests", "Quests accepted", "sum"),
   M("questsCompleted", "Quests", "Quests", "Quests completed", "sum", nil, 98),
@@ -422,6 +427,10 @@ ns.METRIC_BY_ID.subzones.language = "names" -- place names in the client's langu
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
+ns.METRIC_BY_ID.longestFall.noZero = true -- "--", not 0s, until there is one
+ns.METRIC_BY_ID.deathCauses.nameFormat = function(key)
+  return ns.CauseName(key)
+end
 ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names
 ns.METRIC_BY_ID.zones.language = "names"
 ns.METRIC_BY_ID.instances.language = "names"

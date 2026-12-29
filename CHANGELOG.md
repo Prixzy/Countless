@@ -15,6 +15,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- Falls and your longest fall (Travel), how often your breath got down to 10 seconds and the fatigue bar started (Deaths, Close calls), and what killed you: falling, drowning or fatigue. They count on every character.
 - A Settings page, behind a gear button beside the X, with "Hide the minimap icon" and profiles: named sets of settings (the Dashboard picks and "Hide stats with no value"), one per character or shared.
 - Shows all of WoW's own statistics: the ones without a place of their own are in a new category, More from WoW, and new ones in a game patch show up by themselves.
 - More of WoW's own statistics: profession skills and recipes, auctions posted and your most expensive sale, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks, healthstones and more.

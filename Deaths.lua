@@ -1,9 +1,8 @@
 -- Where and when the character died: the place name, and the log of the last deaths. Pure logic
 -- apart from saving to ns.char; Tracker.lua calls it on PLAYER_DEAD.
 --
--- char.deathLog = { { time, level, zone, subzone, instance }, ... } oldest first, at most
--- ns.DEATH_LOG_MAX. `cause` is reserved for later (what killed the character: needs in-game
--- answers first), so a saved death may gain that field without a migration.
+-- char.deathLog = { { time, level, zone, subzone, instance, cause }, ... } oldest first, at most
+-- ns.DEATH_LOG_MAX. cause: a key from Dangers.lua, absent in deaths saved before it existed.
 local _, ns = ...
 
 ns.DEATH_LOG_MAX = 20
@@ -23,7 +22,7 @@ end
 
 -- Saves a death in this character's log, dropping the oldest beyond the limit.
 -- zone, subzone: names or nil (unreadable); level: number or nil.
-function ns.RecordDeath(time, level, zone, subzone, instance)
+function ns.RecordDeath(time, level, zone, subzone, instance, cause)
   local char = ns.char
   if not char then
     return
@@ -39,6 +38,7 @@ function ns.RecordDeath(time, level, zone, subzone, instance)
     zone = ns.IsReadable(zone) and zone ~= "" and zone or nil,
     subzone = ns.IsReadable(subzone) and subzone ~= "" and subzone or nil,
     instance = instance and true or nil,
+    cause = cause,
   }
   while #log > ns.DEATH_LOG_MAX do
     table.remove(log, 1)
@@ -61,7 +61,7 @@ function ns.GetDeathLog(charKey)
     for _, death in ipairs(type(char.deathLog) == "table" and char.deathLog or {}) do
       if type(death) == "table" and type(death.time) == "number" then
         list[#list + 1] = { time = death.time, level = death.level, zone = death.zone, subzone = death.subzone,
-          instance = death.instance, name = char.name, key = key }
+          instance = death.instance, cause = death.cause, name = char.name, key = key }
       end
     end
   end
@@ -95,6 +95,9 @@ function ns.DescribeDeath(death, withName)
   end
   local text = #parts > 0 and table.concat(parts, ", ") or "Unknown place"
   text = text:sub(1, 1):upper() .. text:sub(2)
+  if death.cause and death.cause ~= "unknown" then
+    text = text .. ", " .. ns.CauseName(death.cause):lower()
+  end
   if withName and death.name then
     text = death.name .. ": " .. text
   end

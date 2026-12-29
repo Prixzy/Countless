@@ -27,6 +27,7 @@ Rolls.lua
 LootRolls.lua
 Messages.lua
 Deaths.lua
+Dangers.lua
 Money.lua
 Timers.lua
 Damage.lua

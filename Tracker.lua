@@ -117,6 +117,36 @@ local function DurabilityLater()
   end
 end
 
+-- Falls (Dangers.lua): while the character is in the air, look ten times a second until it lands.
+-- The looks start from a jump press or from a sample of a move, never more than one chain.
+local FALL_EVERY = 0.1
+local watchingFall
+
+local function Flying()
+  return UnitOnTaxi("player") or UnitInVehicle("player")
+end
+
+local function WatchFall(since)
+  if Flying() then
+    ns.FallForget()
+    watchingFall = nil
+    return
+  end
+  local falling = IsFalling()
+  if ns.FallLook(ns.IsReadable(falling) and falling == true, GetTime(), since) then
+    watchingFall = true
+    C_Timer.After(FALL_EVERY, WatchFall)
+  else
+    watchingFall = nil
+  end
+end
+
+local function CheckFall(since)
+  if not watchingFall then
+    WatchFall(since)
+  end
+end
+
 local function TrackMoney()
   local money = GetMoney()
   if not ns.IsReadable(money) then
@@ -634,6 +664,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     ResetXP()
   end
   ns.MovementForget()
+  ns.FallForget()
   TrackZone()
   PlaceChanged()
   TrackInstance()
@@ -736,6 +767,58 @@ function handlers.DAMAGE_METER_RESET()
   ns.ForgetMeter()
 end
 
+-- Breath and fatigue bars. The names "BREATH" and "EXHAUSTION" and the milliseconds are Retail's:
+-- unconfirmed on Forever (in-game check 143). Each counts once until its bar stops.
+local barCounted = {}
+local breathLook = 0 -- the newest breath timer's number: an older one does nothing
+
+local function CountBreathLow()
+  if not barCounted.BREATH then
+    barCounted.BREATH = true
+    ns.Add("breathLow")
+  end
+end
+
+function handlers.MIRROR_TIMER_START(name, value, _, scale)
+  if not (ns.IsReadable(name) and ns.IsReadable(value) and ns.IsReadable(scale)) then
+    return
+  end
+  if name ~= "BREATH" and name ~= "EXHAUSTION" then
+    return
+  end
+  ns.BarStart(name, value, scale, GetTime())
+  if name == "EXHAUSTION" then
+    if scale < 0 and not barCounted[name] then
+      barCounted[name] = true
+      ns.Add("fatigue")
+    end
+    return
+  end
+  breathLook = breathLook + 1
+  if scale >= 0 or barCounted.BREATH then
+    return
+  end
+  local mine = breathLook
+  local wait = (value - ns.DANGER.BREATH_LOW * 1000) / -scale / 1000
+  C_Timer.After(math.max(0, wait), function()
+    local left = mine == breathLook and GetMirrorTimerProgress and GetMirrorTimerProgress("BREATH")
+    -- Half a second's slack for the timer's own timing.
+    if left and ns.IsReadable(left) and left > 0 and left <= (ns.DANGER.BREATH_LOW + 0.5) * 1000 then
+      CountBreathLow()
+    end
+  end)
+end
+
+function handlers.MIRROR_TIMER_STOP(name)
+  if ns.IsReadable(name) and (name == "BREATH" or name == "EXHAUSTION") then
+    ns.BarStop(name)
+    barCounted[name] = nil
+    if name == "BREATH" then
+      breathLook = breathLook + 1
+    end
+  end
+end
+
 function handlers.LOSS_OF_CONTROL_ADDED(unit)
   if unit == "player" then
     ns.Add("lossOfControl")
@@ -757,6 +840,11 @@ function handlers.PLAYER_DEAD()
   state.dead = true
   died = true
   ns.Add("deaths")
+  -- A fall that ended with this death is counted first, so the cause knows about it.
+  local falling = IsFalling()
+  ns.FallLook(ns.IsReadable(falling) and falling == true, GetTime())
+  local cause = ns.DeathCause(GetTime())
+  ns.AddKeyed("deathCauses", cause)
   if IsInInstance() then
     ns.Add("instanceDeaths")
   end
@@ -777,7 +865,7 @@ function handlers.PLAYER_DEAD()
   if place then
     ns.AddKeyed("deathSubzones", place)
   end
-  ns.RecordDeath(time(), level, zone, subzone, IsInInstance())
+  ns.RecordDeath(time(), level, zone, subzone, IsInInstance(), cause)
 end
 
 -- Whether the unit functions already give the new answer when PLAYER_ALIVE and PLAYER_UNGHOST fire
@@ -1106,6 +1194,7 @@ local function SampleMovement()
     sampling = nil
     return
   end
+  CheckFall()
   local way = TravelWay()
   if way == "flight" then
     -- Flight paths have their own samples (SampleFlight): never Circles run, and no time moving.
@@ -1149,6 +1238,7 @@ end
 
 function handlers.PLAYER_STARTED_MOVING()
   moving, unsure = true, nil
+  CheckFall()
   if ns.TimerRunning("timeOnFlights") then
     UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
   end
@@ -1171,6 +1261,7 @@ end
 -- from where the player is then (a boat or an elevator may have carried a standing player).
 function handlers.PLAYER_STOPPED_MOVING()
   moving, unsure = nil, nil
+  CheckFall() -- stopping can happen in mid-air
   local now = GetTime()
   local way = TravelWay()
   if way ~= "flight" then
@@ -1188,6 +1279,7 @@ end
 -- start again only once a sample sees another position.
 function handlers.PLAYER_LEAVING_WORLD()
   unsure, unsureX = moving, nil
+  ns.FallForget()
   ns.MovementStop(GetTime())
   ns.MovementForget()
 end
@@ -1279,6 +1371,13 @@ local function OnJump()
     return
   end
   ns.Add("jumps")
+  -- The jump may go off a ledge: look once it would have landed on the same ground.
+  if not watchingFall then
+    local pressed = GetTime()
+    C_Timer.After(0.2, function()
+      CheckFall(pressed)
+    end)
+  end
 end
 if JumpOrAscendStart then
   hooksecurefunc("JumpOrAscendStart", OnJump)
