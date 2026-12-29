@@ -41,6 +41,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-25 | **Ore veins mined and herbs picked are in 1.0.0** (owner), with creatures skinned ("track everything"). One count per vein, herb or corpse, by the loot's source after a gathering cast. |
 | 2026-12-25 | **Things opened counts what you loot from objects and items** (chests, quest objects, lockboxes, clams), not ore, herbs or fishing. The game sends no `CHAT_MSG_OPENING` for the player's own chests, so other players' openings can't count either. The stat starts over (schema 3), because chests were missed before. |
 | 2026-12-26 | **Every stat's tooltip says what it counts** (owner), and the tooltip gets one layout: groups with an empty line between them, no lines (his pick), for 1.0.0. A stat's text (`About.lua`) ships in the same pull request as the stat. Texts for the game's own statistics say no more than the statistic's name, since how Forever counts them isn't documented. Built; in-game checks 121 and 122 open. |
+| 2026-12-29 | **The left list is only for stats** (owner): "Coming next" and "Feedback" are buttons in the top frame beside the X, widening on hover to show their names. "Coming next" stays its own page; Feedback is a popup. The Settings page (with "Profiles") gets a third button there. |
 | 2026-12-26 | **Profiles** (owner): named sets of settings, not only a Dashboard per character. A profile holds the Dashboard picks, "Hide stats with no value" and the settings that come later. Every character uses one, and the logged-in character's always applies, also while viewing another character. After 1.0.0, not built. Plan: "Profiles" under Next. |
 | 2026-12-26 | **Opened once, reopened apart** (owner: "unique" sounds like one per kind of clam). "Loot windows opened": every loot window. "Chests and boxes opened" (was "Things opened"): each chest, lockbox, clam or quest object once, also with nothing taken. "Chests and boxes reopened": every later opening of the same one. Three clams, one opened twice: 3 opened, 1 reopened. The first "unique" stat, one per chest, is now "opened" (schema 5). "Unique chests and boxes opened" (owner: "for the actual uniqueness") counts different names instead, and its tooltip lists them with how often each was opened (owner: yes). Things are saved by object and item ID; a chest's name comes from the "Opening" cast and needs an in-game check. |
 | 2026-12-28 | **Mobs left with loot** (owner): like "Chests left with loot", for the mobs you loot. After 1.0.0, not built. Plan under Next. |
@@ -274,7 +275,8 @@ Named sets of settings. Each character uses one, and several characters can use 
 - **In the profile:** the Dashboard picks, the picks for inspected players, "Hide stats with no value",
   and every later setting unless there's a reason not to. **Account-wide:** the window position and
   the minimap button. Counted stats never depend on a profile.
-- **A Settings page**, last in the category list: the profiles and who uses each, click one to
+- **A Settings page**, opened by a third button beside the X (the left list is only for stats,
+  owner, 2026-12-29): the profiles and who uses each, click one to
   use it, create one (a copy of the current one, named after the character unless changed), delete the
   current one with a second click. No renaming, export or import.
 - **Everyone starts on "Default"** with the setup they have. It can't be deleted, new characters
@@ -285,7 +287,7 @@ Named sets of settings. Each character uses one, and several characters can use 
   `chars[GUID].profile` (missing: Default). Schema 6 moves the three from `settings` to Default, after the
   older steps. A later step that renames or removes a stat goes through every profile's picks.
 - **How:** a new `Profiles.lua` (`ns.Profile()` returns the settings in use) that `Window.lua` reads
-  and writes through. The window grows by one category button. No new events, hooks or timers that keep running.
+  and writes through. No new events, hooks or timers that keep running.
 - Two pull requests: the saved data first, then the page. Two `/probe` checks: an update keeps the
   setup, and two characters on two profiles.
 
@@ -506,8 +508,7 @@ Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
 ### "Coming next" page and feedback (owner, 2026-12-22; built in PR #38)
 
-A page in the window, like the Dashboard (its own entry at the bottom of the category list,
-"Coming next"), that shows players what's planned and how to ask for more. First release.
+A page in the window, like the Dashboard (opened by the "!" button beside the X), that shows players what's planned and how to ask for more. First release.
 
 - **Planned stats:** a short, player-facing list in plain words, grouped like the roadmap's
   batches ("Coming soon: gold spent on repairs, time per level, distance by mount, flight path
@@ -519,8 +520,9 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
   (comments) and the GitHub issues page. WoW can't open links, so each address sits in a
   read-only box that selects its text on click, ready to copy (Ctrl+C).
 - The greyed-out Hardcore category's tooltip points here too.
-- **Its own page** (owner, 2026-12-28, for 1.0.0): the feedback text and addresses moved from
-  "Coming next" to a "Feedback" button under it. The window is 26 taller to fit it.
+- **Feedback popup** (owner, 2026-12-29): the feedback text and addresses open in a popup over the
+  window, from the envelope button beside the X. The left list holds only stats, so neither has a
+  button there.
 - Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
   `/countless help` pointing to the page.
 

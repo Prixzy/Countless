@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- The list on the left holds only stats. "Coming next" and "Feedback" are now two small buttons beside the X: "!" and an envelope, which show their names when you hover them. Feedback opens as a popup.
 - Stats only WoW counts show the WoW logo also while they have no value.
 
 ### Added

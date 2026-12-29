@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 640 -- 640: room for 18 category buttons (Dashboard, 14, Hardcore, Coming next, Feedback)
+local WIDTH, HEIGHT = 720, 614 -- 614: room for 17 category buttons (Dashboard, 14, Hardcore and one more)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -28,6 +28,12 @@ local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
 local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
+-- The buttons beside the X ("Coming next" and "Feedback"): an icon, widening on hover to show
+-- the button's name.
+local FRAME_BUTTON_WIDTH, FRAME_BUTTON_ICON = 24, 14
+local FRAME_BUTTON_GAP, FRAME_BUTTON_PADDING = 5, 10 -- icon to name; after the name
+local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
+local FEEDBACK_WIDTH = 385 -- the feedback popup
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -62,10 +68,12 @@ local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local inspectButton -- "Inspect target", at the top right
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
-local hardcoreButton, comingButton, feedbackButton -- the buttons after the real categories
+local hardcoreButton -- the button after the real categories
+local comingButton, feedbackButton -- two of the buttons beside the X
+local frameButtons = {} -- all the buttons beside the X, from the X outwards
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
 local coming -- the "Coming next" page: { frame, scroll, list, texts }
-local feedback -- the "Feedback" page: { frame, texts, boxes }
+local feedback -- the "Feedback" popup: { frame, texts, boxes, close }
 local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
@@ -76,10 +84,9 @@ local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop k
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
 -- selectedCategory: an index into categories, SUMMARY for the summary page, or COMING for the
--- "Coming next" page, or FEEDBACK for the "Feedback" page.
+-- "Coming next" page.
 local SUMMARY = 0
 local COMING = -1
-local FEEDBACK = -2
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -1017,8 +1024,6 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
-  comingButton.selected:SetShown(searchText == "" and selectedCategory == COMING)
-  feedbackButton.selected:SetShown(searchText == "" and selectedCategory == FEEDBACK)
   hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
 end
 
@@ -1035,18 +1040,16 @@ function ns.RefreshWindow()
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
   end
   RefreshHeader()
-  -- Exactly one of the summary, the "Coming next" page, the "Feedback" page and the stats is
-  -- shown; a search always shows stats.
+  -- Exactly one of the summary, the "Coming next" page and the stats is shown; a search always
+  -- shows stats.
   local onSummary = searchText == "" and selectedCategory == SUMMARY
   local onComing = searchText == "" and selectedCategory == COMING
-  local onFeedback = searchText == "" and selectedCategory == FEEDBACK
   summary.frame:SetShown(onSummary)
   coming.frame:SetShown(onComing)
-  feedback.frame:SetShown(onFeedback)
-  scrollFrame:SetShown(not onSummary and not onComing and not onFeedback)
+  scrollFrame:SetShown(not onSummary and not onComing)
   if onSummary then
     RefreshSummary()
-  elseif not onComing and not onFeedback then
+  elseif not onComing then
     RefreshStats()
   end
 end
@@ -1446,24 +1449,117 @@ local function CreateComing()
   frame:Hide()
 end
 
--- Where to send feedback: one address box per link.
-local function CreateFeedback()
-  local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
-  feedback = { frame = frame, texts = {}, boxes = {} }
-  local width = content:GetWidth()
+-- An X that closes: the game's close button, or a plain one without the template.
+local function CreateCloseButton(parent, onClick)
+  local template = ns.Template("UIPanelCloseButton")
+  if not template then
+    return ns.CreateButton(parent, 24, "X", onClick)
+  end
+  local close = CreateFrame("Button", nil, parent, template)
+  close:SetScript("OnClick", onClick)
+  return close
+end
 
-  local AddItem, AddBox = TextStack(frame, width, feedback.texts)
-  AddItem("GameFontNormalLarge", "Feedback", 0)
-  AddItem("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 14)
+-- Where to send feedback: a popup over the window with one address box per link.
+local function CreateFeedback()
+  local frame = ns.CreateBackdropFrame(nil, window)
+  frame:SetPoint("CENTER", window, "CENTER", 0, 0)
+  frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  frame:EnableMouse(true)
+  -- Nearly opaque, so the text is readable over the stats behind it.
+  local background = frame:CreateTexture(nil, "BACKGROUND")
+  background:SetPoint("TOPLEFT", frame, "TOPLEFT", 3, -3)
+  background:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
+  background:SetColorTexture(0.05, 0.05, 0.08, 0.97)
+  feedback = { frame = frame, texts = {}, boxes = {} }
+
+  local AddItem, AddBox, TextHeight = TextStack(frame, FEEDBACK_WIDTH, feedback.texts)
+  AddItem("GameFontNormalLarge", "Feedback", 0):SetJustifyH("CENTER")
+  AddItem("GameFontHighlight", "Missing a stat? Found a bug? Tell us.", 14):SetJustifyH("CENTER")
   for _, entry in ipairs(ns.FeedbackLinks()) do
-    AddItem("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 14)
-    local box = CreateAddressBox(frame, entry.url, width - 24)
+    AddItem("GameFontNormal", entry.label, 14)
+    local box = CreateAddressBox(frame, entry.url, FEEDBACK_WIDTH - 24)
     AddBox(box, 4)
     feedback.boxes[#feedback.boxes + 1] = box
   end
+  AddItem("GameFontDisableSmall", "Click an address, then press Ctrl+C to copy it.", 14):SetJustifyH("CENTER")
+  -- The texts, the boxes with their gaps, and a margin below.
+  frame:SetSize(FEEDBACK_WIDTH, TextHeight() + #feedback.boxes * (ADDRESS_HEIGHT + 4) + 14)
+
+  feedback.close = CreateCloseButton(frame, function()
+    frame:Hide()
+  end)
+  feedback.close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
   frame:SetScript("OnHide", ClearFeedbackFocus)
   frame:Hide()
+end
+
+local function ToggleFeedback()
+  if not feedback.frame:IsShown() then
+    menu:Hide()
+  end
+  feedback.frame:SetShown(not feedback.frame:IsShown())
+end
+
+-- Frame buttons ----------------------------------------------------------------------------
+
+local function CollapseFrameButton(button)
+  button.label:Hide()
+  button:SetWidth(FRAME_BUTTON_WIDTH)
+end
+
+-- Widens the button (to the left: it hangs by its right edge) to show its name. All widen to
+-- the longest name's width, so the one the mouse moves onto next is always under it.
+local function ExpandFrameButton(button)
+  local widest = 0
+  for _, other in ipairs(frameButtons) do
+    widest = math.max(widest, other.label:GetStringWidth() or 0)
+  end
+  button:SetWidth(FRAME_BUTTON_WIDTH + FRAME_BUTTON_GAP + widest + FRAME_BUTTON_PADDING)
+  button.label:Show()
+end
+
+-- A button in the top frame, left of the X and of the frame buttons made before it: its icon (a
+-- texture path, or else a text), and its name on hover.
+local function CreateFrameButton(close, icon, name, onClick)
+  local button = ns.CreateButton(window, FRAME_BUTTON_WIDTH, "", onClick)
+  local inset = (FRAME_BUTTON_WIDTH - FRAME_BUTTON_ICON) / 2
+  if icon:find("^Interface") then
+    button.icon = button:CreateTexture(nil, "OVERLAY")
+    button.icon:SetSize(FRAME_BUTTON_ICON, FRAME_BUTTON_ICON)
+    button.icon:SetTexture(icon)
+  else
+    button.icon = button:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    button.icon:SetWidth(FRAME_BUTTON_ICON)
+    button.icon:SetText(icon)
+  end
+  button.icon:SetPoint("LEFT", button, "LEFT", inset, 0)
+  button.label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  button.label:SetPoint("LEFT", button.icon, "RIGHT", FRAME_BUTTON_GAP, 0)
+  button.label:SetText(name)
+  button.label:Hide()
+  button:SetScript("OnEnter", ExpandFrameButton)
+  button:SetScript("OnLeave", CollapseFrameButton)
+  local right = frameButtons[#frameButtons]
+  -- The game's X has empty space around it: overlap it a little.
+  local gap = right and -2 or (ns.Template("UIPanelCloseButton") and 2 or -2)
+  button:SetPoint("RIGHT", right or close, "LEFT", gap, 0)
+  frameButtons[#frameButtons + 1] = button
+  return button
+end
+
+local function ShowComing()
+  selectedCategory = COMING
+  ns.ClearSearch()
+  scrollFrame:SetVerticalScroll(0)
+  coming.scroll:SetVerticalScroll(0)
+  ns.RefreshWindow()
+end
+
+-- "Coming next" and "Feedback", left of the X.
+local function CreateFrameButtons(close)
+  feedbackButton = CreateFrameButton(close, FEEDBACK_ICON, "Feedback", ToggleFeedback)
+  comingButton = CreateFrameButton(close, "!", "Coming next", ShowComing)
 end
 
 -- Character menu ---------------------------------------------------------------------------
@@ -1616,6 +1712,7 @@ local function ShowMenu()
   end
   menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20 + MENU_ARROW_SIZE))
   RenderMenu()
+  feedback.frame:Hide()
   menu:Show()
 end
 
@@ -1767,7 +1864,7 @@ local function DecorateWindow()
 end
 
 -- A category, as the game's bronze-framed category button.
--- i: the category's index (SUMMARY, COMING or FEEDBACK for those pages); slot: its place in the list.
+-- i: the category's index (SUMMARY for the summary page); slot: its place in the list.
 local function CreateCategoryButton(i, name, parent, slot)
   local button = CreateFrame("Button", nil, parent)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
@@ -1828,13 +1925,11 @@ local function AddCategoryButton(i, child)
   categoryButtons[i] = button
 end
 
--- Puts Hardcore, Coming next and Feedback after the categories, and sets how far the list scrolls.
+-- Puts Hardcore after the categories, and sets how far the list scrolls.
 local function LayoutCategoryList(child)
-  for offset, button in ipairs({ hardcoreButton, comingButton, feedbackButton }) do
-    button:ClearAllPoints()
-    button:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(#categories + offset) * CATEGORY_STEP)
-  end
-  local slots = #categories + 4 -- the summary first, then Hardcore, Coming next and Feedback last
+  hardcoreButton:ClearAllPoints()
+  hardcoreButton:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(#categories + 1) * CATEGORY_STEP)
+  local slots = #categories + 2 -- the summary first, Hardcore last
   child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
   local range = ns.CategoryScrollRange(slots)
   categoryList.range = range
@@ -1879,8 +1974,6 @@ local function CreateCategoryList()
     GameTooltip:Show()
   end)
   hardcoreButton:SetScript("OnLeave", HideTooltip)
-  comingButton = CreateCategoryButton(COMING, "Coming next", child, #categories + 3)
-  feedbackButton = CreateCategoryButton(FEEDBACK, "Feedback", child, #categories + 4)
   LayoutCategoryList(child)
   -- The game's list of statistics arrived, or grew.
   ns.OnWowStatsChanged = function()
@@ -2000,19 +2093,11 @@ local function CreateWindow()
   title:SetPoint("CENTER", banner, "CENTER", 0, 0)
   title:SetText("Countless")
 
-  local closeTemplate = ns.Template("UIPanelCloseButton")
-  local close
-  if closeTemplate then
-    close = CreateFrame("Button", nil, window, closeTemplate)
-    close:SetScript("OnClick", function()
-      window:Hide()
-    end)
-  else
-    close = ns.CreateButton(window, 24, "X", function()
-      window:Hide()
-    end)
-  end
+  local close = CreateCloseButton(window, function()
+    window:Hide()
+  end)
   close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -6, -6)
+  CreateFrameButtons(close)
 
   pickerButton = ns.CreateButton(window, 200, "", function()
     if menu:IsShown() then
@@ -2079,7 +2164,11 @@ local function CreateWindow()
   window:SetScript("OnHide", function()
     menu:Hide()
     removeArmed = false
+    feedback.frame:Hide()
     ClearFeedbackFocus() -- or the keyboard stays captured
+    for _, button in ipairs(frameButtons) do
+      CollapseFrameButton(button) -- OnLeave may not fire
+    end
     -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
     if not window:IsShown() then
       EndInspect()

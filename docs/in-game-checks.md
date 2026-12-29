@@ -294,6 +294,10 @@ game" means an automated test proves it.
 | 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character (in the tooltip when the row is full) | open |
 | 134 | More from WoW on the Dashboard (`/probe`): right-click a stat there, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
 | 135 | More from WoW, inspecting (`/probe`): target a player, `/cl inspect`, More from WoW. Expect: their values | open |
+| 136 | Feedback popup and icons, the left list (`/probe`): `/cl`: the left list has only stats pages and grey Hardcore, nothing is cut off, and the envelope beside the X shows as an envelope, not a green square (a new texture needs a full game restart) | open |
+| 137 | Feedback popup and icons, hover (`/probe`): move the mouse slowly over the envelope, the "!" and back: each widens to the left with its name, without flickering. Also while inspecting someone: nothing covers "Stop inspecting" | open |
+| 138 | Feedback popup and icons, the popup (`/probe`): click the envelope, click an address, Ctrl+C, paste in a browser. Close the popup with its X, open it again and close the whole window: the keyboard walks | open |
+| 139 | Feedback popup and icons, Coming next (`/probe`): click "!": the Coming next page. Click any category: you leave it | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
