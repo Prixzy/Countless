@@ -21,7 +21,19 @@ local function die()
   wow.fire("PLAYER_ALIVE")
 end
 
+t.test("until the game's statistics have arrived, the life starts at the update", function()
+  local char = { name = "New", level = 40, stats = { sessionTime = 5 }, game = { sessionTime = 400000 },
+    life = { from = 0, level = 40 } }
+  CountlessDB.chars["Player-1-NEW"] = char
+  t.eq(value("aliveNow", "Player-1-NEW"), 5, "not the whole /played time")
+  t.eq(value("aliveLevels", "Player-1-NEW"), 0, "nor its levels")
+  char.game.questsCompleted = 12 -- the statistics are in, and there are no deaths among them
+  t.eq(value("aliveNow", "Player-1-NEW"), 400000, "never died")
+  CountlessDB.chars["Player-1-NEW"] = nil
+end)
+
 t.test("a character that never died has lived its whole /played time", function()
+  ns.char.game.questsCompleted = 1
   ns.char.game.sessionTime = 5000
   t.eq(value("aliveNow"), 5000, "time")
   t.eq(value("aliveLevels"), ns.char.level - 1, "levels")
@@ -52,7 +64,8 @@ t.test("a character with older deaths starts at the update", function()
 end)
 
 t.test("all characters: no total for now, records with the holder", function()
-  CountlessDB.chars["Player-1-ALT"] = { name = "Alt", level = 5, stats = { sessionTime = 20000 }, game = {} }
+  CountlessDB.chars["Player-1-ALT"] = { name = "Alt", level = 5, stats = { sessionTime = 20000 },
+    game = { questsCompleted = 1 } }
   local now, holder, any = ns.GetStat(nil, "aliveNow")
   t.eq(now, nil, "no total")
   t.eq(any, true, "but per character")

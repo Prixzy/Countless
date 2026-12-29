@@ -177,12 +177,26 @@ local function Number(value)
   return type(value) == "number" and value or 0
 end
 
+-- Whether any of the game's statistics have been read for the character. "0 deaths" and "not read
+-- yet" look the same (no value), so only with other statistics there does no value mean no deaths.
+local function HasStatistics(game)
+  if game.wow or game.bossKills then
+    return true
+  end
+  for _, metric in ipairs(ns.METRICS) do
+    if type(metric.game) == "number" and game[metric.id] ~= nil then
+      return true
+    end
+  end
+  return false
+end
+
 -- The current life's seconds and levels gained, or nil if it isn't known (a character with older
 -- deaths that hasn't logged in since this was added).
 function ns.CurrentLife(char)
   local stats = type(char.stats) == "table" and char.stats or {}
   local game = type(char.game) == "table" and char.game or {}
-  if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level then
+  if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level and HasStatistics(game) then
     local played = game.sessionTime or stats.sessionTime
     if played then
       return played, char.level - 1
