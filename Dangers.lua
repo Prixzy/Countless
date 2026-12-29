@@ -149,6 +149,11 @@ function ns.BeatingDamage(amount)
   end
 end
 
+-- This fight isn't one to judge (a duel).
+function ns.BeatingSkip()
+  beating = nil
+end
+
 -- The last read is done, or a new fight begins. alive: whether the character lived.
 function ns.BeatingClose(alive)
   local fight = beating

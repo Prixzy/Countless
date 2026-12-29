@@ -65,6 +65,8 @@ local function GatherKind(spellID)
 end
 
 local combatStart, combatEnd -- GetTime() of the fight's start (nil outside one) and its end
+local pressedAt = {} -- emergency ability -> GetTime() it last counted
+local PRESS_EVERY = 1 -- seconds: a press that casts a second spell of the same name counts once
 local COMBAT_GRACE = 1 -- seconds after a fight: Vanish and Feign Death end it as they're pressed
 
 local spellFrame = CreateFrame("Frame")
@@ -98,7 +100,8 @@ spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
   end
   if combatStart or (combatEnd and GetTime() - combatEnd <= COMBAT_GRACE) then
     local emergency = ns.EmergencyID(spellID)
-    if emergency then
+    if emergency and GetTime() - (pressedAt[emergency] or -PRESS_EVERY) >= PRESS_EVERY then
+      pressedAt[emergency] = GetTime()
       ns.AddKeyed("emergencyButtons", tostring(emergency))
     end
   end
@@ -172,6 +175,7 @@ end
 
 local function LookAtTarget()
   if not (UnitExists("target") and UnitThreatSituation) or Flag(UnitIsPlayer("target"))
+    or (UnitPlayerControlled and Flag(UnitPlayerControlled("target"))) -- a player's pet
     or Readable(UnitThreatSituation("player", "target")) == nil then
     return
   end
@@ -181,10 +185,9 @@ end
 
 -- Emergency buttons: one ID per ability. Other ranks are found by the base ability's name, so they
 -- count in every client language. Seen on wowhead.com/forever: 1856, 5277, 5384, 11958, 871, 22812,
--- 22842; the paladin ones and Last Stand are Classic IDs (in-game check 147). Templar's Bulwark has
--- no known ID, so it's found by its English name.
-local EMERGENCY = { 1856, 5277, 5384, 11958, 871, 12975, 642, 633, 1022, 22812, 22842 }
-local BULWARK = "Templar's Bulwark"
+-- 22842 and Templar's Bulwark's 1311015 (from a search result); the other paladin ones and Last Stand
+-- are Classic IDs (in-game check 147).
+local EMERGENCY = { 1856, 5277, 5384, 11958, 871, 12975, 642, 633, 1022, 22812, 22842, 1311015 }
 local emergencyBySpell = {} -- spell ID -> the ID it's counted as, or false
 function ns.EmergencyID(spellID)
   local key = emergencyBySpell[spellID]
@@ -198,9 +201,6 @@ function ns.EmergencyID(spellID)
       key = id
       break
     end
-  end
-  if not key and name == BULWARK then
-    key = spellID
   end
   if key or name then
     emergencyBySpell[spellID] = key
@@ -827,6 +827,11 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
+  -- Damage the meter has from before this fight (late data, a fall) is read now, so it isn't taken as
+  -- this fight's. Not before the first fight since login: that could mark this one's session as old.
+  if CountlessCharDB.meterOld == nil then
+    ns.ReadDamageMeter()
+  end
   ns.MeterFought()
   fight = fight + 1
   CloseBeating() -- the last fight's second read hasn't come yet
@@ -913,6 +918,11 @@ function handlers.MIRROR_TIMER_STOP(name)
       breathLook = breathLook + 1
     end
   end
+end
+
+-- A lost duel takes about the full health and leaves you alive: a fight with one in it isn't counted.
+function handlers.DUEL_FINISHED()
+  ns.BeatingSkip()
 end
 
 function handlers.LOSS_OF_CONTROL_ADDED(unit)
