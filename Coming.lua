@@ -66,6 +66,7 @@ ns.COMING = {
       "Stats per hour played, to compare characters fairly",
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
+      "A chat message when someone you play with has a newer version",
       "Drag Dashboard tiles to reorder them",
       "Duels to the Death, fought and won",
       "T-bags",

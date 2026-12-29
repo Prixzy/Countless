@@ -447,6 +447,13 @@ since those stats already show the game's lifetime number).
 Guild Ledger, Guild Ladder and Death Records (Forever) describe the same approach on CurseForge.
 What sets Countless apart is the number of stats.
 
+**New version message** (owner, 2026-12-29; built together with the guild page, not built): a
+chat line at login when a newer Countless is out. Addons can't go online, so Countless learns it
+from other players: it sends its version number in a hidden addon message to the guild and group,
+and prints the line when someone answers with a newer one (🎮 not tried). It shows up only after
+meeting a player who has already updated, and can't install anything. Countless only, not
+SmartFlight.
+
 To find out in game first: how much and how fast Forever lets an addon send to the guild.
 
 To decide before building:
@@ -466,6 +473,8 @@ Built so far: falls, breath, fatigue and causes of death; risky fights, emergenc
 time; time without dying; the Hardcore page with the Hall of the fallen. Left out: Duels to the
 Death (the result message is unknown until seen on the PTR or live) and the low-health warning
 (waits for the owner's test).
+
+Merged 2026-12-29 (#113-#116), not released. The low-health warning is what's left.
 
 Known risk: if moving a dead character to another ruleset gives it a new GUID, its old and new
 entry both hold the game's lifetime numbers, and "All characters" counts them twice.
