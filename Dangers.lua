@@ -50,6 +50,7 @@ end
 
 -- When the breath and fatigue bars run out, while they go down. nil while they don't.
 local emptyAt = {}
+local emptiedAt = {} -- when a bar that had run out was stopped
 
 -- A bar started: value in milliseconds, scale the milliseconds gained per millisecond (negative
 -- while it runs down).
@@ -61,8 +62,23 @@ function ns.BarStart(name, value, scale, now)
   end
 end
 
-function ns.BarStop(name)
+-- A second's slack everywhere: the bar's end, its stop and the death don't come in the same frame.
+function ns.BarStop(name, now)
+  if emptyAt[name] and now >= emptyAt[name] - 1 then
+    emptiedAt[name] = now
+  end
   emptyAt[name] = nil
+end
+
+-- No bar is known to run any more: a loading screen or a death.
+function ns.BarsForget()
+  for _, name in ipairs({ "BREATH", "EXHAUSTION" }) do
+    emptyAt[name], emptiedAt[name] = nil, nil
+  end
+end
+
+local function RanOut(name, now)
+  return (emptyAt[name] and now >= emptyAt[name] - 1) or (emptiedAt[name] and now - emptiedAt[name] <= 1)
 end
 
 -- What killed the character, at PLAYER_DEAD. Call ns.FallLook first, so that a fall that just
@@ -74,11 +90,10 @@ function ns.DeathCause(now)
   if landedAt and now - landedAt <= DANGER.LANDED_JUST and landedFor >= DANGER.DEADLY_FALL then
     return "fall"
   end
-  -- A second's slack: the bar's end and the death don't come in the same frame.
-  if emptyAt.BREATH and now >= emptyAt.BREATH - 1 then
+  if RanOut("BREATH", now) then
     return "drown"
   end
-  if emptyAt.EXHAUSTION and now >= emptyAt.EXHAUSTION - 1 then
+  if RanOut("EXHAUSTION", now) then
     return "fatigue"
   end
   return "unknown"
@@ -134,6 +149,11 @@ function ns.BeatingDamage(amount)
   end
 end
 
+-- This fight isn't one to judge (a duel).
+function ns.BeatingSkip()
+  beating = nil
+end
+
 -- The last read is done, or a new fight begins. alive: whether the character lived.
 function ns.BeatingClose(alive)
   local fight = beating
@@ -157,12 +177,26 @@ local function Number(value)
   return type(value) == "number" and value or 0
 end
 
+-- Whether any of the game's statistics have been read for the character. "0 deaths" and "not read
+-- yet" look the same (no value), so only with other statistics there does no value mean no deaths.
+local function HasStatistics(game)
+  if game.wow or game.bossKills then
+    return true
+  end
+  for _, metric in ipairs(ns.METRICS) do
+    if type(metric.game) == "number" and game[metric.id] ~= nil then
+      return true
+    end
+  end
+  return false
+end
+
 -- The current life's seconds and levels gained, or nil if it isn't known (a character with older
 -- deaths that hasn't logged in since this was added).
 function ns.CurrentLife(char)
   local stats = type(char.stats) == "table" and char.stats or {}
   local game = type(char.game) == "table" and char.game or {}
-  if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level then
+  if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level and HasStatistics(game) then
     local played = game.sessionTime or stats.sessionTime
     if played then
       return played, char.level - 1

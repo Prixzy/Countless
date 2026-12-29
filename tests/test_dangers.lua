@@ -212,13 +212,66 @@ t.test("hidden values are skipped", function()
   C_Timer.pending = {}
 end)
 
+t.test("jumping again right away doesn't join the jumps into a fall", function()
+  wow.clock = wow.clock + 100
+  C_Timer.pending = {}
+  local before = stat("falls")
+  for _ = 1, 5 do
+    game.falling = false -- on the ground for the press, too briefly for a look to see it
+    wow.callHooks("JumpOrAscendStart")
+    game.falling = true
+    wow.clock = wow.clock + 0.2
+    C_Timer.RunPending()
+    wow.clock = wow.clock + 0.6
+    C_Timer.RunPending()
+  end
+  land()
+  t.eq(stat("falls"), before, "none")
+end)
+
+t.test("the bar stopping just before the death is still drowning", function()
+  wow.clock = wow.clock + 100
+  wow.fire("MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, 0, "Breath")
+  wow.clock = wow.clock + 65
+  wow.fire("MIRROR_TIMER_STOP", "BREATH")
+  die()
+  t.eq(lastCause(), "drown", "stop, then death")
+  wow.fire("MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, 0, "Breath")
+  wow.clock = wow.clock + 65
+  wow.fire("MIRROR_TIMER_STOP", "BREATH")
+  wow.clock = wow.clock + 5
+  die()
+  t.eq(lastCause(), "unknown", "long after")
+  C_Timer.pending = {}
+end)
+
+t.test("a bar whose stop never came is forgotten at a death and a loading screen", function()
+  wow.clock = wow.clock + 100
+  wow.fire("MIRROR_TIMER_START", "BREATH", 60000, 60000, -1, 0, "Breath")
+  wow.clock = wow.clock + 65
+  die()
+  wow.clock = wow.clock + 500
+  die()
+  t.eq(lastCause(), "unknown", "after a death")
+  local before = stat("fatigue")
+  wow.fire("MIRROR_TIMER_START", "EXHAUSTION", 60000, 60000, -1, 0, "Fatigue")
+  wow.clock = wow.clock + 65
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  die()
+  t.eq(lastCause(), "unknown", "after a loading screen")
+  wow.fire("MIRROR_TIMER_START", "EXHAUSTION", 60000, 60000, -1, 0, "Fatigue")
+  t.eq(stat("fatigue"), before + 2, "and counted again")
+  wow.fire("MIRROR_TIMER_STOP", "EXHAUSTION")
+  C_Timer.pending = {}
+end)
+
 t.test("the death log and the causes show words", function()
   local cause = ns.METRIC_BY_ID.deathCauses
   t.eq(cause.nameFormat("drown"), "Drowning", "row name")
   t.eq(ns.DescribeDeath({ level = 5, zone = "Westfall", cause = "fall" }), "Level 5, Westfall, falling", "log")
   t.eq(ns.DescribeDeath({ level = 5, zone = "Westfall", cause = "unknown" }), "Level 5, Westfall", "unknown")
   t.eq(ns.DescribeDeath({ level = 5, zone = "Westfall" }), "Level 5, Westfall", "saved before")
-  t.eq(ns.GetStat(ns.charKey, "deathCauses").drown, 1, "counted")
+  t.eq(ns.GetStat(ns.charKey, "deathCauses").drown, 3, "counted")
 end)
 
 t.done()

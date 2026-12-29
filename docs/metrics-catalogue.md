@@ -170,8 +170,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Kills that gave XP | `CHAT_MSG_COMBAT_XP_GAIN` ("X dies, you gain …") | ✅ 🎮 | Moderate | Only while levelling; the combat log is closed, so no kill count at max level. Not built; the game's "Total kills" (1197) is shown. |
 | Boss encounters / boss kills | `ENCOUNTER_START`, `ENCOUNTER_END` (success flag) | ✅ | Rare | |
 | Fights against elites, mobs 3+ levels above, highest level mob | the target in combat: `UnitClassification`, `UnitLevel`, `UnitThreatSituation` | ✅ 🎮 | Rare | Built (`Dangers.lua`). Only mobs you target (check 145). |
-| Took more damage than your health, and lived; biggest beating | damage meter growth after the fight ÷ `UnitHealthMax` | ✅ 🎮 | Rare | Built. Healing isn't subtracted. Does the meter include absorbed damage? (check 146) |
-| Emergency buttons | `UNIT_SPELLCAST_SUCCEEDED` in combat | ✅ 🎮 | Frequent | Built. 11 abilities by ID and name, Templar's Bulwark by English name (check 147). |
+| Took more damage than your health, and lived; biggest beating | damage meter growth after the fight ÷ `UnitHealthMax` | ✅ 🎮 | Rare | Built. Healing isn't subtracted; a fight with a duel in it is skipped. Does the meter include absorbed damage? (check 146) |
+| Emergency buttons | `UNIT_SPELLCAST_SUCCEEDED` in combat | ✅ 🎮 | Frequent | Built. 12 abilities by ID and the base spell's name (check 147). |
 | Time flagged for PvP | `UNIT_FACTION` + `UnitIsPVP` | ✅ | Rare | Built (check 148). |
 | Times crowd-controlled | `LOSS_OF_CONTROL_ADDED` | ✅ | Moderate | |
 | Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | Built (only when a target exists). |
