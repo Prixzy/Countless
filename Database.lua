@@ -14,7 +14,7 @@
 --     game, since, sinceTime, history, deathLog, life, profile } }
 --     selfFound = true if the Hardcore character is Self-Found
 --     life = { from = Countless's own time logged in when the current life began, level = the level
---       then }: the time without dying (Dangers.lua).
+--       then, last = { seconds, levels } of a Hardcore life that ended }: the time without dying (Dangers.lua).
 --     profile = the name of the profile this character uses; missing: "Default".
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
@@ -324,7 +324,8 @@ function ns.InitCharacter()
   local now = time()
   local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
   -- The life that's going on (Dangers.lua): from now for a character seen for the first time.
-  if type(char.life) ~= "table" then
+  -- A dead Hardcore character moved to another ruleset starts its next life now, not at its death.
+  if type(char.life) ~= "table" or (char.life.last and char.ruleset ~= "Hardcore") then
     char.life = { from = counted, level = char.level }
   end
   local sessionSince = char.since.sessionTime -- when time logged in started counting

@@ -72,6 +72,7 @@ end)
 t.test("a death goes into the Hall once, with what's known", function()
   game.zone, game.subzone, game.level = "Redridge Mountains", "Lakeshire", 23
   ns.char.game.sessionTime = 97200
+  ns.char.game.questsCompleted = 1 -- the statistics are in: no deaths among them
   die()
   local entry = CountlessDB.fallen[KEY]
   t.eq(entry.level, 23, "level")
@@ -85,6 +86,27 @@ t.test("a death goes into the Hall once, with what's known", function()
   t.eq(row.label:find("Level 23, Lakeshire, Redridge Mountains", 1, true) ~= nil, true, "label")
   t.eq(row.value:find("played", 1, true) ~= nil, true, "played")
   t.eq(ns.GetStat(KEY, "fallen"), 1, "count")
+end)
+
+t.test("a dead Hardcore character's life is over: ghost time and levels don't count", function()
+  local lived = ns.GetStat(KEY, "aliveNow")
+  t.eq(lived, 97200, "the life that ended")
+  ns.char.stats.sessionTime = (ns.char.stats.sessionTime or 0) + 3600
+  ns.char.game.sessionTime = 97200 + 3600
+  t.eq(ns.GetStat(KEY, "aliveNow"), lived, "not the ghost's hour")
+  t.eq(ns.GetStat(KEY, "aliveLongest"), lived, "nor in the record")
+  die()
+  t.eq(ns.GetStat(KEY, "aliveNow"), lived, "a second death changes nothing")
+end)
+
+t.test("moved to another ruleset, a new life starts then", function()
+  ns.char.ruleset = "Normal"
+  game.hardcore = false
+  wow.fire("PLAYER_LOGIN")
+  t.eq(ns.GetStat(KEY, "aliveNow"), 0, "from the move")
+  t.eq(ns.GetStat(KEY, "aliveLongest"), 97200, "the old record stays")
+  game.hardcore = true
+  wow.fire("PLAYER_LOGIN")
 end)
 
 t.test("announced deaths are counted, names not saved", function()

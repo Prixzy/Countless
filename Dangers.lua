@@ -191,9 +191,22 @@ local function HasStatistics(game)
   return false
 end
 
+-- A Hardcore character that has died (in the Hall of the fallen, and still Hardcore).
+function ns.IsDeadForGood(char)
+  return char.ruleset == "Hardcore" and char.guid ~= nil and CountlessDB.fallen ~= nil
+    and CountlessDB.fallen[char.guid] ~= nil
+end
+
 -- The current life's seconds and levels gained, or nil if it isn't known (a character with older
 -- deaths that hasn't logged in since this was added).
 function ns.CurrentLife(char)
+  if ns.IsDeadForGood(char) then
+    local last = type(char.life) == "table" and char.life.last
+    if last then
+      return last.seconds, last.levels -- the life that ended: time as a ghost isn't part of it
+    end
+    return nil
+  end
   local stats = type(char.stats) == "table" and char.stats or {}
   local game = type(char.game) == "table" and char.game or {}
   if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level and HasStatistics(game) then
@@ -213,7 +226,7 @@ end
 -- A counted death, before it's added to "Deaths": keeps the records, and a new life begins.
 function ns.LifeEnds()
   local char = ns.char
-  if not char then
+  if not char or ns.IsDeadForGood(char) then
     return
   end
   local seconds, levels = ns.CurrentLife(char)
@@ -222,6 +235,9 @@ function ns.LifeEnds()
     ns.SetMax("aliveLevels", levels)
   end
   char.life = { from = Number(char.stats.sessionTime), level = char.level }
+  if seconds and char.ruleset == "Hardcore" then
+    char.life.last = { seconds = seconds, levels = levels }
+  end
 end
 
 -- Time without dying, for one character. All characters have no total: nil, and true if any

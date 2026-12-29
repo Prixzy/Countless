@@ -67,6 +67,7 @@ ns.COMING = {
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
       "Drag Dashboard tiles to reorder them",
+      "Duels to the Death, fought and won",
       "T-bags",
     },
   },
