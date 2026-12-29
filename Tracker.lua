@@ -121,6 +121,7 @@ end
 -- The looks start from a jump press or from a sample of a move, never more than one chain.
 local FALL_EVERY = 0.1
 local watchingFall
+local lastPress -- GetTime() of the latest jump
 
 local function Flying()
   return UnitOnTaxi("player") or UnitInVehicle("player")
@@ -145,6 +146,18 @@ local function CheckFall(since)
   if not watchingFall then
     WatchFall(since)
   end
+end
+
+-- Breath and fatigue bars. The names "BREATH" and "EXHAUSTION" and the milliseconds are Retail's:
+-- unconfirmed on Forever (in-game check 143). Each counts once until its bar stops.
+local barCounted = {}
+local breathLook = 0 -- the newest breath timer's number: an older one does nothing
+
+-- A loading screen or a death: a bar whose stop never comes mustn't explain a later death.
+local function ForgetBars()
+  ns.BarsForget()
+  barCounted.BREATH, barCounted.EXHAUSTION = nil, nil
+  breathLook = breathLook + 1
 end
 
 local function TrackMoney()
@@ -665,6 +678,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   ns.MovementForget()
   ns.FallForget()
+  ForgetBars()
   TrackZone()
   PlaceChanged()
   TrackInstance()
@@ -767,11 +781,6 @@ function handlers.DAMAGE_METER_RESET()
   ns.ForgetMeter()
 end
 
--- Breath and fatigue bars. The names "BREATH" and "EXHAUSTION" and the milliseconds are Retail's:
--- unconfirmed on Forever (in-game check 143). Each counts once until its bar stops.
-local barCounted = {}
-local breathLook = 0 -- the newest breath timer's number: an older one does nothing
-
 local function CountBreathLow()
   if not barCounted.BREATH then
     barCounted.BREATH = true
@@ -811,7 +820,7 @@ end
 
 function handlers.MIRROR_TIMER_STOP(name)
   if ns.IsReadable(name) and (name == "BREATH" or name == "EXHAUSTION") then
-    ns.BarStop(name)
+    ns.BarStop(name, GetTime())
     barCounted[name] = nil
     if name == "BREATH" then
       breathLook = breathLook + 1
@@ -845,6 +854,7 @@ function handlers.PLAYER_DEAD()
   ns.FallLook(ns.IsReadable(falling) and falling == true, GetTime())
   local cause = ns.DeathCause(GetTime())
   ns.AddKeyed("deathCauses", cause)
+  ForgetBars()
   if IsInInstance() then
     ns.Add("instanceDeaths")
   end
@@ -1371,13 +1381,17 @@ local function OnJump()
     return
   end
   ns.Add("jumps")
+  -- A press counts only on the ground: a fall that was still going on has ended, even if no look
+  -- saw the landing.
+  local pressed = GetTime()
+  ns.FallLook(false, pressed)
   -- The jump may go off a ledge: look once it would have landed on the same ground.
-  if not watchingFall then
-    local pressed = GetTime()
-    C_Timer.After(0.2, function()
+  lastPress = pressed
+  C_Timer.After(0.2, function()
+    if lastPress == pressed then
       CheckFall(pressed)
-    end)
-  end
+    end
+  end)
 end
 if JumpOrAscendStart then
   hooksecurefunc("JumpOrAscendStart", OnJump)
