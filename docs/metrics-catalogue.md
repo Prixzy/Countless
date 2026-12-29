@@ -85,6 +85,8 @@ a "Built" note is only there where it adds something.
 | Barber shop visits | `BARBER_SHOP_OPEN` | ✅ | Rare | |
 | Hearthstone bound | `HEARTHSTONE_BOUND` | ✅ | Rare | |
 | Screenshots | `SCREENSHOT_SUCCEEDED` | ✅ | Rare | |
+| CPU time per frame, highest CPU spike | `C_AddOnProfiler.GetAddOnMetric` (session average, peak) | ✅ | Window and logout | Built ("Countless itself"). 🎮 that a profiler tick is a frame (check 151). |
+| Memory in use, most memory in use | `UpdateAddOnMemoryUsage` + `GetAddOnMemoryUsage` | ✅ 🎮 | At most every 30 s with the window open, and at logout | Built. 🎮 unit KB and cost (checks 153, 154). |
 
 ### Wealth
 
