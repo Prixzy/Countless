@@ -193,7 +193,7 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     if value > 0 and value < 0.0005 then
       text = "<0.001 ms"
     else
-      text = string.format(value < 1 and "%.3f ms" or "%.1f ms", value)
+      text = string.format(value < 0.9995 and "%.3f ms" or "%.1f ms", value)
     end
   elseif metric.format == "memory" then
     local kb = math.floor(value + 0.5)

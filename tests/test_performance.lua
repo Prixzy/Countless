@@ -49,6 +49,8 @@ t.test("the live values and formats", function()
   local ms, memory = ns.METRIC_BY_ID.cpuAverage, ns.METRIC_BY_ID.memoryNow
   t.eq(ns.FormatStat(ms, 0.0001), "<0.001 ms")
   t.eq(ns.FormatStat(ms, 0.0123), "0.012 ms")
+  t.eq(ns.FormatStat(ms, 0.9994), "0.999 ms")
+  t.eq(ns.FormatStat(ms, 0.9996), "1.0 ms")
   t.eq(ns.FormatStat(ms, 12.64), "12.6 ms")
   t.eq(ns.FormatStat(memory, 1023.4), "1,023 KB")
   t.eq(ns.FormatStat(memory, 1023.7), "1.0 MB")
