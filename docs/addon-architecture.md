@@ -166,7 +166,9 @@ for the player runs the `timePvP` timer.
 each stat once (the search shows it once). It opens when `ns.HardcoreAvailable`: the character shown
 is Hardcore or in the Hall of the fallen (all characters: any of either, and then only the page's own
 stats). A counted death on Hardcore adds `CountlessDB.fallen[guid]` (`ns.RecordFallen`, `Deaths.lua`),
-once; `HARDCORE_DEATHS` is counted without names.
+once; `HARDCORE_DEATHS` is counted without names. A dead Hardcore character (in the Hall and
+still Hardcore) has no running life: `char.life.last = { seconds, levels }` holds the one that ended,
+so time as a ghost doesn't count. At the first login on another ruleset a new life starts.
 
 ## More from WoW
 
