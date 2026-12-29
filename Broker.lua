@@ -55,12 +55,14 @@ end
 
 function ns.SetMinimapButtonShown(shown)
   CountlessDB.settings.minimap.hide = not shown
-  if not ns.HasMinimapButton() then
-    return
+  if ns.HasMinimapButton() then
+    if shown then
+      DBIcon:Show(NAME)
+    else
+      DBIcon:Hide(NAME)
+    end
   end
-  if shown then
-    DBIcon:Show(NAME)
-  else
-    DBIcon:Hide(NAME)
+  if ns.RefreshWindow then
+    ns.RefreshWindow() -- the Settings page's checkbox follows /cl minimap
   end
 end

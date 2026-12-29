@@ -290,7 +290,7 @@ game" means an automated test proves it.
 | 129 | WoW's statistics in their categories (`/probe`): `/cl`, Skills. Expect: under Skill levels and Recipes known, the same numbers as the game's Statistics window (Achievements), `--` where the game has none, and no Lua error | open |
 | 130 | Creature type killed the most (`/probe`): `/cl`, Combat, Kills. Expect: a number and a creature type, such as "1,400 (Humanoid)", matching the game's Statistics window | open |
 | 131 | More from WoW (`/probe`): `/cl`: More from WoW is the last category before Hardcore, and all buttons fit above the checkbox. Open it. Expect: section names like the game's Statistics window, and no Lua error | open |
-| 132 | More from WoW, empty rows (`/probe`): in More from WoW, tick "Hide stats with no value". Expect: only rows with a value remain | open |
+| 132 | More from WoW, empty rows (`/probe`): tick "Hide stats with no value" under Settings (the gear), then open More from WoW. Expect: only rows with a value remain | open |
 | 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character (in the tooltip when the row is full) | open |
 | 134 | More from WoW on the Dashboard (`/probe`): right-click a stat there, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
 | 135 | More from WoW, inspecting (`/probe`): target a player, `/cl inspect`, More from WoW. Expect: their values | open |
@@ -298,6 +298,8 @@ game" means an automated test proves it.
 | 137 | Feedback popup and icons, hover (`/probe`): move the mouse slowly over the envelope, the "!" and back: each widens to the left with its name, without flickering. Also while inspecting someone: nothing covers "Stop inspecting" | open |
 | 138 | Feedback popup and icons, the popup (`/probe`): click the envelope, click an address, Ctrl+C, paste in a browser. Close the popup with its X, open it again and close the whole window: the keyboard walks | open |
 | 139 | Feedback popup and icons, Coming next (`/probe`): click "!": the Coming next page. Click any category: you leave it | open |
+| 140 | Profiles, updating keeps your setup (`/probe`): before updating, change a Dashboard tile and tick "Hide stats with no value". Restart the game fully, `/cl`: the same tiles. Click the gear beside the X (a gear, not a green square): "Default" is in use and the box is ticked, nothing overlaps | open |
+| 141 | Profiles, two characters (`/probe`): Settings, Create (the character's name). Remove a tile, change "Hide stats with no value", `/reload`: both stay. Another character: the old tiles and box. There, click the first one's profile: tiles and box change at once. Delete it (two clicks): both are on Default. Type in the name box: you don't move; after closing the window you can walk. Tick "Hide the minimap icon", `/reload`: gone; `/cl minimap` brings it back and unticks the box | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

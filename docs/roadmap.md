@@ -42,7 +42,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-25 | **Things opened counts what you loot from objects and items** (chests, quest objects, lockboxes, clams), not ore, herbs or fishing. The game sends no `CHAT_MSG_OPENING` for the player's own chests, so other players' openings can't count either. The stat starts over (schema 3), because chests were missed before. |
 | 2026-12-26 | **Every stat's tooltip says what it counts** (owner), and the tooltip gets one layout: groups with an empty line between them, no lines (his pick), for 1.0.0. A stat's text (`About.lua`) ships in the same pull request as the stat. Texts for the game's own statistics say no more than the statistic's name, since how Forever counts them isn't documented. Built; in-game checks 121 and 122 open. |
 | 2026-12-29 | **The left list is only for stats** (owner): "Coming next" and "Feedback" are buttons in the top frame beside the X, widening on hover to show their names. "Coming next" stays its own page; Feedback is a popup. The Settings page (with "Profiles") gets a third button there. |
-| 2026-12-26 | **Profiles** (owner): named sets of settings, not only a Dashboard per character. A profile holds the Dashboard picks, "Hide stats with no value" and the settings that come later. Every character uses one, and the logged-in character's always applies, also while viewing another character. After 1.0.0, not built. Plan: "Profiles" under Next. |
+| 2026-12-26 | **Profiles** (owner): named sets of settings, not only a Dashboard per character. A profile holds the Dashboard picks, "Hide stats with no value" and the settings that come later. Every character uses one, and the logged-in character's always applies, also while viewing another character. After 1.0.0; built 2026-12-29, not tested in game. Plan: "Profiles" under Next. |
 | 2026-12-26 | **Opened once, reopened apart** (owner: "unique" sounds like one per kind of clam). "Loot windows opened": every loot window. "Chests and boxes opened" (was "Things opened"): each chest, lockbox, clam or quest object once, also with nothing taken. "Chests and boxes reopened": every later opening of the same one. Three clams, one opened twice: 3 opened, 1 reopened. The first "unique" stat, one per chest, is now "opened" (schema 5). "Unique chests and boxes opened" (owner: "for the actual uniqueness") counts different names instead, and its tooltip lists them with how often each was opened (owner: yes). Things are saved by object and item ID; a chest's name comes from the "Opening" cast and needs an in-game check. |
 | 2026-12-28 | **Mobs left with loot** (owner): like "Chests left with loot", for the mobs you loot. After 1.0.0, not built. Plan under Next. |
 | 2026-12-28 | **Duels lost** (owner): in 1.0.0. Every counted duel is won or lost, so it's duels minus duels won, also for duels from before. |
@@ -268,13 +268,15 @@ A "Dashboard" entry at the top of the category list, selected when the window op
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
 tile to remove it, click a tile to open its category. In game OK.
 
-### Profiles (owner, 2026-12-26; after 1.0.0, not built)
+### Profiles (owner, 2026-12-26; built 2026-12-29, not tested in game)
 
 Named sets of settings. Each character uses one, and several characters can use the same one.
 
 - **In the profile:** the Dashboard picks, the picks for inspected players, "Hide stats with no value",
   and every later setting unless there's a reason not to. **Account-wide:** the window position and
   the minimap button. Counted stats never depend on a profile.
+- **The Settings page also holds** "Hide stats with no value" (moved from the bottom left of the
+  window) and "Hide the minimap icon", the same as `/cl minimap` (owner, 2026-12-29).
 - **A Settings page**, opened by a third button beside the X (the left list is only for stats,
   owner, 2026-12-29): the profiles and who uses each, click one to
   use it, create one (a copy of the current one, named after the character unless changed), delete the
@@ -301,7 +303,7 @@ to remove stats and add them again, since tiles follow the order stats were adde
 - **Inspecting too:** the same drag reorders the inspected players' set
   (`CountlessDB.settings.inspectSummary`); your own order stays as it is.
 - **Saved data:** no change. The order is already the order of the list in
-  `CountlessDB.settings.summary` / `inspectSummary` (in the profile, once "Profiles" above is
+  `CountlessDB.settings.summary` / `inspectSummary` (in the profile, since "Profiles" above is
   built). The first drag saves the default list.
 - **How:** `RegisterForDrag`, `OnDragStart`, `OnDragStop` and `IsMouseOver` on the tiles (all in
   the Forever reference), in `Window.lua`, with tests and one `/probe` check. 🎮 that a drag

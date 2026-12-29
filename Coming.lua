@@ -52,7 +52,6 @@ ns.COMING = {
       "Stats per hour played, to compare characters fairly",
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
-      "Profiles, with their own Dashboard and settings",
       "Drag Dashboard tiles to reorder them",
       "T-bags",
     },
