@@ -390,7 +390,7 @@ local function NumbersGroup(metric, key)
     local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
     Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, false, name) or "no value yet")
   end
-  if metric.gameOnly then
+  if metric.gameOnly or metric.noSince then
     return group
   end
   local since, latest = ns.GetSince(key, metric.id)

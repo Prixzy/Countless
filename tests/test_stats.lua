@@ -397,6 +397,9 @@ end)
 
 t.test("session time: reloads don't split a session", function()
   -- Logged in at clock 1000 (see the top). Reload at 1600, log out at 1900.
+  -- The death tests above brought the session time up to date at later clock values: start over.
+  ns.char.stats.sessionTime, CountlessCharDB.session.counted = nil, 0
+  ns.char.stats.longestSession = nil
   wow.clock = 1600
   wow.fire("PLAYER_LOGOUT")
   t.eq(stat("sessionTime"), 600, "time after the reload")

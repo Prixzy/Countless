@@ -147,3 +147,83 @@ function ns.BeatingClose(alive)
     ns.SetMax("biggestBeating", percent)
   end
 end
+
+-- Time without dying ---------------------------------------------------------------------------
+-- char.life = { from = Countless's own time logged in when this life began, level = the level then }:
+-- set when the addon first sees the character and again at each counted death. A character that has
+-- never died (the game's lifetime deaths and Countless's own) has lived its whole /played time.
+
+local function Number(value)
+  return type(value) == "number" and value or 0
+end
+
+-- The current life's seconds and levels gained, or nil if it isn't known (a character with older
+-- deaths that hasn't logged in since this was added).
+function ns.CurrentLife(char)
+  local stats = type(char.stats) == "table" and char.stats or {}
+  local game = type(char.game) == "table" and char.game or {}
+  if Number(game.deaths) == 0 and Number(stats.deaths) == 0 and char.level then
+    local played = game.sessionTime or stats.sessionTime
+    if played then
+      return played, char.level - 1
+    end
+  end
+  local life = char.life
+  if type(life) ~= "table" then
+    return nil
+  end
+  local seconds = math.max(0, Number(stats.sessionTime) - Number(life.from))
+  return seconds, math.max(0, Number(char.level) - Number(life.level or char.level))
+end
+
+-- A counted death, before it's added to "Deaths": keeps the records, and a new life begins.
+function ns.LifeEnds()
+  local char = ns.char
+  if not char then
+    return
+  end
+  local seconds, levels = ns.CurrentLife(char)
+  if seconds then
+    ns.SetMax("aliveLongest", seconds)
+    ns.SetMax("aliveLevels", levels)
+  end
+  char.life = { from = Number(char.stats.sessionTime), level = char.level }
+end
+
+-- Time without dying, for one character. All characters have no total: nil, and true if any
+-- character has one.
+function ns.AliveNow(charKey)
+  if charKey then
+    local char = CountlessDB.chars[charKey]
+    return char and (ns.CurrentLife(char))
+  end
+  for _, char in pairs(CountlessDB.chars) do
+    if ns.CurrentLife(char) then
+      return nil, nil, true
+    end
+  end
+end
+
+-- A record: the longest of the saved one and the current life. part: 1 seconds, 2 levels.
+local function Record(id, part, charKey)
+  local best, holder
+  for key, char in pairs(CountlessDB.chars) do
+    if charKey == nil or key == charKey then
+      local current = select(part, ns.CurrentLife(char))
+      local saved = type(char.stats) == "table" and char.stats[id]
+      local value = current and math.max(current, Number(saved)) or saved
+      if value and (not best or value > best) then
+        best, holder = value, char.name
+      end
+    end
+  end
+  return best, charKey == nil and holder or nil
+end
+
+function ns.LongestAlive(charKey)
+  return Record("aliveLongest", 1, charKey)
+end
+
+function ns.LevelsAlive(charKey)
+  return Record("aliveLevels", 2, charKey)
+end

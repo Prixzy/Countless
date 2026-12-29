@@ -15,6 +15,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- Time without dying, your longest time without dying and the most levels gained in one life (Deaths, Lives).
 - Risky fights (Combat): fights against elites and against mobs 3+ levels above you, the highest level mob you've fought, fights where you took more damage than your health and lived, emergency buttons pressed (Vanish, Evasion, Divine Shield and the like), and time flagged for PvP.
 - Falls and your longest fall (Travel), how often your breath got down to 10 seconds and the fatigue bar started (Deaths, Close calls), and what killed you: falling, drowning or fatigue. They count on every character.
 - A Settings page, behind a gear button beside the X, with "Hide the minimap icon" and profiles: named sets of settings (the Dashboard picks and "Hide stats with no value"), one per character or shared.
