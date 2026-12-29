@@ -458,8 +458,16 @@ To decide before building:
 
 **Build plan approved by the owner 2026-12-29** (it replaces the table below where they differ):
 health percentages are dropped (always secret), the survival stats count on every character, and
-a Hardcore page lists them again with a Hall of the fallen. Five stacked pull requests; aim: released
-before 2027-02-04. Built so far: falls, breath, fatigue and causes of death; risky fights, emergency buttons and PvP time; time without dying.
+a Hardcore page lists them again with a Hall of the fallen. Five stacked pull requests; aim:
+released before 2027-02-04.
+
+Built so far: falls, breath, fatigue and causes of death; risky fights, emergency buttons and PvP
+time; time without dying; the Hardcore page with the Hall of the fallen. Left out: Duels to the
+Death (the result message is unknown until seen on the PTR or live) and the low-health warning
+(waits for the owner's test).
+
+Known risk: if moving a dead character to another ruleset gives it a new GUID, its old and new
+entry both hold the game's lifetime numbers, and "All characters" counts them twice.
 
 Forever's Hardcore ruleset (permadeath, own realms, optional Self-Found, Duels to the Death)
 goes live on **2027-02-04** (Blizzard, WoW Weekly, Dec 2026). The owner wants a **Hardcore**

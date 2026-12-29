@@ -19,6 +19,20 @@ function ns.HasHardcoreCharacter()
   return false
 end
 
+-- Whether the Hardcore page has something to show for whoever is shown (charKey nil: all
+-- characters): a Hardcore character, or a dead one in the Hall of the fallen.
+function ns.HardcoreAvailable(charKey, inspecting)
+  if inspecting then
+    return false
+  end
+  local fallen = CountlessDB.fallen or {}
+  if charKey then
+    local char = CountlessDB.chars[charKey]
+    return (char and char.ruleset == "Hardcore" or fallen[charKey] ~= nil) and true or false
+  end
+  return ns.HasHardcoreCharacter() or next(fallen) ~= nil
+end
+
 -- The teaser line for the summary page, or nil when there's nothing to say.
 -- now: server time (seconds); hasHardcore: whether a Hardcore character exists.
 function ns.HardcoreTeaser(now, hasHardcore)
@@ -53,13 +67,8 @@ ns.COMING = {
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
       "Drag Dashboard tiles to reorder them",
+      "Duels to the Death, fought and won",
       "T-bags",
-    },
-  },
-  {
-    title = "With Hardcore",
-    items = {
-      "Hall of the fallen",
     },
   },
 }
@@ -81,22 +90,13 @@ function ns.FeedbackLinks()
   return links
 end
 
--- The Hardcore category button's tooltip lines, in order.
+-- The tooltip of the greyed Hardcore category button, in order.
 function ns.HardcoreTooltipLines(now)
   local lines = { "Hardcore" }
   if now < ns.HARDCORE_LAUNCH then
     lines[#lines + 1] = "Coming with Hardcore on February 4"
-  else
-    lines[#lines + 1] = "Coming in a later version of Countless"
   end
-  for _, group in ipairs(ns.COMING) do
-    if group.title == "With Hardcore" then
-      for _, item in ipairs(group.items) do
-        lines[#lines + 1] = "- " .. item
-      end
-    end
-  end
-  lines[#lines + 1] = "See Coming next for more"
+  lines[#lines + 1] = "Play a Hardcore character to fill this in."
   return lines
 end
 

@@ -3,6 +3,8 @@
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
 --   settings = { minimap = LibDBIcon table, window = position }: the same for every character
+--   fallen = { [GUID] = { name, class, level, zone, subzone, cause, played, time, selfFound } }: dead
+--     Hardcore characters (Deaths.lua)
 --   profiles = { [name] = { hideEmpty = boolean (the window hides stats with no value),
 --     summary = { metric id, ... } (up to 8, the Dashboard's stats; nil: the default pick),
 --     inspectSummary = the same for inspected players, only stats the game has for them } }:
@@ -10,8 +12,9 @@
 --     removes a stat must go through every profile's picks.
 --   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
 --     game, since, sinceTime, history, deathLog, life, profile } }
+--     selfFound = true if the Hardcore character is Self-Found
 --     life = { from = Countless's own time logged in when the current life began, level = the level
---       then }: the time without dying (Dangers.lua).
+--       then, last = { seconds, levels } of a Hardcore life that ended }: the time without dying (Dangers.lua).
 --     profile = the name of the profile this character uses; missing: "Default".
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
@@ -76,6 +79,7 @@ local ACCOUNT_DEFAULTS = {
   },
   profiles = { [ns.DEFAULT_PROFILE] = {} },
   chars = {},
+  fallen = {}, -- the Hall of the fallen (Deaths.lua)
 }
 
 local CHAR_DEFAULTS = {
@@ -293,6 +297,12 @@ function ns.InitCharacter()
   end
   char.guid, char.name, char.realm = UnitGUID("player"), name, realm
   char.ruleset = ns.Ruleset() or char.ruleset
+  if char.ruleset == "Hardcore" and C_PlayerInfo and C_PlayerInfo.IsSelfFoundActive then
+    local selfFound = C_PlayerInfo.IsSelfFoundActive()
+    if ns.IsReadable(selfFound) then
+      char.selfFound = selfFound == true
+    end
+  end
   local _, classFile = UnitClass("player")
   char.class = classFile
   ns.SetLevel(char, UnitLevel("player"))
@@ -314,7 +324,8 @@ function ns.InitCharacter()
   local now = time()
   local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
   -- The life that's going on (Dangers.lua): from now for a character seen for the first time.
-  if type(char.life) ~= "table" then
+  -- A dead Hardcore character moved to another ruleset starts its next life now, not at its death.
+  if type(char.life) ~= "table" or (char.life.last and char.ruleset ~= "Hardcore") then
     char.life = { from = counted, level = char.level }
   end
   local sessionSince = char.since.sessionTime -- when time logged in started counting
