@@ -142,7 +142,7 @@ ns.ABOUT = {
     "Only mobs you target. Once per fight." },
   highestMob = { "The highest level mob you've fought.", "Only mobs you target. Skulls have no level." },
   beatings = { "Fights where you took more damage than your full health and lived.",
-    "Healing isn't subtracted, so tanks in groups get many." },
+    "Healing isn't subtracted, so tanks in groups get many. Duels don't count." },
   biggestBeating = { "The most damage you've lived through in one fight, compared with your full health." },
   emergencyButtons = { "Emergency abilities used in combat. Open the row to see each one." },
   lossOfControl = { "Times you lost control of your character, such as stunned, feared or silenced.",

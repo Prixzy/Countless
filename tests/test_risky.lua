@@ -7,6 +7,10 @@ local game = dofile("tests/support/game.lua")
 
 local target -- { class, level, threat, player }
 local health, pvp = 1000, false
+local controlled = false
+function UnitPlayerControlled()
+  return controlled
+end
 function UnitExists()
   return target ~= nil
 end
@@ -31,7 +35,7 @@ end
 function UnitIsPVP()
   return pvp
 end
-local names = { [5277] = "Evasion", [26669] = "Evasion", [700] = "Templar's Bulwark" }
+local names = { [5277] = "Evasion", [26669] = "Evasion", [1311015] = "Templar's Bulwark" }
 C_Spell = { GetSpellName = function(id)
   return names[id] or ("Spell " .. id)
 end }
@@ -178,16 +182,21 @@ t.test("emergency buttons: in combat only, other ranks by name", function()
   t.eq(ns.char.stats.emergencyButtons, nil, "not out of combat")
   fightStart()
   cast(5277)
+  wow.clock = wow.clock + 2
   cast(26669) -- another rank
-  cast(700) -- Templar's Bulwark, by name
+  cast(1311015) -- Templar's Bulwark
   cast(133) -- not one
+  wow.clock = wow.clock + 2
   wow.fire("PLAYER_REGEN_ENABLED")
+  wow.clock = wow.clock + 0.4
   cast(5277) -- Vanish ends the fight as it's pressed
   wow.clock = wow.clock + 5
   cast(5277)
   C_Timer.RunPending()
   t.eq(ns.char.stats.emergencyButtons["5277"], 3, "Evasion")
-  t.eq(ns.char.stats.emergencyButtons["700"], 1, "Bulwark")
+  cast(5277)
+  t.eq(ns.char.stats.emergencyButtons["5277"], 3, "out of combat again")
+  t.eq(ns.char.stats.emergencyButtons["1311015"], 1, "Bulwark")
   local metric = ns.METRIC_BY_ID.emergencyButtons
   t.eq(ns.FormatStat(metric, ns.GetStat(ns.charKey, "emergencyButtons")), "4", "presses, not abilities")
   t.eq(metric.details(nil, ns.charKey)[1].label, "Evasion", "one row each")
@@ -203,6 +212,57 @@ t.test("a hidden spell ID isn't counted", function()
   fightEnd()
   issecretvalue = nil
   t.eq(ns.char.stats.emergencyButtons["5277"], 3, "unchanged")
+end)
+
+t.test("damage from before a fight isn't credited to it", function()
+  local before = stat("beatings")
+  damage(10, 2000) -- between fights, such as a fall
+  fightStart()
+  damage(11, 500)
+  fightEnd()
+  t.eq(stat("beatings"), before, "between fights")
+  fightStart()
+  damage(12, 900)
+  wow.fire("PLAYER_REGEN_ENABLED")
+  damage(12, 900)
+  fightStart() -- before the second read
+  damage(13, 700)
+  fightEnd()
+  t.eq(stat("beatings"), before, "late data of the fight before")
+end)
+
+t.test("a fight with a duel in it isn't a beating survived", function()
+  local before = stat("beatings")
+  fightStart()
+  damage(14, 1500)
+  wow.fire("DUEL_FINISHED")
+  fightEnd()
+  t.eq(stat("beatings"), before, "duel")
+  fightStart()
+  damage(15, 1500)
+  fightEnd()
+  t.eq(stat("beatings"), before + 1, "the next fight counts")
+end)
+
+t.test("a player's pet isn't a mob", function()
+  local before = stat("eliteFights")
+  controlled = true
+  target = { class = "elite", level = 20, threat = 1 }
+  fightStart()
+  fightEnd()
+  controlled, target = false, nil
+  t.eq(stat("eliteFights"), before, "not counted")
+end)
+
+t.test("one press with a second spell of the same name counts once", function()
+  names[1856], names[11327] = "Vanish", "Vanish"
+  local before = ns.char.stats.emergencyButtons and ns.char.stats.emergencyButtons["1856"] or 0
+  wow.clock = wow.clock + 100
+  fightStart()
+  cast(1856)
+  cast(11327)
+  fightEnd()
+  t.eq(ns.char.stats.emergencyButtons["1856"], before + 1, "once")
 end)
 
 t.test("time flagged for PvP", function()

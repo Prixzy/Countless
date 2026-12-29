@@ -65,6 +65,8 @@ local function GatherKind(spellID)
 end
 
 local combatStart, combatEnd -- GetTime() of the fight's start (nil outside one) and its end
+local pressedAt = {} -- emergency ability -> GetTime() it last counted
+local PRESS_EVERY = 1 -- seconds: a press that casts a second spell of the same name counts once
 local COMBAT_GRACE = 1 -- seconds after a fight: Vanish and Feign Death end it as they're pressed
 
 local spellFrame = CreateFrame("Frame")
@@ -98,7 +100,8 @@ spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
   end
   if combatStart or (combatEnd and GetTime() - combatEnd <= COMBAT_GRACE) then
     local emergency = ns.EmergencyID(spellID)
-    if emergency then
+    if emergency and GetTime() - (pressedAt[emergency] or -PRESS_EVERY) >= PRESS_EVERY then
+      pressedAt[emergency] = GetTime()
       ns.AddKeyed("emergencyButtons", tostring(emergency))
     end
   end
@@ -135,6 +138,7 @@ end
 -- The looks start from a jump press or from a sample of a move, never more than one chain.
 local FALL_EVERY = 0.1
 local watchingFall
+local lastPress -- GetTime() of the latest jump
 
 local function Flying()
   return UnitOnTaxi("player") or UnitInVehicle("player")
@@ -171,6 +175,7 @@ end
 
 local function LookAtTarget()
   if not (UnitExists("target") and UnitThreatSituation) or Flag(UnitIsPlayer("target"))
+    or (UnitPlayerControlled and Flag(UnitPlayerControlled("target"))) -- a player's pet
     or Readable(UnitThreatSituation("player", "target")) == nil then
     return
   end
@@ -180,10 +185,9 @@ end
 
 -- Emergency buttons: one ID per ability. Other ranks are found by the base ability's name, so they
 -- count in every client language. Seen on wowhead.com/forever: 1856, 5277, 5384, 11958, 871, 22812,
--- 22842; the paladin ones and Last Stand are Classic IDs (in-game check 147). Templar's Bulwark has
--- no known ID, so it's found by its English name.
-local EMERGENCY = { 1856, 5277, 5384, 11958, 871, 12975, 642, 633, 1022, 22812, 22842 }
-local BULWARK = "Templar's Bulwark"
+-- 22842 and Templar's Bulwark's 1311015 (from a search result); the other paladin ones and Last Stand
+-- are Classic IDs (in-game check 147).
+local EMERGENCY = { 1856, 5277, 5384, 11958, 871, 12975, 642, 633, 1022, 22812, 22842, 1311015 }
 local emergencyBySpell = {} -- spell ID -> the ID it's counted as, or false
 function ns.EmergencyID(spellID)
   local key = emergencyBySpell[spellID]
@@ -198,13 +202,22 @@ function ns.EmergencyID(spellID)
       break
     end
   end
-  if not key and name == BULWARK then
-    key = spellID
-  end
   if key or name then
     emergencyBySpell[spellID] = key
   end
   return key
+end
+
+-- Breath and fatigue bars. The names "BREATH" and "EXHAUSTION" and the milliseconds are Retail's:
+-- unconfirmed on Forever (in-game check 143). Each counts once until its bar stops.
+local barCounted = {}
+local breathLook = 0 -- the newest breath timer's number: an older one does nothing
+
+-- A loading screen or a death: a bar whose stop never comes mustn't explain a later death.
+local function ForgetBars()
+  ns.BarsForget()
+  barCounted.BREATH, barCounted.EXHAUSTION = nil, nil
+  breathLook = breathLook + 1
 end
 
 local function TrackMoney()
@@ -727,6 +740,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   ns.MovementForget()
   ns.FallForget()
+  ForgetBars()
   TrackZone()
   PlaceChanged()
   TrackInstance()
@@ -813,6 +827,11 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
+  -- Damage the meter has from before this fight (late data, a fall) is read now, so it isn't taken as
+  -- this fight's. Not before the first fight since login: that could mark this one's session as old.
+  if CountlessCharDB.meterOld == nil then
+    ns.ReadDamageMeter()
+  end
   ns.MeterFought()
   fight = fight + 1
   CloseBeating() -- the last fight's second read hasn't come yet
@@ -854,11 +873,6 @@ function handlers.DAMAGE_METER_RESET()
   ns.ForgetMeter()
 end
 
--- Breath and fatigue bars. The names "BREATH" and "EXHAUSTION" and the milliseconds are Retail's:
--- unconfirmed on Forever (in-game check 143). Each counts once until its bar stops.
-local barCounted = {}
-local breathLook = 0 -- the newest breath timer's number: an older one does nothing
-
 local function CountBreathLow()
   if not barCounted.BREATH then
     barCounted.BREATH = true
@@ -898,12 +912,17 @@ end
 
 function handlers.MIRROR_TIMER_STOP(name)
   if ns.IsReadable(name) and (name == "BREATH" or name == "EXHAUSTION") then
-    ns.BarStop(name)
+    ns.BarStop(name, GetTime())
     barCounted[name] = nil
     if name == "BREATH" then
       breathLook = breathLook + 1
     end
   end
+end
+
+-- A lost duel takes about the full health and leaves you alive: a fight with one in it isn't counted.
+function handlers.DUEL_FINISHED()
+  ns.BeatingSkip()
 end
 
 function handlers.LOSS_OF_CONTROL_ADDED(unit)
@@ -934,6 +953,7 @@ function handlers.PLAYER_DEAD()
   ns.FallLook(ns.IsReadable(falling) and falling == true, GetTime())
   local cause = ns.DeathCause(GetTime())
   ns.AddKeyed("deathCauses", cause)
+  ForgetBars()
   if IsInInstance() then
     ns.Add("instanceDeaths")
   end
@@ -1469,13 +1489,17 @@ local function OnJump()
     return
   end
   ns.Add("jumps")
+  -- A press counts only on the ground: a fall that was still going on has ended, even if no look
+  -- saw the landing.
+  local pressed = GetTime()
+  ns.FallLook(false, pressed)
   -- The jump may go off a ledge: look once it would have landed on the same ground.
-  if not watchingFall then
-    local pressed = GetTime()
-    C_Timer.After(0.2, function()
+  lastPress = pressed
+  C_Timer.After(0.2, function()
+    if lastPress == pressed then
       CheckFall(pressed)
-    end)
-  end
+    end
+  end)
 end
 if JumpOrAscendStart then
   hooksecurefunc("JumpOrAscendStart", OnJump)
