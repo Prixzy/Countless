@@ -11,8 +11,10 @@ Listed with:
 /run local n,f=0,0 for _,c in ipairs(GetStatisticsCategoryList())do for i=1,GetCategoryNumAchievements(c)do local d,m=GetAchievementInfo(c,i)if d then n=n+1 local v=GetStatistic(d)if v~="--"then f=f+1 print(d,m,v)end end end end print(f,"of",n)
 ```
 
-Countless shows these in its categories (`Metrics.lua`, the `game` field). Left out: 1466 (says 4
-on a character that has met 6 factions) and 95 (always equals the total quests completed).
+Countless shows these in its categories (`Metrics.lua`, the `game` field). Not there: 1466 (says 4
+on a character that has met 6 factions) and 95 (always equals the total quests completed). 1466 is
+listed under "More from WoW" with every other statistic; 95 and 588 (Honorable kills again) are
+never shown (`MoreStats.lua`).
 
 Notes:
 

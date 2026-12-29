@@ -192,7 +192,7 @@ game" means an automated test proves it.
 | 29 | Combat → Kills matches the game's Statistics window | OK (2026-12-16) |
 | 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | OK (2026-12-19): matched the game; travel gold differed only by the 14 flights taken after the run (2,376c) |
 | 31 | Travel → Getting around and Consumables match the game's Statistics window | OK (2026-12-19) |
-| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | OK (2026-12-19) |
+| 32 | WoW logo after the names of game values and of stats only WoW counts (also while they show `--`), not after Countless's own (e.g. Logins) | OK (2026-12-19), before `--` rows got the logo (2026-12-28, that part not checked in game) |
 | 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | OK (2026-12-19) |
 | 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | OK (2026-12-19) |
 | 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none So far (2026-12-25, build 71619, KitProbe): no Lua error; three `TIME_PLAYED_MSG` per load, the chat line not checked. | open. Owner 2026-12-27 00:36: failed, "No /played line at all". KitProbe (2026-12-28): no Lua error, and a login has one `TIME_PLAYED_MSG` more than a `/reload` (4 and 3), so Countless asks once per login; "Time logged in" matches the total. Why no line shows in chat isn't known. A typed `/played` prints once (owner, 2026-12-28) |
@@ -289,6 +289,11 @@ game" means an automated test proves it.
 | 128 | Feedback page (`/probe`): `/cl`: all 17 buttons fit above the checkbox and the window fits your screen. Feedback: click an address, Ctrl+C. Coming next: only the list, using the whole height | OK (2026-12-28, owner looked at it in game and said to merge; the steps weren't reported one by one) |
 | 129 | WoW's statistics in their categories (`/probe`): `/cl`, Skills. Expect: under Skill levels and Recipes known, the same numbers as the game's Statistics window (Achievements), `--` where the game has none, and no Lua error | open |
 | 130 | Creature type killed the most (`/probe`): `/cl`, Combat, Kills. Expect: a number and a creature type, such as "1,400 (Humanoid)", matching the game's Statistics window | open |
+| 131 | More from WoW (`/probe`): `/cl`: More from WoW is the last category before Hardcore, and all buttons fit above the checkbox. Open it. Expect: section names like the game's Statistics window, and no Lua error | open |
+| 132 | More from WoW, empty rows (`/probe`): in More from WoW, tick "Hide stats with no value". Expect: only rows with a value remain | open |
+| 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character (in the tooltip when the row is full) | open |
+| 134 | More from WoW on the Dashboard (`/probe`): right-click a stat there, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
+| 135 | More from WoW, inspecting (`/probe`): target a player, `/cl inspect`, More from WoW. Expect: their values | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

@@ -184,7 +184,33 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   local _, kills = value("Creatures killed")
   local _, critters = value("Critters killed")
   t.eq(kills.gameIcon:IsShown(), true, "WoW logo next to a game value")
-  t.eq(critters.gameIcon:IsShown(), false, "no logo without a value")
+  t.eq(critters.gameIcon:IsShown(), true, "a stat only WoW counts keeps the logo on --")
+  CountlessDB.chars["Alt-Forever"] = { name = "Alt", stats = {}, since = {} }
+  ns.RefreshWindow()
+  local _, row = value("Critters killed")
+  row:GetScript("OnClick")(row, "LeftButton")
+  local alts = 0
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and line.charKey and line.metric.id == "critterKills" then
+      t.eq(line.gameIcon:IsShown(), true, "and on each character's row")
+      alts = alts + 1
+    end
+  end
+  t.eq(alts, 2, "both characters")
+  row:GetScript("OnClick")(row, "LeftButton")
+  CountlessDB.chars["Alt-Forever"] = nil
+  local picked = CountlessDB.settings.summary
+  CountlessDB.settings.summary = { "critterKills" }
+  parts.summaryButton:GetScript("OnClick")(parts.summaryButton)
+  local tiled
+  for _, tile in ipairs(parts.summary.tiles) do
+    if tile.metric and tile.metric.id == "critterKills" then
+      tiled = tile.gameIcon:IsShown()
+    end
+  end
+  t.eq(tiled, true, "and on its Dashboard tile")
+  CountlessDB.settings.summary = picked
+  parts.categoryButtons[7]:GetScript("OnClick")(parts.categoryButtons[7])
   local _, line = value("Creatures killed")
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
