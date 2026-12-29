@@ -720,10 +720,10 @@ t.test("the category list never reaches the checkbox: extra categories scroll", 
   local parts = ns.GetWindowParts()
   -- Summary, the real categories and Hardcore:
   t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 2), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(17), 0, "17 fit: More from WoW and one more")
+  t.eq(ns.CategoryScrollRange(18), 0, "18 fit: More from WoW and two more")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(18) > 0, true, "18 scroll instead of overlapping")
-  t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
+  t.eq(ns.CategoryScrollRange(19) > 0, true, "19 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(31), ns.CategoryScrollRange(30) + 26, "a row further per category")
 end)
 
 t.test("a long character menu has a maximum height and scrolls", function()
@@ -927,6 +927,8 @@ t.test("the frame buttons widen on hover to show their names", function()
   end
   t.eq(feedback.points[1][3], "LEFT", "Feedback hangs left of the X")
   t.eq(coming.points[1][2], feedback, "Coming next hangs left of Feedback, so it is pushed along")
+  t.eq(parts.settingsButton.points[1][2], coming, "Settings hangs left of Coming next")
+  t.eq(parts.settingsButton.points[1][4], 0, "without a gap")
   -- A slow move from the wide Feedback to the left: it collapses, and "!" must already be under
   -- the mouse. x counts leftwards from Feedback's right edge.
   feedback:GetScript("OnEnter")(feedback)

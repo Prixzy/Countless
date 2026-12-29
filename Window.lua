@@ -5,20 +5,19 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 614 -- 614: room for 17 category buttons (Dashboard, 14, Hardcore and one more)
+local WIDTH, HEIGHT = 720, 614 -- 614: room for 18 category buttons (Dashboard, 14, Hardcore and two more)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
 local ROW_HEIGHT = 24 -- stat rows, like the game's
 local MENU_ROW_HEIGHT = 20
 local SEARCH_HEIGHT = 28 -- the search box above the categories
--- The category list: between the search box and the "Hide stats with no value" checkbox. More
--- categories than fit scroll with the mouse wheel; they never reach the checkbox.
+-- The category list: between the search box and the bottom border. More categories than fit
+-- scroll with the mouse wheel.
 local CATEGORY_STEP = ROW_HEIGHT + 2
 local CATEGORY_ART_BELOW = 8 -- the button art hangs below the button (Category-Background)
-local CHECK_BOTTOM, CHECK_HEIGHT = INSET + 10, 20
 local CATEGORY_TOP = TOP + 8 + SEARCH_HEIGHT
-local CATEGORY_BOTTOM = CHECK_BOTTOM + CHECK_HEIGHT + 6
+local CATEGORY_BOTTOM = INSET + 10
 local SEARCH_MAX_LETTERS = 40
 -- The character picker grows with its text, up to where the window title starts; longer names
 -- are cut off with "...". The menu grows with its widest row.
@@ -28,12 +27,15 @@ local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
 local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
--- The buttons beside the X ("Coming next" and "Feedback"): an icon, widening on hover to show
+-- The buttons beside the X ("Settings", "Coming next" and "Feedback"): an icon, widening on hover to show
 -- the button's name.
 local FRAME_BUTTON_WIDTH, FRAME_BUTTON_ICON = 24, 14
 local FRAME_BUTTON_GAP, FRAME_BUTTON_PADDING = 5, 10 -- icon to name; after the name
 local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
 local FEEDBACK_WIDTH = 385 -- the feedback popup
+local SETTINGS_ICON = "Interface\\AddOns\\Countless\\Media\\settings"
+local PROFILE_ROWS, PROFILE_ROW_HEIGHT = 12, 18 -- more profiles scroll with the mouse wheel
+local ADDRESS_HEIGHT = 22 -- the edit boxes: feedback addresses and the new profile's name
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -67,14 +69,16 @@ local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local inspectButton -- "Inspect target", at the top right
-local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
+local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, summaryButton
 local hardcoreButton -- the button after the real categories
-local comingButton, feedbackButton -- two of the buttons beside the X
+local comingButton, feedbackButton, settingsButton -- the buttons beside the X
 local frameButtons = {} -- all the buttons beside the X, from the X outwards
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
 local coming -- the "Coming next" page: { frame, scroll, list, texts }
 local feedback -- the "Feedback" popup: { frame, texts, boxes, close }
+local settings -- the "Settings" page, see CreateSettings
 local RefreshSummary -- defined with the summary page, below
+local RefreshSettings, LeaveSettings -- defined with the Settings page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
 local menuButtons = {} -- reused entries of the character menu
@@ -83,10 +87,11 @@ local categoryList -- the scroll frame holding the category buttons
 local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop keeps running
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
--- selectedCategory: an index into categories, SUMMARY for the summary page, or COMING for the
--- "Coming next" page.
+-- selectedCategory: an index into categories, SUMMARY for the summary page, COMING for the
+-- "Coming next" page or SETTINGS for the Settings page.
 local SUMMARY = 0
 local COMING = -1
+local SETTINGS = -2
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -1024,7 +1029,6 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
-  hideEmptyCheck:SetChecked(ns.Profile().hideEmpty and true or false)
 end
 
 -- Redraws everything shown. Also adds the session time so far, so time stats are current.
@@ -1040,15 +1044,19 @@ function ns.RefreshWindow()
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
   end
   RefreshHeader()
-  -- Exactly one of the summary, the "Coming next" page and the stats is shown; a search always
-  -- shows stats.
+  -- Exactly one of the summary, the "Coming next" page, Settings and the stats is shown; a
+  -- search always shows stats.
   local onSummary = searchText == "" and selectedCategory == SUMMARY
   local onComing = searchText == "" and selectedCategory == COMING
   summary.frame:SetShown(onSummary)
   coming.frame:SetShown(onComing)
-  scrollFrame:SetShown(not onSummary and not onComing)
+  local onSettings = searchText == "" and selectedCategory == SETTINGS
+  settings.frame:SetShown(onSettings)
+  scrollFrame:SetShown(not onSummary and not onComing and not onSettings)
   if onSummary then
     RefreshSummary()
+  elseif onSettings then
+    RefreshSettings()
   elseif not onComing then
     RefreshStats()
   end
@@ -1324,9 +1332,236 @@ function RefreshSummary()
   RefreshShare(key)
 end
 
--- "Coming next" page ------------------------------------------------------------------------
+-- "Settings" page --------------------------------------------------------------------------
 
-local ADDRESS_HEIGHT = 22
+local NAME_HINT = "Starts as a copy of the one you use now."
+local NAME_ERRORS = {
+  empty = "Type a name first.",
+  long = "Use " .. ns.PROFILE_MAX_LETTERS .. " letters or fewer.",
+  taken = "There is already a profile with that name.",
+}
+
+-- A profile's name as text: a "|" would start a colour code or a texture.
+local function Escaped(name)
+  return (name:gsub("|", "||"))
+end
+
+-- "Testy Tester, 3 others", or "not used".
+local function UsedBy(keys)
+  if #keys == 0 then
+    return "not used"
+  end
+  local char = ns.LookupChar(keys[1])
+  local text = char and char.name or tostring(keys[1])
+  if #keys > 1 then
+    text = text .. ", " .. (#keys - 1) .. (#keys == 2 and " other" or " others")
+  end
+  return text
+end
+
+local function DisarmDelete()
+  settings.armed = nil
+end
+
+local function CreateProfileFromBox()
+  local ok, why = ns.CreateProfile(settings.nameBox:GetText())
+  if not ok then
+    settings.message:SetText(NAME_ERRORS[why] and "|cffff6060" .. NAME_ERRORS[why] .. "|r" or NAME_HINT)
+    return
+  end
+  DisarmDelete()
+  settings.message:SetText(NAME_HINT)
+  settings.nameBox:ClearFocus()
+  settings.nameBox:SetText(settings.nameBox.filled or "")
+  ns.RefreshWindow()
+end
+
+local function OnDeleteClick()
+  local name = ns.ProfileName()
+  if name == ns.DEFAULT_PROFILE then
+    return
+  end
+  if settings.armed ~= name then
+    settings.armed = name
+    ns.RefreshWindow()
+    local armed = {} -- this click's own token: a later one gets its full 5 seconds
+    settings.armedBy = armed
+    C_Timer.After(5, function()
+      if settings.armedBy == armed and settings.armed then
+        DisarmDelete()
+        ns.RefreshWindow()
+      end
+    end)
+    return
+  end
+  DisarmDelete()
+  ns.DeleteProfile(name)
+  ns.RefreshWindow()
+end
+
+local function ProfileRow(i)
+  local row = settings.rows[i]
+  if row then
+    return row
+  end
+  local list = settings.list
+  row = CreateFrame("Button", nil, list)
+  row:SetHeight(PROFILE_ROW_HEIGHT)
+  row:SetPoint("TOPLEFT", list, "TOPLEFT", 6, -6 - (i - 1) * PROFILE_ROW_HEIGHT)
+  row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -6, -6 - (i - 1) * PROFILE_ROW_HEIGHT)
+  row.selected = row:CreateTexture(nil, "BACKGROUND")
+  row.selected:SetAllPoints(row)
+  row.selected:SetColorTexture(1, 0.82, 0, 0.2)
+  local highlight = row:CreateTexture(nil, "HIGHLIGHT")
+  highlight:SetAllPoints(row)
+  highlight:SetColorTexture(1, 1, 1, 0.1)
+  local half = settings.width / 2
+  row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  row.name:SetPoint("LEFT", row, "LEFT", 6, 0)
+  row.name:SetWidth(half - 20)
+  row.name:SetJustifyH("LEFT")
+  row.name:SetWordWrap(false)
+  row.users = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  row.users:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+  row.users:SetWidth(half - 20)
+  row.users:SetJustifyH("RIGHT")
+  row.users:SetWordWrap(false)
+  row:SetScript("OnClick", function(self)
+    DisarmDelete()
+    ns.UseProfile(self.profile)
+    ns.RefreshWindow()
+  end)
+  settings.rows[i] = row
+  return row
+end
+
+function RefreshSettings()
+  local char = ns.char
+  local name = char and char.name or ""
+  settings.who:SetText("Profile for " .. name)
+
+  local profiles = ns.ProfileList()
+  local shown = math.min(#profiles, PROFILE_ROWS)
+  settings.offset = math.max(0, math.min(settings.offset, #profiles - shown))
+  local current = ns.ProfileName()
+  for i = 1, shown do
+    local profile, row = profiles[settings.offset + i], ProfileRow(i)
+    row.profile = profile.name
+    row.name:SetText(Escaped(profile.name))
+    row.users:SetText(UsedBy(profile.chars))
+    row.selected:SetShown(profile.name == current)
+    row:Show()
+  end
+  for i = shown + 1, #settings.rows do
+    settings.rows[i]:Hide()
+  end
+  settings.list:SetHeight(12 + shown * PROFILE_ROW_HEIGHT)
+
+  -- Fill in the character's name, unless the player is typing or has typed something else.
+  local box = settings.nameBox
+  if not box:HasFocus() and (box:GetText() or "") == (box.filled or "") then
+    box.filled = name
+    box:SetText(name)
+  end
+  settings.delete:SetEnabled(current ~= ns.DEFAULT_PROFILE)
+  settings.delete:SetText(settings.armed == current and "Click again to delete" or "Delete profile")
+  settings.hideEmptyCheck:SetChecked(ns.Profile().hideEmpty and true or false)
+  settings.minimapCheck:SetChecked(CountlessDB.settings.minimap.hide and true or false)
+end
+
+-- Releases the keyboard and forgets a half-finished delete (the page or the window closed).
+function LeaveSettings()
+  if settings then
+    settings.nameBox:ClearFocus()
+    settings.message:SetText(NAME_HINT)
+    DisarmDelete()
+  end
+end
+
+local function CreateNameBox(parent)
+  local template = ns.Template("InputBoxTemplate")
+  local box = CreateFrame("EditBox", nil, parent, template)
+  box:SetSize(190, ADDRESS_HEIGHT)
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(ns.PROFILE_MAX_LETTERS)
+  box:SetFontObject("GameFontHighlightSmall")
+  if not template then
+    box:SetTextInsets(6, 6, 0, 0)
+    local background = box:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints(box)
+    background:SetColorTexture(0, 0, 0, 0.5)
+  end
+  box:SetScript("OnTextChanged", function(_, userInput)
+    if userInput then
+      settings.message:SetText(NAME_HINT)
+    end
+  end)
+  box:SetScript("OnEnterPressed", CreateProfileFromBox)
+  box:SetScript("OnEscapePressed", function(self)
+    self:ClearFocus()
+  end)
+  return box
+end
+
+-- Same place as the summary. Each part hangs below the one before, so the list can grow.
+local function CreateSettings()
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
+  local width = content:GetWidth()
+  settings = { frame = frame, rows = {}, offset = 0, width = width - 24 }
+
+  local last
+  local function Below(region, gap, x)
+    x = x or 0
+    if last then
+      region:SetPoint("TOPLEFT", last.region, "BOTTOMLEFT", x - last.x, -gap)
+    else
+      region:SetPoint("TOPLEFT", frame, "TOPLEFT", 12 + x, -gap)
+    end
+    last = { region = region, x = x }
+    return region
+  end
+  local function Line(fontObject, text, gap)
+    local fs = frame:CreateFontString(nil, "OVERLAY", fontObject)
+    fs:SetText(text)
+    return Below(fs, gap)
+  end
+
+  Line("GameFontNormalLarge", "Settings", 8)
+  settings.who = Line("GameFontNormal", "", 10)
+  local list = ns.CreateBackdropFrame(nil, frame)
+  list:SetWidth(width - 24)
+  list:EnableMouseWheel(true)
+  list:SetScript("OnMouseWheel", function(_, delta)
+    settings.offset = settings.offset - delta
+    ns.RefreshWindow()
+  end)
+  settings.list = Below(list, 6)
+  Line("GameFontDisableSmall", "Click a profile to use it on this character.", 4)
+
+  local label = Line("GameFontNormal", "New profile:", 14)
+  settings.nameBox = CreateNameBox(frame)
+  settings.nameBox:SetPoint("LEFT", label, "RIGHT", 12, 0)
+  settings.create = ns.CreateButton(frame, 80, "Create", CreateProfileFromBox)
+  settings.create:SetPoint("LEFT", settings.nameBox, "RIGHT", 8, 0)
+  settings.message = Line("GameFontDisableSmall", NAME_HINT, 8)
+  settings.delete = Below(ns.CreateButton(frame, 160, "Delete profile", OnDeleteClick), 8)
+
+  Line("GameFontNormal", "Saved in this profile", 16)
+  settings.hideEmptyCheck = Below(ns.CreateCheck(frame, "Hide stats with no value", function(checked)
+    ns.Profile().hideEmpty = checked
+    ns.RefreshWindow()
+  end), 4)
+  Line("GameFontNormal", "For all characters", 12)
+  settings.minimapCheck = Below(ns.CreateCheck(frame, "Hide the minimap icon", function(checked)
+    ns.SetMinimapButtonShown(not checked)
+  end), 4)
+
+  frame:Hide()
+  frame:SetScript("OnHide", LeaveSettings) -- after Hide: creating the page is not leaving it
+end
+
+-- "Coming next" page ------------------------------------------------------------------------
 
 -- A box showing an address to copy: click it, then Ctrl+C. Typing can't change it.
 local function CreateAddressBox(parent, url, width)
@@ -1557,10 +1792,19 @@ local function ShowComing()
   ns.RefreshWindow()
 end
 
--- "Coming next" and "Feedback", left of the X.
+local function ShowSettings()
+  selectedCategory = SETTINGS
+  settings.offset = 0
+  DisarmDelete()
+  ns.ClearSearch()
+  ns.RefreshWindow()
+end
+
+-- "Settings", "Coming next" and "Feedback", left of the X.
 local function CreateFrameButtons(close)
   feedbackButton = CreateFrameButton(close, FEEDBACK_ICON, "Feedback", ToggleFeedback)
   comingButton = CreateFrameButton(close, "!", "Coming next", ShowComing)
+  settingsButton = CreateFrameButton(close, SETTINGS_ICON, "Settings", ShowSettings)
 end
 
 -- Character menu ---------------------------------------------------------------------------
@@ -1943,7 +2187,7 @@ local function LayoutCategoryList(child)
   end
 end
 
--- The category buttons, in a frame that clips them above the checkbox and scrolls with the
+-- The category buttons, in a frame that clips them at the bottom and scrolls with the
 -- mouse wheel when they don't all fit.
 local function CreateCategoryList()
   categoryList = CreateFrame("ScrollFrame", nil, window)
@@ -2136,14 +2380,10 @@ local function CreateWindow()
   menu:Hide()
 
   CreateSearchBox()
-  hideEmptyCheck = ns.CreateCheck(window, "Hide stats with no value", function(checked)
-    ns.Profile().hideEmpty = checked
-    ns.RefreshWindow()
-  end)
-  hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, CHECK_BOTTOM)
   CreateScrollArea() -- before the category list: its buttons scroll the stats to the top
   CreateSummary()
   CreateComing()
+  CreateSettings()
   CreateFeedback()
   CreateCategoryList()
 
@@ -2167,6 +2407,7 @@ local function CreateWindow()
     removeArmed = false
     feedback.frame:Hide()
     ClearFeedbackFocus() -- or the keyboard stays captured
+    LeaveSettings()
     for _, button in ipairs(frameButtons) do
       CollapseFrameButton(button) -- OnLeave may not fire
     end
@@ -2208,6 +2449,8 @@ function ns.GetWindowParts()
     summaryButton = summaryButton,
     hardcoreButton = hardcoreButton,
     comingButton = comingButton,
+    settingsButton = settingsButton,
+    settings = settings,
     feedbackButton = feedbackButton,
     summary = summary,
     coming = coming,
@@ -2215,6 +2458,6 @@ function ns.GetWindowParts()
     categoryList = categoryList,
     scrollFrame = scrollFrame,
     searchBox = searchBox,
-    hideEmptyCheck = hideEmptyCheck,
+    hideEmptyCheck = settings and settings.hideEmptyCheck,
   }
 end
