@@ -70,6 +70,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-24 | **Only the checks under "Needed for 1.0.0" have to pass before 1.0.0** (owner, short on time to test): a failure there would mean wrong counts or errors in something players use often. "Good to have" (rare events, small things, looks) and "Later" (needs a mount) may stay open. The list is KitProbe's `/probe` window (`Checklist.lua` in the kit). |
 | 2026-12-25 | **Damage meter totals start over once** (owner): 1.0.0-beta.1 could count them again after a new login, and nothing records how often, so they can't be corrected. Schema 2 clears them (not "Most damage in one fight") for every character in the next version. |
 | 2026-12-25 | **A star on Dashboard stats** (owner): while going through the stats, a small star shows which are already on the Dashboard. |
+| 2026-12-29 | **Beatings survived only alone** (owner): "Took more damage than your health, and lived" and the biggest beating count only fights outside a group, so they mean your own potions, spells and regeneration got you through. |
 
 ## Open questions
 
@@ -458,7 +459,7 @@ To decide before building:
 **Build plan approved by the owner 2026-12-29** (it replaces the table below where they differ):
 health percentages are dropped (always secret), the survival stats count on every character, and
 a Hardcore page lists them again with a Hall of the fallen. Five stacked pull requests; aim: released
-before 2027-02-04. Built so far: falls, breath, fatigue and causes of death.
+before 2027-02-04. Built so far: falls, breath, fatigue and causes of death; risky fights, emergency buttons and PvP time.
 
 Forever's Hardcore ruleset (permadeath, own realms, optional Self-Found, Duels to the Death)
 goes live on **2027-02-04** (Blizzard, WoW Weekly, Dec 2026). The owner wants a **Hardcore**

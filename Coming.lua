@@ -59,8 +59,6 @@ ns.COMING = {
   {
     title = "With Hardcore",
     items = {
-      "Fights against elites",
-      "Emergency buttons pressed",
       "Hall of the fallen",
     },
   },

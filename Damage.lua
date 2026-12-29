@@ -161,6 +161,9 @@ local function ReadSession(sessionID, counted, baseline)
         local added = Growth(before, now)
         if added > 0 then
           ns.Add(metric, added)
+          if metric == "damageTaken" then
+            ns.BeatingDamage(added) -- Dangers.lua
+          end
         end
         if metric == "damageDone" then
           ns.SetMax("mostDamageFight", now)

@@ -98,3 +98,72 @@ function ns.DeathCause(now)
   end
   return "unknown"
 end
+
+-- Risky fights -------------------------------------------------------------------------------
+
+local ELITE = { elite = true, rareelite = true, worldboss = true }
+local counted = {} -- which of the stats below this fight has already counted
+
+-- A new fight: each stat counts once again.
+function ns.RiskyReset()
+  counted.elite, counted.high = nil, nil
+end
+
+-- A mob that is fighting the player: its classification, level (-1: a skull) and the player's.
+function ns.RiskyTarget(classification, level, playerLevel)
+  if ELITE[classification] and not counted.elite then
+    counted.elite = true
+    ns.Add("eliteFights")
+  end
+  if not level then
+    return
+  end
+  if level > 0 then
+    ns.SetMax("highestMob", level)
+  end
+  if not counted.high and (level == -1 or (playerLevel and level - playerLevel >= 3)) then
+    counted.high = true
+    ns.Add("highLevelFights")
+  end
+end
+
+-- Took more damage than your health, and lived ------------------------------------------------
+
+local beating -- the fight being added up: { health, taken }
+local beatingOver -- true once that fight has ended: the meter's numbers can be read
+
+-- A fight starts with this much health (the maximum).
+function ns.BeatingStart(health)
+  beating = health and health > 0 and { health = health, taken = 0 } or nil
+  beatingOver = false
+end
+
+function ns.BeatingEnd()
+  beatingOver = true
+end
+
+-- The damage meter grew (Damage.lua). Only what is read after the fight belongs to it.
+function ns.BeatingDamage(amount)
+  if beating and beatingOver then
+    beating.taken = beating.taken + amount
+  end
+end
+
+-- This fight isn't one to judge (a duel, a group).
+function ns.BeatingSkip()
+  beating = nil
+end
+
+-- The last read is done, or a new fight begins. alive: whether the character lived.
+function ns.BeatingClose(alive)
+  local fight = beating
+  if not (fight and beatingOver) then
+    return
+  end
+  beating = nil
+  local percent = math.floor(fight.taken / fight.health * 100)
+  if alive and percent >= 100 then
+    ns.Add("beatings")
+    ns.SetMax("biggestBeating", percent)
+  end
+end
