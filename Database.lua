@@ -2,12 +2,15 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { minimap = LibDBIcon table, window = position,
---     hideEmpty = boolean (the window hides stats with no value),
---     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick),
---     inspectSummary = the same for inspected players, only stats the game has for them }
+--   settings = { minimap = LibDBIcon table, window = position }: the same for every character
+--   profiles = { [name] = { hideEmpty = boolean (the window hides stats with no value),
+--     summary = { metric id, ... } (up to 8, the Dashboard's stats; nil: the default pick),
+--     inspectSummary = the same for inspected players, only stats the game has for them } }:
+--     named sets of settings (Profiles.lua); "Default" always exists. A step that renames or
+--     removes a stat must go through every profile's picks.
 --   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
---     game, since, sinceTime, history, deathLog } }
+--     game, since, sinceTime, history, deathLog, profile } }
+--     profile = the name of the profile this character uses; missing: "Default".
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
 --       choice screen (ns.Ruleset); nil if unknown.
@@ -49,7 +52,13 @@
 --   chestsLeft = the GUIDs of the last 20 chests closed with loot left in them (Tracker.lua)
 local _, ns = ...
 
-ns.SCHEMA_VERSION = 5
+ns.SCHEMA_VERSION = 6
+ns.DEFAULT_PROFILE = "Default"
+
+-- Settings every profile has. The Dashboard picks are absent until changed.
+local PROFILE_DEFAULTS = {
+  hideEmpty = false, -- the window hides stats with no value ("--")
+}
 
 -- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them
 -- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
@@ -62,8 +71,8 @@ local ACCOUNT_DEFAULTS = {
   settings = {
     minimap = { hide = false }, -- LibDBIcon position and visibility
     window = {}, -- stats window position: point, relativePoint, x, y
-    hideEmpty = false, -- the window hides stats with no value ("--")
   },
+  profiles = { [ns.DEFAULT_PROFILE] = {} },
   chars = {},
 }
 
@@ -144,6 +153,29 @@ local function SplitReopened(db)
   end
 end
 
+-- Schema 6: the settings a profile holds move from settings to the Default profile. Never
+-- overwrites what Default already has.
+local function MoveToProfile(db)
+  local settings = db.settings
+  if type(settings) ~= "table" then
+    return
+  end
+  if type(db.profiles) ~= "table" then
+    db.profiles = {}
+  end
+  local default = db.profiles[ns.DEFAULT_PROFILE]
+  if type(default) ~= "table" then
+    default = {}
+    db.profiles[ns.DEFAULT_PROFILE] = default
+  end
+  for _, key in ipairs({ "hideEmpty", "summary", "inspectSummary" }) do
+    if default[key] == nil then
+      default[key] = settings[key]
+    end
+    settings[key] = nil
+  end
+end
+
 -- Upgrades saved data from older versions. Add a step for each SCHEMA_VERSION bump.
 local function Migrate(db)
   local from = db.schemaVersion or ns.SCHEMA_VERSION
@@ -161,6 +193,9 @@ local function Migrate(db)
     elseif from == 4 then
       SplitReopened(db)
     end
+    if from < 6 then
+      MoveToProfile(db) -- after the older steps, which read the picks from settings
+    end
   end
   db.schemaVersion = math.max(from, ns.SCHEMA_VERSION)
 end
@@ -173,6 +208,13 @@ function ns.InitDB()
   Migrate(CountlessCharDB)
   ApplyDefaults(CountlessDB, ACCOUNT_DEFAULTS)
   ApplyDefaults(CountlessCharDB, CHAR_DEFAULTS)
+  for name, profile in pairs(CountlessDB.profiles) do
+    if type(profile) == "table" then
+      ApplyDefaults(profile, PROFILE_DEFAULTS)
+    else
+      CountlessDB.profiles[name] = nil
+    end
+  end
 end
 
 -- The player's first name and surname, "First Last". On Forever, UnitName's second value is

@@ -199,8 +199,8 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   t.eq(alts, 2, "both characters")
   row:GetScript("OnClick")(row, "LeftButton")
   CountlessDB.chars["Alt-Forever"] = nil
-  local picked = CountlessDB.settings.summary
-  CountlessDB.settings.summary = { "critterKills" }
+  local picked = CountlessDB.profiles.Default.summary
+  CountlessDB.profiles.Default.summary = { "critterKills" }
   parts.summaryButton:GetScript("OnClick")(parts.summaryButton)
   local tiled
   for _, tile in ipairs(parts.summary.tiles) do
@@ -209,7 +209,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
     end
   end
   t.eq(tiled, true, "and on its Dashboard tile")
-  CountlessDB.settings.summary = picked
+  CountlessDB.profiles.Default.summary = picked
   parts.categoryButtons[7]:GetScript("OnClick")(parts.categoryButtons[7])
   local _, line = value("Creatures killed")
   wow.tooltip = {}

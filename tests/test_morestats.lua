@@ -64,9 +64,9 @@ end
 
 t.test("an empty list at login: nothing yet; a picked stat survives", function()
   t.eq(metric(839), nil, "no metrics")
-  CountlessDB.settings.summary = { "wow839", "deaths" }
+  CountlessDB.profiles.Default.summary = { "wow839", "deaths" }
   ns.ToggleSummary("jumps")
-  t.eq(table.concat(CountlessDB.settings.summary, " "), "wow839 deaths jumps", "kept")
+  t.eq(table.concat(CountlessDB.profiles.Default.summary, " "), "wow839 deaths jumps", "kept")
 end)
 
 t.test("the list arrives as the window opens the first time: one read each, and the category's button", function()
@@ -133,9 +133,9 @@ t.test("a decimal isn't read as a big number", function()
 end)
 
 t.test("a picked stat the game doesn't list doesn't take a place on the Dashboard", function()
-  CountlessDB.settings.summary = { "wow424242", "wow839", "deaths" }
+  CountlessDB.profiles.Default.summary = { "wow424242", "wow839", "deaths" }
   ns.ToggleSummary("jumps")
-  t.eq(table.concat(CountlessDB.settings.summary, " "), "wow839 deaths jumps", "dropped")
+  t.eq(table.concat(CountlessDB.profiles.Default.summary, " "), "wow839 deaths jumps", "dropped")
 end)
 
 t.test("the window: its own category, hidden statistics stay away until they have a value", function()
@@ -218,7 +218,7 @@ end)
 t.test("a picked stat shows on the Dashboard and counts in Countless in numbers", function()
   statistic(2, 100001, "Nothing yet", "--")
   ns.ReadGameStats()
-  CountlessDB.settings.summary = { "wow839" }
+  CountlessDB.profiles.Default.summary = { "wow839" }
   local parts = ns.GetWindowParts()
   parts.removeButton:GetScript("OnClick")(parts.removeButton) -- stop inspecting
   parts.summaryButton:GetScript("OnClick")(parts.summaryButton)

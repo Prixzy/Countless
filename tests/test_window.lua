@@ -192,11 +192,11 @@ t.test("right-click adds a stat to the summary and removes it", function()
   local deaths = tile("Deaths")
   deaths:GetScript("OnClick")(deaths, "RightButton")
   t.eq(tile("Deaths"), nil, "removed from the summary")
-  t.eq(#CountlessDB.settings.summary, 7, "saved without it")
+  t.eq(#CountlessDB.profiles.Default.summary, 7, "saved without it")
   t.eq(parts.summary.tiles[8].metric, nil, "an empty tile")
   t.eq(parts.summary.tiles[8].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "how to add")
   parts.summary.tiles[8]:GetScript("OnClick")(parts.summary.tiles[8], "RightButton") -- empty: nothing
-  t.eq(#CountlessDB.settings.summary, 7, "unchanged")
+  t.eq(#CountlessDB.profiles.Default.summary, 7, "unchanged")
   click(parts.categoryButtons[1])
   rightClick(row("Logins"))
   click(parts.summaryButton)
@@ -207,17 +207,17 @@ t.test("right-click adds a stat to the summary and removes it", function()
   t.eq(#ns.SummaryIDs(), 0, "emptied")
   ns.RefreshWindow()
   t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
-  CountlessDB.settings.summary = { "mountsSummoned", "emotes" }
+  CountlessDB.profiles.Default.summary = { "mountsSummoned", "emotes" }
   ns.RefreshWindow()
   t.eq(tile("Mounts summoned") ~= nil, true, "a saved pick stays, also when it's no longer a default")
   t.eq(tile("Different emotes used") ~= nil, true, "a renamed stat stays picked")
   t.eq(tile("Jumps"), nil, "the new default isn't added to saved picks")
-  CountlessDB.settings.summary = { "noSuchStat", "logins" }
+  CountlessDB.profiles.Default.summary = { "noSuchStat", "logins" }
   ns.RefreshWindow()
   t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")
   ns.ToggleSummary("deaths")
-  t.eq(CountlessDB.settings.summary[1], "logins", "unknown IDs dropped on change")
-  CountlessDB.settings.summary = nil
+  t.eq(CountlessDB.profiles.Default.summary[1], "logins", "unknown IDs dropped on change")
+  CountlessDB.profiles.Default.summary = nil
   parts.searchBox:SetText("gold")
   parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
   t.eq(parts.summary.frame:IsShown(), false, "searching shows rows")
@@ -231,7 +231,7 @@ t.test("a star marks the stats on the Dashboard", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
   click(parts.categoryButtons[1])
-  CountlessDB.settings.summary = { "deaths" }
+  CountlessDB.profiles.Default.summary = { "deaths" }
   ns.RefreshWindow()
   local line = row("Logins")
   t.eq(line.star:IsShown(), false, "not picked")
@@ -251,7 +251,7 @@ t.test("a star marks the stats on the Dashboard", function()
   parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
   t.eq(row("Logins").star:IsShown(), true, "in search results too")
   ns.ClearSearch()
-  CountlessDB.settings.summary = nil
+  CountlessDB.profiles.Default.summary = nil
   ns.ToggleWindow()
 end)
 
@@ -641,7 +641,7 @@ end)
 
 t.test("hiding stats with no value keeps zeros", function()
   local parts = ns.GetWindowParts()
-  CountlessDB.settings.hideEmpty = false
+  CountlessDB.profiles.Default.hideEmpty = false
   click(parts.categoryButtons[1])
   t.eq(parts.hideEmptyCheck:GetChecked(), false, "unchecked by default")
   t.eq(value("UI reloads"), "0", "a zero")
@@ -650,7 +650,7 @@ t.test("hiding stats with no value keeps zeros", function()
 
   parts.hideEmptyCheck:SetChecked(true)
   click(parts.hideEmptyCheck)
-  t.eq(CountlessDB.settings.hideEmpty, true, "saved")
+  t.eq(CountlessDB.profiles.Default.hideEmpty, true, "saved")
   t.eq(value("Total gold acquired"), nil, "-- is hidden")
   click(parts.categoryButtons[1])
   t.eq(value("UI reloads"), "0", "0 still shows")
@@ -670,7 +670,7 @@ t.test("hiding stats with no value keeps zeros", function()
   click(parts.categoryButtons[3])
   parts.hideEmptyCheck:SetChecked(false)
   click(parts.hideEmptyCheck)
-  t.eq(CountlessDB.settings.hideEmpty, false, "saved off")
+  t.eq(CountlessDB.profiles.Default.hideEmpty, false, "saved off")
   t.eq(value("Total gold acquired"), "|cff888888--|r", "shown again")
 end)
 
@@ -695,12 +695,12 @@ t.test("hiding empty stats in per-character rows", function()
   last:GetScript("OnEnter")(last)
   t.eq(tooltipHas("Counting since | your next login"), true, "the tooltip says why")
   local before = #rows
-  CountlessDB.settings.hideEmpty = true
+  CountlessDB.profiles.Default.hideEmpty = true
   ns.RefreshWindow()
   rows = characterRows("Logins")
   t.eq(#rows, before - 1, "hidden with the toggle")
   t.eq(rows[#rows].value:GetText() ~= "|cff888888--|r", true, "counted ones stay")
-  CountlessDB.settings.hideEmpty = false
+  CountlessDB.profiles.Default.hideEmpty = false
   CountlessDB.chars["Player-9-0000000F"] = nil
   ns.RefreshWindow()
 end)

@@ -13,6 +13,7 @@ libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 libs\LibDBIcon-1.0\lib.xml
 
 Database.lua
+Profiles.lua
 Metrics.lua
 About.lua
 MoreStats.lua
