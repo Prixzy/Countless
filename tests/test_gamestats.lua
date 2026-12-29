@@ -233,6 +233,47 @@ t.test("English-only stats say so, louder in other languages", function()
   end
 end)
 
+t.test("a value with a name: saved beside the number, shown after it", function()
+  t.eq(ns.ParseStatisticName("1,400 (Humanoid)"), "Humanoid", "name")
+  t.eq(ns.ParseStatisticName("1 (Portal to Darnassus)"), "Portal to Darnassus", "spaces")
+  t.eq(ns.ParseStatisticName("2 (Ruins (Old), North)"), "Ruins (Old), North", "parentheses and commas")
+  t.eq(ns.ParseStatisticName("--"), nil, "no value")
+  t.eq(ns.ParseStatisticName("12"), nil, "no name")
+  local list = stats[130]
+  list[#list + 1] = { 1336, "Creature type killed the most" }
+  setStat(1336, "1,400 (Humanoid)")
+  ns.ReadGameStats()
+  t.eq(game("creatureTypeMost"), 1400, "the number, for sorting")
+  t.eq(game("names").creatureTypeMost, "Humanoid", "the name")
+  local metric = ns.METRIC_BY_ID.creatureTypeMost
+  local v, _, fromGame, name = ns.GetStat(KEY, "creatureTypeMost")
+  t.eq(ns.FormatStat(metric, v, nil, nil, name), "1,400 (Humanoid)", "shown")
+  t.eq(fromGame, true, "from the game")
+  CountlessDB.chars["Alt-Forever"] = { name = "Alt", stats = {}, since = {},
+    game = { creatureTypeMost = 2000, names = { creatureTypeMost = "Beast" } } }
+  local all, holder, _, allName = ns.GetStat(nil, "creatureTypeMost")
+  t.eq(all, 2000, "the highest")
+  t.eq(holder, "Alt", "whose")
+  t.eq(allName, "Beast", "the name that goes with it")
+  CountlessDB.chars["Alt-Forever"] = nil
+  setStat(1336, "--")
+  ns.ReadGameStats()
+  t.eq(game("names").creatureTypeMost, "Humanoid", "-- keeps the name too")
+end)
+
+t.test("auction gold: the game's lifetime number, ours in the tooltip", function()
+  local list = stats[130]
+  list[#list + 1] = { 919, "Gold earned from auctions" }
+  setStat(919, "4" .. GOLD .. " 43" .. SILVER .. " 51" .. COPPER)
+  CountlessDB.chars[KEY].stats.goldFromAuctions = 100
+  ns.ReadGameStats()
+  local v, _, fromGame = ns.GetStat(KEY, "goldFromAuctions")
+  t.eq(v, 44351, "the game's")
+  t.eq(fromGame, true, "from the game")
+  t.eq((ns.GetOwnStat(KEY, "goldFromAuctions")), 100, "ours kept")
+  CountlessDB.chars[KEY].stats.goldFromAuctions = nil
+end)
+
 t.test("no statistics API: nothing breaks", function()
   local saved = GetStatisticsCategoryList
   GetStatisticsCategoryList = nil

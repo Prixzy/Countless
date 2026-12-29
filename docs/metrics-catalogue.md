@@ -58,6 +58,11 @@ profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 
 ## Metrics by category
 
+Rows that are only the game's own statistic (profession skills and recipes, auctions, factions, the
+creature type, continent and mage portal used most, raid and dungeon deaths, bandages, flasks,
+healthstones) aren't listed one by one: see `Metrics.lua` (the `G(...)` rows) and
+`docs/game-statistics.md`.
+
 Categories follow the Statistics view the owner likes (categories on the left, sections with
 right-aligned values). ★ = the first batch. Everything else is planned too, in the batches in
 `docs/roadmap.md` (owner, 2026-12-16: track everything that can be tracked cheaply). Which rows
@@ -95,7 +100,7 @@ a "Built" note is only there where it adds something.
 | Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | Not built: the game's statistic (326) covers it. |
 | Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other mail; each gain is matched to the mail's amount (`GetInboxHeaderInfo`), never to an open mailbox (`MAIL_CLOSED` was never seen firing) | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
 | Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what was there when either side last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
-| Average gold per day | derived | | | Not built. |
+| Average gold per day | the game's statistic (753) | ✅ | Rare | Built. |
 
 ### Loot and items
 

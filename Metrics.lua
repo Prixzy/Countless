@@ -17,6 +17,8 @@
 --            game's value is read, never one an older version saved in the stats table.
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
+--   named    the game's value carries a name ("1400 (Humanoid)"), saved in the character's
+--            game.names[id] and shown after the number.
 --   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
 --            /roll results, Rolls.lua; time per level, Timers.lua; last deaths, Deaths.lua): gets one
 --            character's rolls, or all characters' merged, and the character's key (nil: all characters). Returns the
@@ -43,6 +45,14 @@ local function G(id, category, section, label, kind, format, game)
   return metric
 end
 
+-- A statistic whose value carries a name ("1400 (Humanoid)"): the name is saved beside the number
+-- and shown after it. It's the game's, in the client's language, and replaced when the game's changes.
+local function Named(metric)
+  metric.named = true
+  metric.language = "names"
+  return metric
+end
+
 -- Game statistic IDs: the ones that had a value on Forever (docs/game-statistics.md).
 ns.METRICS = {
   M("logins", "Character", "Sessions", "Logins", "sum"),
@@ -53,6 +63,8 @@ ns.METRICS = {
   M("gearChanges", "Character", "Gear", "Gear slots changed", "sum"),
   M("durabilityLost", "Character", "Gear", "Durability points lost", "sum"),
   M("itemsBroken", "Character", "Gear", "Items broken", "sum"),
+  G("factionsEncountered", "Character", "Reputation", "Factions encountered", "max", nil, 931),
+  G("factionsHonored", "Character", "Reputation", "Factions at Honored or higher", "max", nil, 529),
   -- Messages.lua: reputation messages, in the client's language.
   M("repGained", "Character", "Reputation", "Reputation gained", "sum"),
   M("repLost", "Character", "Reputation", "Reputation lost", "sum"),
@@ -70,6 +82,31 @@ ns.METRICS = {
   M("oreVeinsMined", "Skills", "Professions", "Ore veins mined", "sum"),
   M("herbsPicked", "Skills", "Professions", "Herbs picked", "sum"),
   M("creaturesSkinned", "Skills", "Professions", "Creatures skinned", "sum"),
+  G("professionsLearned", "Skills", "Professions", "Professions learned", "max", nil, 1199),
+  G("professionsMaxed", "Skills", "Professions", "Professions at maximum skill", "max", nil, 1201),
+  G("secondaryMaxed", "Skills", "Professions", "Secondary skills at maximum skill", "max", nil, 1200),
+  G("weaponMaxed", "Skills", "Professions", "Weapon skills at maximum skill", "max", nil, 1202),
+  G("skillAlchemy", "Skills", "Skill levels", "Alchemy skill", "max", nil, 1527),
+  G("skillBlacksmithing", "Skills", "Skill levels", "Blacksmithing skill", "max", nil, 1532),
+  G("skillCooking", "Skills", "Skill levels", "Cooking skill", "max", nil, 1524),
+  G("skillEnchanting", "Skills", "Skill levels", "Enchanting skill", "max", nil, 1535),
+  G("skillEngineering", "Skills", "Skill levels", "Engineering skill", "max", nil, 1544),
+  G("skillFirstAid", "Skills", "Skill levels", "First Aid skill", "max", nil, 281),
+  G("skillFishing", "Skills", "Skill levels", "Fishing skill", "max", nil, 1519),
+  G("skillHerbalism", "Skills", "Skill levels", "Herbalism skill", "max", nil, 1538),
+  G("skillLeatherworking", "Skills", "Skill levels", "Leatherworking skill", "max", nil, 1536),
+  G("skillMining", "Skills", "Skill levels", "Mining skill", "max", nil, 1537),
+  G("skillSkinning", "Skills", "Skill levels", "Skinning skill", "max", nil, 1541),
+  G("skillTailoring", "Skills", "Skill levels", "Tailoring skill", "max", nil, 1542),
+  G("recipesAlchemy", "Skills", "Recipes known", "Alchemy recipes", "max", nil, 1729),
+  G("recipesBlacksmithing", "Skills", "Recipes known", "Blacksmithing plans", "max", nil, 1730),
+  G("recipesCooking", "Skills", "Recipes known", "Cooking recipes", "max", nil, 1745),
+  G("recipesEnchanting", "Skills", "Recipes known", "Enchanting formulae", "max", nil, 178),
+  G("recipesEngineering", "Skills", "Recipes known", "Engineering schematics", "max", nil, 1734),
+  G("recipesFirstAid", "Skills", "Recipes known", "First Aid manuals", "max", nil, 1748),
+  G("recipesLeatherworking", "Skills", "Recipes known", "Leatherworking patterns", "max", nil, 1740),
+  G("recipesSmelting", "Skills", "Recipes known", "Smelting recipes", "max", nil, 3216),
+  G("recipesTailoring", "Skills", "Recipes known", "Tailoring patterns", "max", nil, 1741),
 
   M("moneyEarned", "Wealth", "Gold", "Gold earned", "sum", "money"),
   M("moneySpent", "Wealth", "Gold", "Gold spent", "sum", "money"),
@@ -78,8 +115,9 @@ ns.METRICS = {
   G("goldLooted", "Wealth", "Income", "Gold looted", "sum", "money", 333),
   G("goldFromQuests", "Wealth", "Income", "Gold from quest rewards", "sum", "money", 326),
   G("goldFromVendors", "Wealth", "Income", "Gold from vendors", "sum", "money", 921),
-  M("goldFromAuctions", "Wealth", "Income", "Gold from auction sales", "sum", "money"),
+  M("goldFromAuctions", "Wealth", "Income", "Gold from auction sales", "sum", "money", 919),
   M("goldFromMail", "Wealth", "Income", "Gold from mail", "sum", "money"),
+  G("goldPerDay", "Wealth", "Income", "Average gold earned per day", "max", "money", 753),
   G("goldOnTravel", "Wealth", "Spending", "Gold spent on travel", "sum", "money", 1146),
   G("goldOnPostage", "Wealth", "Spending", "Gold spent on postage", "sum", "money", 1148),
   M("goldOnRepairs", "Wealth", "Spending", "Gold spent on repairs", "sum", "money"),
@@ -88,6 +126,8 @@ ns.METRICS = {
   M("goldAtAuction", "Wealth", "Spending", "Gold spent at the auction house", "sum", "money"),
   G("auctionPurchases", "Wealth", "Auction house", "Auction purchases", "sum", nil, 330),
   G("biggestBid", "Wealth", "Auction house", "Most expensive bid", "max", "money", 331),
+  G("auctionsPosted", "Wealth", "Auction house", "Auctions posted", "sum", nil, 329),
+  G("biggestSale", "Wealth", "Auction house", "Most expensive auction sold", "max", "money", 332),
   M("goldTradedAway", "Wealth", "Trades and mail", "Gold given in trades", "sum", "money"),
   M("goldFromTrades", "Wealth", "Trades and mail", "Gold received in trades", "sum", "money"),
   M("goldMailed", "Wealth", "Trades and mail", "Gold mailed", "sum", "money"),
@@ -131,6 +171,7 @@ ns.METRICS = {
   M("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
   M("hearthBinds", "Travel", "Getting around", "Hearthstone bound", "sum"),
   G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
+  Named(G("portalMost", "Travel", "Getting around", "Mage portal taken most", "max", nil, 1339)),
   M("mountsSummoned", "Travel", "Getting around", "Mounts summoned", "sum"),
   -- Movement.lua. The total, steps and time standing are worked out when shown (compute).
   M("distance", "Travel", "Distance", "Distance travelled", "sum", "distance"),
@@ -166,6 +207,8 @@ ns.METRICS = {
   G("creatureKills", "Combat", "Kills", "Creatures killed", "sum", nil, 107),
   G("critterKills", "Combat", "Kills", "Critters killed", "sum", nil, 108),
   G("creatureTypes", "Combat", "Kills", "Creature types killed", "max", nil, 1337),
+  Named(G("creatureTypeMost", "Combat", "Kills", "Creature type killed the most", "max", nil, 1336)),
+  Named(G("continentMost", "Combat", "Kills", "Continent with the most killing blows", "max", nil, 1489)),
   G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
@@ -176,6 +219,8 @@ ns.METRICS = {
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
+  G("raidDungeonDeaths", "Deaths", "Deaths", "Raid and dungeon deaths", "sum", nil, 321),
+  G("dungeonDeaths", "Deaths", "Deaths", "Deaths in 5-player dungeons", "sum", nil, 918),
   M("deathZones", "Deaths", "Deaths", "Zones died in", "keyed"),
   -- Deaths.lua. "Last deaths" is worked out from the saved log when shown (compute, details).
   M("deathLevels", "Deaths", "Deaths", "Levels died at", "keyed"),
@@ -207,6 +252,9 @@ ns.METRICS = {
   G("healthPotions", "Consumables", "Consumables", "Health potions consumed", "sum", nil, 345),
   G("manaPotions", "Consumables", "Consumables", "Mana potions consumed", "sum", nil, 922),
   G("elixirs", "Consumables", "Consumables", "Elixirs consumed", "sum", nil, 923),
+  G("bandages", "Consumables", "Consumables", "Bandages used", "sum", nil, 344),
+  G("flasks", "Consumables", "Consumables", "Flasks consumed", "sum", nil, 811),
+  G("healthstones", "Consumables", "Consumables", "Healthstones used", "sum", nil, 812),
 
   M("groupsJoined", "Social", "Groups", "Groups joined", "sum"),
   M("partyInvites", "Social", "Groups", "Group invites received", "sum"),
@@ -613,6 +661,12 @@ function ns.LookupChar(key)
   return CountlessDB.chars[key]
 end
 
+-- The name saved with a named statistic's value, or nil.
+local function GameName(char, metric)
+  local names = metric.named and type(char.game) == "table" and char.game.names
+  return names and names[metric.id] or nil
+end
+
 local function Collect(charKey, id, ownOnly)
   local metric = ns.METRIC_BY_ID[id]
   if metric.compute then
@@ -627,9 +681,9 @@ local function Collect(charKey, id, ownOnly)
       return nil
     end
     local v, fromGame = CharValue(char, metric, ownOnly)
-    return v, nil, fromGame
+    return v, nil, fromGame, fromGame and GameName(char, metric) or nil
   end
-  local total, holder, anyGame
+  local total, holder, anyGame, gameName
   for _, char in pairs(CountlessDB.chars) do
     local v, fromGame = CharValue(char, metric, ownOnly)
     if v ~= nil then
@@ -639,6 +693,7 @@ local function Collect(charKey, id, ownOnly)
       elseif metric.kind == "max" then
         if total == nil or v > total then
           total, holder = v, char.name
+          gameName = fromGame and GameName(char, metric) or nil
         end
       else -- keyed: a new table, built only when shown
         total = total or {}
@@ -648,13 +703,13 @@ local function Collect(charKey, id, ownOnly)
       end
     end
   end
-  return total, holder, anyGame or false
+  return total, holder, anyGame or false, gameName
 end
 
 -- charKey = a key of CountlessDB.chars, or nil for all characters together.
 -- Returns the value (number, or a { [name] = count } table for "keyed"; nil if never counted),
 -- for a "max" metric over all characters the name of the character holding the record, and
--- true if (some of) it came from the game's statistics.
+-- true if (some of) it came from the game's statistics, and for a named statistic its name.
 function ns.GetStat(charKey, id)
   return Collect(charKey, id, false)
 end
