@@ -238,6 +238,10 @@ ns.METRICS = {
   M("deathSubzones", "Deaths", "Deaths", "Places died in", "keyed"),
   M("deathCauses", "Deaths", "Deaths", "Causes of death", "keyed"), -- Dangers.lua
   M("deathLog", "Deaths", "Deaths", "Last deaths", "sum"),
+  -- Dangers.lua: worked out when shown, from char.life and the saved records.
+  M("aliveNow", "Deaths", "Lives", "Time without dying", "none", "time"),
+  M("aliveLongest", "Deaths", "Lives", "Longest time without dying", "max", "time"),
+  M("aliveLevels", "Deaths", "Lives", "Levels gained without dying", "max"),
   M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
   M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
   M("breathLow", "Deaths", "Close calls", "Breath nearly gone", "sum"), -- Dangers.lua
@@ -331,6 +335,15 @@ ns.METRIC_BY_ID.duelsLost.compute = function(_, charKey)
   return duels and duels - (ns.GetStat(charKey, "duelsWon") or 0)
 end
 ns.METRIC_BY_ID.biggestBeating.noZero = true
+-- compute returns value, holder, any: the record holder shows for all characters. Not counted from
+-- a moment (noSince): they're worked out from the character's life.
+for id, compute in pairs({ aliveNow = "AliveNow", aliveLongest = "LongestAlive", aliveLevels = "LevelsAlive" }) do
+  local metric = ns.METRIC_BY_ID[id]
+  metric.holds, metric.noSince, metric.noZero = true, true, true
+  metric.compute = function(_, charKey)
+    return ns[compute](charKey)
+  end
+end
 -- "keyed" shows how many names; this one shows the presses (total), and opens to each ability.
 ns.METRIC_BY_ID.emergencyButtons.total = true
 ns.METRIC_BY_ID.emergencyButtons.nameFormat = function(key)
@@ -704,6 +717,10 @@ local function Collect(charKey, id, ownOnly)
   if metric.compute then
     if charKey and not CountlessDB.chars[charKey] then
       return nil
+    end
+    if metric.holds then
+      local v, holder, any = metric.compute(ns.GetRolls(charKey), charKey)
+      return v, holder, any or false
     end
     return metric.compute(ns.GetRolls(charKey), charKey), nil, false
   end

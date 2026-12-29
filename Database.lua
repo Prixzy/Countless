@@ -9,7 +9,9 @@
 --     named sets of settings (Profiles.lua); "Default" always exists. A step that renames or
 --     removes a stat must go through every profile's picks.
 --   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
---     game, since, sinceTime, history, deathLog, profile } }
+--     game, since, sinceTime, history, deathLog, life, profile } }
+--     life = { from = Countless's own time logged in when the current life began, level = the level
+--       then }: the time without dying (Dangers.lua).
 --     profile = the name of the profile this character uses; missing: "Default".
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
@@ -311,6 +313,10 @@ function ns.InitCharacter()
   end
   local now = time()
   local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
+  -- The life that's going on (Dangers.lua): from now for a character seen for the first time.
+  if type(char.life) ~= "table" then
+    char.life = { from = counted, level = char.level }
+  end
   local sessionSince = char.since.sessionTime -- when time logged in started counting
   -- The total of emotes came after the count per emote: start it at what those add up to, counted
   -- since the same moment.

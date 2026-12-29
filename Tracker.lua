@@ -954,6 +954,8 @@ function handlers.PLAYER_DEAD()
   end
   state.dead = true
   died = true
+  ns.FlushSession() -- the life that just ended includes the time up to now
+  ns.LifeEnds()
   ns.Add("deaths")
   -- A fall that ended with this death is counted first, so the cause knows about it.
   local falling = IsFalling()
