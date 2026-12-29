@@ -50,6 +50,7 @@ end
 
 -- When the breath and fatigue bars run out, while they go down. nil while they don't.
 local emptyAt = {}
+local emptiedAt = {} -- when a bar that had run out was stopped
 
 -- A bar started: value in milliseconds, scale the milliseconds gained per millisecond (negative
 -- while it runs down).
@@ -61,8 +62,23 @@ function ns.BarStart(name, value, scale, now)
   end
 end
 
-function ns.BarStop(name)
+-- A second's slack everywhere: the bar's end, its stop and the death don't come in the same frame.
+function ns.BarStop(name, now)
+  if emptyAt[name] and now >= emptyAt[name] - 1 then
+    emptiedAt[name] = now
+  end
   emptyAt[name] = nil
+end
+
+-- No bar is known to run any more: a loading screen or a death.
+function ns.BarsForget()
+  for _, name in ipairs({ "BREATH", "EXHAUSTION" }) do
+    emptyAt[name], emptiedAt[name] = nil, nil
+  end
+end
+
+local function RanOut(name, now)
+  return (emptyAt[name] and now >= emptyAt[name] - 1) or (emptiedAt[name] and now - emptiedAt[name] <= 1)
 end
 
 -- What killed the character, at PLAYER_DEAD. Call ns.FallLook first, so that a fall that just
@@ -74,11 +90,10 @@ function ns.DeathCause(now)
   if landedAt and now - landedAt <= DANGER.LANDED_JUST and landedFor >= DANGER.DEADLY_FALL then
     return "fall"
   end
-  -- A second's slack: the bar's end and the death don't come in the same frame.
-  if emptyAt.BREATH and now >= emptyAt.BREATH - 1 then
+  if RanOut("BREATH", now) then
     return "drown"
   end
-  if emptyAt.EXHAUSTION and now >= emptyAt.EXHAUSTION - 1 then
+  if RanOut("EXHAUSTION", now) then
     return "fatigue"
   end
   return "unknown"
