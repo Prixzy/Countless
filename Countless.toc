@@ -35,6 +35,7 @@ Activity.lua
 Movement.lua
 Mail.lua
 Durability.lua
+Performance.lua
 Coming.lua
 Tracker.lua
 Window.lua

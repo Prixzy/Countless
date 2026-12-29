@@ -765,6 +765,9 @@ end
 function handlers.PLAYER_LOGOUT()
   ns.FlushSession()
   ns.ReadGameStats()
+  -- The profiler starts over after this, so the session's spike would be lost.
+  ns.ReadCPU()
+  ns.ReadMemory(true)
 end
 
 -- Answers our request and a /played the player types alike.

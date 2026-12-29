@@ -30,6 +30,14 @@ ns.ABOUT = {
   barberVisits = { "Times you sat down in a barber's chair.", "Counts even if you change nothing." },
   timesCamped = { "Times you gathered around a campfire." },
   screenshots = { "Screenshots taken with the game's own screenshot key." },
+  cpuAverage = { "The average time Countless takes per frame, since you logged in or reloaded.",
+    "At 60 frames per second, a frame has about 16.7 ms." },
+  cpuPeak = { "The longest time Countless took in a single frame.",
+    "Opening this window and reading the memory count too." },
+  memoryNow = { "Memory Countless uses right now.",
+    "Read when you open this window, then at most every 30 seconds and not in combat." },
+  memoryPeak = { "The most memory Countless has been seen using.",
+    "Only read while this window is open and when you log out." },
 
   -- Skills
   skillUps = { "Times a profession or weapon skill went up. Open the row to see each skill.",

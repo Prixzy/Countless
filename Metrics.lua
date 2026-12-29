@@ -10,7 +10,8 @@
 --            "none"   no total (a statistic Countless doesn't know): all characters see it per character
 --            "average" worked out (compute), never added up: all characters' rolls are merged first
 --   top      a "keyed" metric shown as its biggest name and that count, not how many names
---   format   "number", "money" (copper), "time" (seconds), "decimal" or "distance" (yards)
+--   format   "number", "money" (copper), "time" (seconds), "decimal", "distance" (yards), "ms"
+--            (milliseconds) or "memory" (KB)
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
 --            it: a lifetime number, from before Countless was installed.
@@ -72,6 +73,11 @@ ns.METRICS = {
   M("barberVisits", "Character", "Other", "Barber shop visits", "sum"),
   G("timesCamped", "Character", "Other", "Times camped", "sum", nil, 64222),
   M("screenshots", "Character", "Other", "Screenshots taken", "sum"),
+  -- Performance.lua. The two live values are worked out when shown (compute).
+  M("cpuAverage", "Character", "Countless itself", "CPU time per frame", "sum", "ms"),
+  M("cpuPeak", "Character", "Countless itself", "Highest CPU spike", "max", "ms"),
+  M("memoryNow", "Character", "Countless itself", "Memory in use", "sum", "memory"),
+  M("memoryPeak", "Character", "Countless itself", "Most memory in use", "max", "memory"),
 
   -- Messages.lua: skill messages, in the client's language.
   M("skillUps", "Skills", "Skills", "Skill-ups", "sum"),
@@ -377,6 +383,18 @@ ns.METRIC_BY_ID.duelsLost.compute = function(_, charKey)
   return duels and duels - (ns.GetStat(charKey, "duelsWon") or 0)
 end
 ns.METRIC_BY_ID.biggestBeating.noZero = true
+-- The running game's own values: the logged-in character's and all characters', "--" for others.
+for id, read in pairs({ cpuAverage = "CPUAverage", memoryNow = "MemoryInUse" }) do
+  local metric = ns.METRIC_BY_ID[id]
+  metric.noSince, metric.noZero = true, true
+  metric.compute = function(_, charKey)
+    if charKey == nil or charKey == ns.charKey then
+      return ns[read]()
+    end
+  end
+end
+ns.METRIC_BY_ID.cpuPeak.noZero = true
+ns.METRIC_BY_ID.memoryPeak.noZero = true
 -- compute returns value, holder, any: the record holder shows for all characters. Not counted from
 -- a moment (noSince): they're worked out from the character's life.
 for id, compute in pairs({ aliveNow = "AliveNow", aliveLongest = "LongestAlive", aliveLevels = "LevelsAlive" }) do

@@ -189,6 +189,15 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     text = ns.FormatDuration(value)
   elseif metric.format == "distance" then
     text = ns.FormatNumber(math.floor(value + 0.5)) .. " yd"
+  elseif metric.format == "ms" then
+    if value > 0 and value < 0.0005 then
+      text = "<0.001 ms"
+    else
+      text = string.format(value < 0.9995 and "%.3f ms" or "%.1f ms", value)
+    end
+  elseif metric.format == "memory" then
+    local kb = math.floor(value + 0.5)
+    text = kb < 1024 and ns.FormatNumber(kb) .. " KB" or string.format("%.1f MB", value / 1024)
   elseif metric.format == "percent" then
     text = ns.FormatNumber(value) .. "%"
   elseif metric.format == "decimal" then
@@ -2425,6 +2434,8 @@ local function CreateWindow()
     local loop = refreshLoop
     local function Tick()
       if loop == refreshLoop and window:IsShown() then
+        ns.ReadCPU()
+        ns.ReadMemory() -- its own limit: not every second
         ns.RefreshWindow()
         C_Timer.After(1, Tick)
       end
