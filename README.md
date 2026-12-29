@@ -14,9 +14,9 @@ already there. The Dashboard also shows how much of your played time Countless w
 Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.
-The "Coming next" page in the window lists the stats planned next. Missing a stat, or found a
+The "!" button beside the window's X opens "Coming next", the stats planned next. Missing a stat, or found a
 bug? Open an issue at https://github.com/Prixzy/Countless/issues, or comment on
-https://www.curseforge.com/wow/addons/countless. The "Feedback" page has both addresses.
+https://www.curseforge.com/wow/addons/countless. The envelope button beside it has both addresses.
 
 ## Client languages
 

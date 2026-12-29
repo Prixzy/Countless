@@ -15,6 +15,9 @@ end
 local StubCreateFrame = CreateFrame
 function CreateFrame(...)
   local frame = recordPoints(StubCreateFrame(...))
+  frame.SetWidth = function(self, width)
+    self.width = width
+  end
   frame.CreateFontString = function(self)
     return recordPoints(wow.newObject(self))
   end
@@ -715,11 +718,11 @@ end)
 
 t.test("the category list never reaches the checkbox: extra categories scroll", function()
   local parts = ns.GetWindowParts()
-  -- Summary, the real categories, Hardcore, Coming next and Feedback:
-  t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 4), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(18), 0, "18 fit, with More from WoW")
+  -- Summary, the real categories and Hardcore:
+  t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 2), 0, "today's buttons all fit")
+  t.eq(ns.CategoryScrollRange(17), 0, "17 fit: More from WoW and one more")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(19) > 0, true, "19 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(18) > 0, true, "18 scroll instead of overlapping")
   t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
 end)
 
@@ -821,13 +824,16 @@ t.test("Coming next opens, search shows stats, clearing the search returns", fun
   t.eq(parts.coming.frame:IsShown(), true, "page shown")
   t.eq(parts.summary.frame:IsShown(), false, "summary hidden")
   t.eq(parts.scrollFrame:IsShown(), false, "stats hidden")
-  t.eq(parts.comingButton.selected:IsShown(), true, "lit")
-  t.eq(parts.summaryButton.selected:IsShown(), false, "summary not lit")
+  t.eq(parts.summaryButton.selected:IsShown(), false, "no category lit")
+  for _, button in ipairs(parts.categoryButtons) do
+    t.eq(button.selected:IsShown(), false, "no category lit")
+  end
+  click(parts.comingButton)
+  t.eq(parts.coming.frame:IsShown(), true, "a second click stays")
   parts.searchBox:SetText("deaths")
   parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
   t.eq(parts.coming.frame:IsShown(), false, "page hidden while searching")
   t.eq(parts.scrollFrame:IsShown(), true, "results shown")
-  t.eq(parts.comingButton.selected:IsShown(), false, "not lit while searching")
   parts.searchBox:SetText("")
   parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
   t.eq(parts.coming.frame:IsShown(), true, "back on the page")
@@ -837,7 +843,7 @@ t.test("Coming next opens, search shows stats, clearing the search returns", fun
   t.eq(parts.summary.frame:IsShown(), true, "summary shown")
 end)
 
-t.test("Coming next and Feedback: items share one indent, headings and boxes stay at the margin", function()
+t.test("Coming next and Feedback: texts and boxes keep their indent", function()
   local parts = ns.GetWindowParts()
   for _, page in ipairs({ parts.coming, parts.feedback }) do
     local function left(object) -- from the page's left edge, through the chain of anchors
@@ -868,22 +874,76 @@ t.test("Coming next: the list scrolls and opens at the top", function()
   t.eq(scrolledTo, 0, "opens at the top")
 end)
 
-t.test("Feedback has its own page; Coming next has no address boxes", function()
+t.test("Feedback is a popup over the page, opened and closed by its button and its X", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  t.eq(parts.feedback.frame:IsShown(), false, "closed at first")
+  click(parts.feedbackButton)
+  t.eq(parts.feedback.frame:IsShown(), true, "open")
+  t.eq(parts.scrollFrame:IsShown(), true, "the page stays behind it")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), true, "and stays lit")
+  click(parts.summaryButton)
+  t.eq(parts.feedback.frame:IsShown(), true, "stays open when the category changes")
+  click(parts.feedbackButton)
+  t.eq(parts.feedback.frame:IsShown(), false, "closed by the button")
+  click(parts.feedbackButton)
+  click(parts.feedback.close)
+  t.eq(parts.feedback.frame:IsShown(), false, "closed by its X")
+  click(parts.feedbackButton)
+  parts.window:Hide()
+  parts.window:Show()
+  t.eq(parts.feedback.frame:IsShown(), false, "closed when the window opens again")
+  t.eq(parts.coming.boxes, nil, "no boxes on Coming next")
+end)
+
+t.test("the character menu and the feedback popup are never both open", function()
   local parts = ns.GetWindowParts()
   click(parts.feedbackButton)
-  t.eq(parts.feedback.frame:IsShown(), true, "page shown")
-  t.eq(parts.coming.frame:IsShown(), false, "Coming next hidden")
-  t.eq(parts.scrollFrame:IsShown(), false, "no stats")
-  t.eq(parts.feedbackButton.selected:IsShown(), true, "lit")
-  typeInto(parts.searchBox, "deaths")
-  t.eq(parts.feedback.frame:IsShown(), false, "hidden while searching")
-  t.eq(parts.feedbackButton.selected:IsShown(), false, "not lit while searching")
-  typeInto(parts.searchBox, "")
-  t.eq(parts.feedback.frame:IsShown(), true, "back on the page")
-  click(parts.comingButton)
-  t.eq(parts.feedback.frame:IsShown(), false, "Coming next replaces it")
-  t.eq(parts.coming.boxes, nil, "no boxes there")
-  click(parts.summaryButton)
+  click(parts.picker)
+  t.eq(parts.menu:IsShown(), true, "menu open")
+  t.eq(parts.feedback.frame:IsShown(), false, "popup closed")
+  click(parts.feedbackButton)
+  t.eq(parts.feedback.frame:IsShown(), true, "popup open")
+  t.eq(parts.menu:IsShown(), false, "menu closed")
+  click(parts.feedbackButton)
+end)
+
+t.test("the frame buttons widen on hover to show their names", function()
+  local parts = ns.GetWindowParts()
+  local coming, feedback = parts.comingButton, parts.feedbackButton
+  coming.label.GetStringWidth = function()
+    return 70
+  end
+  feedback.label.GetStringWidth = function()
+    return 50
+  end
+  for _, button in ipairs({ coming, feedback }) do
+    button:GetScript("OnEnter")(button)
+    t.eq(button.label:IsShown(), true, "name shown")
+    t.eq(button.width, 24 + 5 + 70 + 10, "both as wide as the longer name needs")
+    button:GetScript("OnLeave")(button)
+    t.eq(button.label:IsShown(), false, "name hidden")
+    t.eq(button.width, 24, "narrow again")
+  end
+  t.eq(feedback.points[1][3], "LEFT", "Feedback hangs left of the X")
+  t.eq(coming.points[1][2], feedback, "Coming next hangs left of Feedback, so it is pushed along")
+  -- A slow move from the wide Feedback to the left: it collapses, and "!" must already be under
+  -- the mouse. x counts leftwards from Feedback's right edge.
+  feedback:GetScript("OnEnter")(feedback)
+  local justLeft = feedback.width + 1
+  feedback:GetScript("OnLeave")(feedback)
+  local near = feedback.width - coming.points[1][4] -- "!"'s right edge
+  coming:GetScript("OnEnter")(coming)
+  t.eq(near < justLeft and justLeft <= near + coming.width, true, "\"!\" is under the mouse")
+  t.eq(coming.points[1][4], 0, "no gap between the buttons")
+  coming:GetScript("OnLeave")(coming)
+  feedback:GetScript("OnEnter")(feedback)
+  click(feedback)
+  t.eq(parts.feedback.frame:IsShown(), true, "clicking works while widened")
+  parts.window:Hide()
+  t.eq(feedback.width, 24, "closing the window collapses it")
+  t.eq(feedback.label:IsShown(), false, "and hides the name")
+  parts.window:Show()
 end)
 
 t.test("Feedback: only addresses that exist get a box, and typing can't change them", function()
@@ -901,7 +961,7 @@ t.test("Feedback: only addresses that exist get a box, and typing can't change t
   box:SetText("https://github.com/Prixzy/Countless/issues")
 end)
 
-t.test("Feedback: Escape, Enter, leaving the page and closing the window release the keyboard", function()
+t.test("Feedback: Escape, Enter and closing the popup or window release the keyboard", function()
   local parts = ns.GetWindowParts()
   local box = parts.feedback.boxes[1]
   local cleared = 0
@@ -912,15 +972,27 @@ t.test("Feedback: Escape, Enter, leaving the page and closing the window release
   t.eq(cleared, 1, "Escape")
   box:GetScript("OnEnterPressed")(box)
   t.eq(cleared, 2, "Enter")
-  click(parts.feedbackButton)
-  click(parts.summaryButton)
-  t.eq(cleared, 3, "leaving the page")
-  click(parts.feedbackButton)
-  parts.window:Hide()
-  t.eq(cleared >= 4, true, "closing the window")
+  local function releases(what, close)
+    click(parts.feedbackButton)
+    local before = cleared
+    close()
+    t.eq(cleared > before, true, what)
+  end
+  releases("its button", function()
+    click(parts.feedbackButton)
+  end)
+  releases("its X", function()
+    click(parts.feedback.close)
+  end)
+  releases("the character menu", function()
+    click(parts.picker)
+  end)
+  releases("closing the window", function()
+    parts.window:Hide()
+  end)
   parts.window:Show()
+  parts.menu:Hide()
   box.ClearFocus = nil
-  click(parts.summaryButton)
 end)
 
 t.test("the summary shows the Hardcore teaser and moves the tiles down for it", function()
