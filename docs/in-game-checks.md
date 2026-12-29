@@ -308,6 +308,7 @@ game" means an automated test proves it.
 | 147 | Emergency buttons (`/probe`): in combat, use one (Evasion, Vanish, Feign Death, Divine Shield, Shield Wall or the like). `/cl`, Combat, Close calls: the number +1 and the row opens to the ability's name. Out of combat: nothing | open |
 | 148 | PvP time (`/probe`): flag yourself with `/pvp`, wait a minute: `/cl`, Time, Other: Time flagged for PvP grows. It stops after the flag runs out | open |
 | 149 | Time without dying (`/probe`): `/cl`, Deaths, Lives: Time without dying is about your time since your last death (a character that never died: its /played). Die, open it again: it starts near 0, and Longest time without dying is the earlier one or more. All characters: Time without dying says "per character", and the two records name a character | open |
+| 150 | Hardcore page (`/probe`): on a normal character, `/cl`: Hardcore is grey, and hovering it says to play a Hardcore character. On a Hardcore character (PTR, or from February 4) it opens; after a death the Hall of the fallen opens to a row with name, level, place and cause | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

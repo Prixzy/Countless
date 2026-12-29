@@ -56,7 +56,8 @@ local function CharacterName(key, nameOnly)
   end
   local text = ns.ClassColored(char.name or key, char.class)
   if char.ruleset and not nameOnly then
-    text = text .. " " .. SOFT .. "(" .. char.ruleset .. ")|r"
+    local ruleset = char.ruleset .. (char.ruleset == "Hardcore" and char.selfFound and ", Self-Found" or "")
+    text = text .. " " .. SOFT .. "(" .. ruleset .. ")|r"
   end
   return text
 end
@@ -92,6 +93,7 @@ local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop k
 local SUMMARY = 0
 local COMING = -1
 local SETTINGS = -2
+local HARDCORE = -3 -- the Hardcore page: it lists stats of other categories again
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -101,18 +103,20 @@ local searchText = "" -- lowercased and trimmed; "" when not searching
 local function BuildCategories()
   local categories, byName = {}, {}
   for _, metric in ipairs(ns.METRICS) do
-    local category = byName[metric.category]
-    if not category then
-      category = { name = metric.category, sections = {} }
-      byName[metric.category] = category
-      categories[#categories + 1] = category
+    if metric.category ~= "Hardcore" then
+      local category = byName[metric.category]
+      if not category then
+        category = { name = metric.category, sections = {} }
+        byName[metric.category] = category
+        categories[#categories + 1] = category
+      end
+      local section = category.sections[#category.sections]
+      if not section or section.name ~= metric.section then
+        section = { name = metric.section, metrics = {} }
+        category.sections[#category.sections + 1] = section
+      end
+      section.metrics[#section.metrics + 1] = metric
     end
-    local section = category.sections[#category.sections]
-    if not section or section.name ~= metric.section then
-      section = { name = metric.section, metrics = {} }
-      category.sections[#category.sections + 1] = section
-    end
-    section.metrics[#section.metrics + 1] = metric
   end
   return categories
 end
@@ -880,10 +884,13 @@ end
 local function ShownSections()
   if searchText == "" then
     local shown = {}
-    for _, section in ipairs(categories[selectedCategory].sections) do
+    local category = selectedCategory == HARDCORE and ns.HardcorePage() or categories[selectedCategory]
+    -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
+    local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
+    for _, section in ipairs(category.sections) do
       local metrics = {}
       for _, metric in ipairs(section.metrics) do
-        if Visible(metric) then
+        if Visible(metric) and (not ownOnly or metric.category == "Hardcore") then
           metrics[#metrics + 1] = metric
         end
       end
@@ -893,8 +900,12 @@ local function ShownSections()
     end
     return shown
   end
-  local shown = {}
-  for _, category in ipairs(categories) do
+  local shown, searched = {}, {}
+  for i, category in ipairs(categories) do
+    searched[i] = category
+  end
+  searched[#searched + 1] = select(2, ns.HardcorePage())
+  for _, category in ipairs(searched) do
     local categoryMatches = Matches(category.name)
     for _, section in ipairs(category.sections) do
       local sectionMatches = categoryMatches or Matches(section.name)
@@ -1037,6 +1048,8 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
+  SetUnavailable(hardcoreButton, not ns.HardcoreAvailable(CharKey(), Inspecting()))
+  hardcoreButton.selected:SetShown(searchText == "" and selectedCategory == HARDCORE)
 end
 
 -- Redraws everything shown. Also adds the session time so far, so time stats are current.
@@ -1050,6 +1063,8 @@ function ns.RefreshWindow()
   ns.FlushSession()
   if selectedCategory > SUMMARY and not HasVisible(categories[selectedCategory]) then
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
+  elseif selectedCategory == HARDCORE and not ns.HardcoreAvailable(CharKey(), Inspecting()) then
+    selectedCategory = SUMMARY
   end
   RefreshHeader()
   -- Exactly one of the summary, the "Coming next" page, Settings and the stats is shown; a
@@ -1122,6 +1137,12 @@ local function OnTileClick(tile, button)
     return
   end
   -- Left-click: open the stat's category.
+  if tile.metric.category == "Hardcore" and ns.HardcoreAvailable(CharKey(), Inspecting()) then
+    selectedCategory = HARDCORE
+    scrollFrame:SetVerticalScroll(0)
+    ns.RefreshWindow()
+    return
+  end
   for i, category in ipairs(categories) do
     if category.name == tile.metric.category then
       selectedCategory = i
@@ -2208,16 +2229,16 @@ local function CreateCategoryList()
   for i = 1, #categories do
     AddCategoryButton(i, child)
   end
-  -- Hardcore: not a category yet. Grey, doing nothing when clicked; the mouse stays on for its tooltip.
-  hardcoreButton = CreateCategoryButton(nil, "Hardcore", child, #categories + 2)
-  hardcoreButton:SetScript("OnClick", function() end)
-  hardcoreButton.background:SetAlpha(0.45)
-  hardcoreButton.highlight:SetAlpha(0)
-  hardcoreButton.selected:Hide() -- RefreshHeader never touches this one: it stays unlit
-  hardcoreButton.text:SetTextColor(0.5, 0.5, 0.5)
+  -- Hardcore: greyed, with a tooltip, until there's a Hardcore character to show.
+  hardcoreButton = CreateCategoryButton(HARDCORE, "Hardcore", child, #categories + 2)
   hardcoreButton:SetScript("OnEnter", function(self)
+    if not self.unavailable then
+      return
+    end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    for n, line in ipairs(ns.HardcoreTooltipLines(ns.ServerNow())) do
+    local text = Inspecting() and { "Hardcore", "The game has no statistics here for other players." }
+      or ns.HardcoreTooltipLines(ns.ServerNow())
+    for n, line in ipairs(text) do
       if n == 1 then
         GameTooltip:AddLine(line, 1, 1, 1)
       else

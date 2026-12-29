@@ -57,7 +57,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   until changed), where "Default" always exists; `chars[GUID].profile` (missing or unknown:
   Default). A step that renames or removes a stat must go through every profile's picks.
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
-  sinceTime, history, deathLog, life }` (`life`: when the current life began, `Dangers.lua`; `history`: the login history, one entry per day, see "Events and hooks"; `deathLog`: the last 20 deaths, `Deaths.lua`). `name` is the
+  sinceTime, history, deathLog, life }` (`selfFound` for a Self-Found Hardcore character; `life`: when the current life began, `Dangers.lua`; `history`: the login history, one entry per day, see "Events and hooks"; `deathLog`: the last 20 deaths, `Deaths.lua`). `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
   where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
   not by name: older versions used `"First-Realm"`, so characters with the same first name
@@ -155,6 +155,13 @@ per stat). Max health (`UnitHealthMax`) is read when the fight starts; the growt
 damage taken in the two reads after the fight is added to it. Emergency buttons are counted from
 `UNIT_SPELLCAST_SUCCEEDED` in combat (and 1 s after), by ID or the base spell's name. `UNIT_FACTION`
 for the player runs the `timePvP` timer.
+
+**Hardcore page** (`Window.lua`, `ns.HardcorePage` in `Metrics.lua`): the sections of
+`ns.HARDCORE_SECTIONS`, mostly stats that have their own category too, so `ns.METRICS` still holds
+each stat once (the search shows it once). It opens when `ns.HardcoreAvailable`: the character shown
+is Hardcore or in the Hall of the fallen (all characters: any of either, and then only the page's own
+stats). A counted death on Hardcore adds `CountlessDB.fallen[guid]` (`ns.RecordFallen`, `Deaths.lua`),
+once; `HARDCORE_DEATHS` is counted without names.
 
 ## More from WoW
 

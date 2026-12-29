@@ -311,12 +311,54 @@ ns.METRICS = {
   M("timeResting", "Time", "Other", "Time resting", "sum", "time"),
   M("timeInInstances", "Time", "Other", "Time in instances", "sum", "time"),
   M("timePvP", "Time", "Other", "Time flagged for PvP", "sum", "time"),
+
+  -- Only in the Hardcore page (ns.HARDCORE_SECTIONS): no category of their own in the list.
+  M("hardcoreDeaths", "Hardcore", "Hardcore world", "Hardcore deaths announced", "sum"),
+  M("fallen", "Hardcore", "Hall of the fallen", "Hall of the fallen", "sum"), -- Deaths.lua
 }
 
 ns.METRIC_BY_ID = {}
 for _, m in ipairs(ns.METRICS) do
   m.format = m.format or "number"
   ns.METRIC_BY_ID[m.id] = m
+end
+-- The Hardcore page: its sections and stats, in order. Most stats also have their own category.
+ns.HARDCORE_SECTIONS = {
+  { "This life", { "aliveNow", "aliveLevels" } },
+  { "Close calls", { "beatings", "biggestBeating", "breathLow", "emergencyButtons" } },
+  { "Risky fights", { "eliteFights", "highLevelFights", "highestMob", "lossOfControl" } },
+  { "Falls", { "falls", "longestFall" } },
+  { "Hardcore world", { "hardcoreDeaths", "timePvP" } },
+  { "Hall of the fallen", { "fallen" } },
+}
+for _, section in ipairs(ns.HARDCORE_SECTIONS) do
+  for _, id in ipairs(section[2]) do
+    ns.METRIC_BY_ID[id].hardcore = section[1]
+  end
+end
+-- The Hardcore page (all its sections), and the part of it that's in no other category (own), for
+-- the search. Built once.
+local page, pageOwn
+function ns.HardcorePage()
+  if page then
+    return page, pageOwn
+  end
+  page, pageOwn = { name = "Hardcore", sections = {} }, { name = "Hardcore", sections = {} }
+  for _, entry in ipairs(ns.HARDCORE_SECTIONS) do
+    local section, mine = { name = entry[1], metrics = {} }, { name = entry[1], metrics = {} }
+    for _, id in ipairs(entry[2]) do
+      local metric = ns.METRIC_BY_ID[id]
+      section.metrics[#section.metrics + 1] = metric
+      if metric.category == "Hardcore" then
+        mine.metrics[#mine.metrics + 1] = metric
+      end
+    end
+    page.sections[#page.sections + 1] = section
+    if #mine.metrics > 0 then
+      pageOwn.sections[#pageOwn.sections + 1] = mine
+    end
+  end
+  return page, pageOwn
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
@@ -351,6 +393,13 @@ ns.METRIC_BY_ID.emergencyButtons.nameFormat = function(key)
 end
 ns.METRIC_BY_ID.emergencyButtons.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "emergencyButtons", ns.SpellName)
+end
+ns.METRIC_BY_ID.fallen.noSince = true
+ns.METRIC_BY_ID.fallen.compute = function()
+  return #ns.GetFallen()
+end
+ns.METRIC_BY_ID.fallen.details = function()
+  return ns.FallenRows()
 end
 -- Movement (Movement.lua): distance by the way of travelling, time moving and standing.
 ns.METRIC_BY_ID.distance.compute = function(_, charKey)

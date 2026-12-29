@@ -188,6 +188,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance, and the cause if it can be told. |
 | Breath nearly gone, times in fatigue | `MIRROR_TIMER_START`/`_STOP`, `GetMirrorTimerProgress` | ✅ 🎮 | Rare | Built (`Dangers.lua`). The bar names `BREATH`/`EXHAUSTION` and milliseconds are unconfirmed on Forever (check 143). |
 | Causes of death: falling, drowning, fatigue | the fall and the bars at `PLAYER_DEAD` | ✅ 🎮 | Rare | Built. The death recap's fields are undocumented, so creatures and players show as Unknown (check 144). |
+| Hardcore deaths announced | `HARDCORE_DEATHS`, count only | ✅ 🎮 | Rare | Built. Whether "member" means guild members only is unknown. |
+| Hall of the fallen | `CountlessDB.fallen`, at a counted Hardcore death | ✅ | Rare | Built (check 150). |
 | Time and levels without dying | `char.life`, /played, the game's deaths (statistic 60) | ✅ | Rare | Built (`Dangers.lua`). A character that died before the update starts from it (check 149). |
 | Spirit releases / resurrections | `PLAYER_UNGHOST`, `PLAYER_ALIVE`, `RESURRECT_REQUEST` | ✅ | Rare | |
 | Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | Built (C1). |

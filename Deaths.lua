@@ -45,6 +45,54 @@ function ns.RecordDeath(time, level, zone, subzone, instance, cause)
   end
 end
 
+-- Hall of the fallen: CountlessDB.fallen[guid] = { name, class, level, zone, subzone, cause,
+-- played, time, selfFound }. Kept outside the characters, so it survives the Remove button and a
+-- dead character moving to another ruleset. A guid already there isn't changed.
+function ns.RecordFallen(guid, entry)
+  if guid and type(CountlessDB.fallen) == "table" and not CountlessDB.fallen[guid] then
+    CountlessDB.fallen[guid] = entry
+  end
+end
+
+-- The fallen, newest first.
+function ns.GetFallen()
+  local list = {}
+  for guid, entry in pairs(CountlessDB.fallen or {}) do
+    if type(entry) == "table" and type(entry.time) == "number" then
+      list[#list + 1] = { guid = guid, entry = entry }
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.entry.time ~= b.entry.time then
+      return a.entry.time > b.entry.time
+    end
+    return a.guid < b.guid
+  end)
+  return list
+end
+
+-- The Hall's rows: who, where and how, then how long they lived and when.
+function ns.FallenRows()
+  local rows = {}
+  for i, fallen in ipairs(ns.GetFallen()) do
+    local e = fallen.entry
+    local value = ns.FormatDay(e.time)
+    local tooltip = { { "Died", ns.FormatDate(e.time) }, { "Cause", ns.CauseName(e.cause) } }
+    if e.played then
+      value = ns.FormatDuration(e.played) .. " played, " .. value
+    end
+    if e.selfFound then
+      tooltip[#tooltip + 1] = { "Self-Found", "yes" }
+    end
+    rows[i] = {
+      label = ns.ClassColored(e.name or "?", e.class) .. ": " .. ns.DescribeDeath(e),
+      value = value,
+      tooltip = tooltip,
+    }
+  end
+  return rows
+end
+
 local function Newer(a, b)
   if a.time ~= b.time then
     return a.time > b.time

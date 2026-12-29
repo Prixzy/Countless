@@ -906,6 +906,11 @@ function handlers.MIRROR_TIMER_STOP(name)
   end
 end
 
+-- A Hardcore death somewhere: counted only, the name is never saved.
+function handlers.HARDCORE_DEATHS()
+  ns.Add("hardcoreDeaths")
+end
+
 function handlers.LOSS_OF_CONTROL_ADDED(unit)
   if unit == "player" then
     ns.Add("lossOfControl")
@@ -955,6 +960,20 @@ function handlers.PLAYER_DEAD()
     ns.AddKeyed("deathSubzones", place)
   end
   ns.RecordDeath(time(), level, zone, subzone, IsInInstance(), cause)
+  local char = ns.char
+  if char and char.ruleset == "Hardcore" then
+    ns.RecordFallen(ns.charKey, {
+      name = char.name,
+      class = char.class,
+      level = level,
+      zone = ns.IsReadable(zone) and zone ~= "" and zone or nil,
+      subzone = ns.IsReadable(subzone) and subzone ~= "" and subzone or nil,
+      cause = cause,
+      played = type(char.game) == "table" and char.game.sessionTime or char.stats.sessionTime,
+      time = time(),
+      selfFound = char.selfFound,
+    })
+  end
 end
 
 -- Whether the unit functions already give the new answer when PLAYER_ALIVE and PLAYER_UNGHOST fire
