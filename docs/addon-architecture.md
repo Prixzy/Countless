@@ -158,7 +158,8 @@ damage taken in the two reads after the fight is added to it. The meter is also 
 fall) isn't its own; not while `CountlessCharDB.meterOld` is set (no fight yet since login), when
 that read could mark the fight's own session as old. Meter data that only arrives after the next
 fight has started still counts for that fight (known, accepted). A fight during which
-`DUEL_FINISHED` fires isn't judged. Emergency buttons are counted from
+`DUEL_FINISHED` fires isn't judged. Only fights alone are judged: not if `IsInGroup()` when the
+fight starts, when it's judged, or at a `GROUP_ROSTER_UPDATE` or `GROUP_JOINED` in between. Emergency buttons are counted from
 `UNIT_SPELLCAST_SUCCEEDED` in combat (and 1 s after), by ID or the base spell's name. `UNIT_FACTION`
 for the player runs the `timePvP` timer.
 
