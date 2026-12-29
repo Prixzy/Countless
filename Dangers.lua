@@ -149,7 +149,7 @@ function ns.BeatingDamage(amount)
   end
 end
 
--- This fight isn't one to judge (a duel).
+-- This fight isn't one to judge (a duel, a group).
 function ns.BeatingSkip()
   beating = nil
 end

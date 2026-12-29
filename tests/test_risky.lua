@@ -8,6 +8,10 @@ local game = dofile("tests/support/game.lua")
 local target -- { class, level, threat, player }
 local health, pvp = 1000, false
 local controlled = false
+local grouped = false
+function IsInGroup()
+  return grouped
+end
 function UnitPlayerControlled()
   return controlled
 end
@@ -263,6 +267,43 @@ t.test("one press with a second spell of the same name counts once", function()
   cast(11327)
   fightEnd()
   t.eq(ns.char.stats.emergencyButtons["1856"], before + 1, "once")
+end)
+
+t.test("only fights alone count as a beating survived", function()
+  local before, biggest = stat("beatings"), stat("biggestBeating")
+  grouped = true
+  fightStart()
+  damage(20, 5000)
+  fightEnd()
+  grouped = false
+  t.eq(stat("beatings"), before, "grouped at the start")
+  fightStart()
+  grouped = true
+  wow.fire("GROUP_ROSTER_UPDATE")
+  grouped = false -- and out again before the fight ends
+  wow.fire("GROUP_ROSTER_UPDATE")
+  damage(21, 5000)
+  fightEnd()
+  t.eq(stat("beatings"), before, "joined mid-fight")
+  grouped = true
+  fightStart()
+  grouped = false
+  wow.fire("GROUP_ROSTER_UPDATE")
+  damage(22, 5000)
+  fightEnd()
+  t.eq(stat("beatings"), before, "left mid-fight")
+  fightStart()
+  damage(23, 5000)
+  wow.fire("PLAYER_REGEN_ENABLED")
+  grouped = true -- joined before it was judged, with no event seen yet
+  C_Timer.RunPending()
+  grouped = false
+  t.eq(stat("beatings"), before, "grouped when judged")
+  t.eq(stat("biggestBeating"), biggest, "no record from any of them")
+  fightStart()
+  damage(24, 1200)
+  fightEnd()
+  t.eq(stat("beatings"), before + 1, "the next fight alone")
 end)
 
 t.test("time flagged for PvP", function()
