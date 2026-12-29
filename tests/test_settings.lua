@@ -4,6 +4,23 @@ local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 dofile("tests/support/game.lua")
 
+-- The game raises an error on a size that isn't a number (a constant used before its "local");
+-- the stub takes anything.
+local StubCreateFrame = CreateFrame
+function CreateFrame(...)
+  local frame = StubCreateFrame(...)
+  frame.SetSize = function(_, width, height)
+    assert(type(width) == "number" and type(height) == "number", "SetSize needs two numbers")
+  end
+  frame.SetWidth = function(_, width)
+    assert(type(width) == "number", "SetWidth needs a number")
+  end
+  frame.SetHeight = function(_, height)
+    assert(type(height) == "number", "SetHeight needs a number")
+  end
+  return frame
+end
+
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")

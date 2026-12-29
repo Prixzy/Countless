@@ -255,8 +255,8 @@ the cost in game before release.
 
 A "Dashboard" entry at the top of the category list, selected when the window opens.
 
-- **Step 1:** up to 8 stats the player picks from the existing ones (saved account-wide in
-  `CountlessDB.settings`, with a default pick), shown as large tiles for the selected
+- **Step 1:** up to 8 stats the player picks from the existing ones (saved in the profile,
+  with a default pick), shown as large tiles for the selected
   character or all characters. How to pick: e.g. a right-click on a stat row ("Show on
   Dashboard"), or an edit mode on the page. Also the number of metrics: total, counted by
   Countless (`not gameOnly`), and from WoW's statistics (`game` or `gameOnly`); a metric with
@@ -301,10 +301,9 @@ to remove stats and add them again, since tiles follow the order stats were adde
 - **Drop on another tile:** the two swap places. Drop on an empty tile: the stat moves last. Drop
   anywhere else: nothing changes. Left-click and right-click keep working as now.
 - **Inspecting too:** the same drag reorders the inspected players' set
-  (`CountlessDB.settings.inspectSummary`); your own order stays as it is.
+  (the profile's `inspectSummary`); your own order stays as it is.
 - **Saved data:** no change. The order is already the order of the list in
-  `CountlessDB.settings.summary` / `inspectSummary` (in the profile, since "Profiles" above is
-  built). The first drag saves the default list.
+  the profile's `summary` / `inspectSummary`. The first drag saves the default list.
 - **How:** `RegisterForDrag`, `OnDragStart`, `OnDragStop` and `IsMouseOver` on the tiles (all in
   the Forever reference), in `Window.lua`, with tests and one `/probe` check. 🎮 that a drag
   doesn't also count as a click, and that dragging a tile doesn't move the window.
@@ -366,8 +365,8 @@ gives the same result. The owner asked for the entry and can overrule this.
 Inspecting a player only gives the game's statistics (30 of the 165 stats). Decided by
 the owner, before 1.0.0:
 
-- **A second set of Dashboard picks** for inspected players, saved account-wide
-  (`CountlessDB.settings.inspectSummary`, up to 8). Right-click while inspecting changes this set;
+- **A second set of Dashboard picks** for inspected players, saved in the profile
+  (`inspectSummary`, up to 8). Right-click while inspecting changes this set;
   your own set stays as it is. Default: total kills, deaths, quests completed, most gold owned,
   killing blows, different bosses killed, flight paths taken, times hearthed.
 - **Countless-only stats are hidden while inspecting**, in the pages and in search, whatever

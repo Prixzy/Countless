@@ -35,6 +35,7 @@ local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
 local FEEDBACK_WIDTH = 385 -- the feedback popup
 local SETTINGS_ICON = "Interface\\AddOns\\Countless\\Media\\settings"
 local PROFILE_ROWS, PROFILE_ROW_HEIGHT = 12, 18 -- more profiles scroll with the mouse wheel
+local ADDRESS_HEIGHT = 22 -- the edit boxes: feedback addresses and the new profile's name
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -1561,8 +1562,6 @@ local function CreateSettings()
 end
 
 -- "Coming next" page ------------------------------------------------------------------------
-
-local ADDRESS_HEIGHT = 22
 
 -- A box showing an address to copy: click it, then Ctrl+C. Typing can't change it.
 local function CreateAddressBox(parent, url, width)
