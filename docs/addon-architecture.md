@@ -18,6 +18,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
 | `LootRolls.lua` | Group loot rolls from the loot history: `ns.OnLootHistoryDrop` counts a finished drop (winner known or everyone passed) once, remembering `encounterID-lootListKey-startTime` of the last 50 in `CountlessCharDB.lootDrops` (so a `/reload` doesn't count it again). Saved as `stats.lootRolls = { need/greed/other = { [roll] = { rolled, won } } }`; passes and "no roll" are never counted (passes are under Loot). Reading: `ns.GetLootRolls`, `LootRollTotals`, `LootRollsOf`, `LootRollAverage`, `LootRollRows` (groups of ten). |
 | `Rolls.lua` | `/roll` results: the roll message's pattern built from the client's `RANDOM_ROLL_RESULT` (`ns.RollPattern`, every language, positional `%1$s` forms too), the player's own rolls saved per range (`ns.AddRoll`, `ns.OnSystemMessage`), and reading them for the window (`ns.GetRolls` merges all characters, `ns.RangeSummary`, `ns.OtherRanges`). Limits in `ns.ROLLS`. |
+| `Dangers.lua` | Falls, breath and fatigue, and what killed the character. Pure logic, times passed in: `ns.FallLook` (a fall is `IsFalling()` for over `ns.DANGER.FALL_MIN`), `ns.BarStart`/`ns.BarStop` (the breath and fatigue bars), `ns.DeathCause` (`fall`, `drown`, `fatigue` or `unknown`; `ns.CauseName` gives the word). |
 | `Deaths.lua` | Death details: the place name (`ns.PlaceName`: "Subzone, Zone", or the zone alone), the saved log of the last 20 deaths (`ns.RecordDeath`, `char.deathLog`, oldest dropped) and reading it for the window (`ns.GetDeathLog`: one character, or all merged by time with the name; `ns.DescribeDeath`). The "Last deaths" metric uses `compute`/`details` with the character key as their second argument. |
 | `Money.lua` | Where gold goes and comes from: `ns.MoneyChanged(diff, now)` gives a change of money to one cause or none (contexts `ns.MoneyContext`, marks `ns.MarkRepair`, `ns.MarkMail`, `ns.MarkQuestMoney`, `ns.ClearMoneyContexts`), and `ns.TradeAmounts`. Pure logic. What matches nothing stays only in Gold earned and spent, so causes never add up to more than those. |
 | `Timers.lua` | Time in a state (`ns.SetTimer(id, on, now)`, `ns.FlushTimers(now)`; state in locals, so a `/reload` or login reads every state again and offline time is never counted), `ns.RaiseLevelTime` for the game's own "time played this level", and reading the time per level for the window: `ns.AverageLevelTime` (finished levels; the current one while none is finished) and `ns.LevelTimeRows` (the row opens to one row per level instead of one per character; with all characters each level is their average, and each level's tooltip lists every character's time). |
@@ -138,6 +139,14 @@ could count them again after a login). Schema 6: `hideEmpty`, `summary` and `ins
 | `LFG_PROPOSAL_SUCCEEDED`, `LFG_COMPLETION_REWARD`, `READY_CHECK` | `Tracker.lua` | Dungeon finder groups and completions, ready checks. |
 | `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER`, `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM`, `CHAT_MSG_GUILD`, `TRADE_CLOSED`, `UI_INFO_MESSAGE` | `Tracker.lua` | Groups, invites, trade windows (completed when `UI_INFO_MESSAGE` is `ERR_TRADE_COMPLETE`, otherwise cancelled one second after `TRADE_CLOSED`; one table per trade guards against `TRADE_CLOSED` firing twice), whispers received and sent, own guild messages (sender GUID, arg 12, must be readable and the player's). Messages are counted, never read or stored. |
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
+
+**Falls, breath and death causes** (`Tracker.lua`, `Dangers.lua`): while in the air, `IsFalling()`
+is read ten times a second by one `C_Timer.After` chain, never more. It starts from a movement
+sample, `PLAYER_STARTED_MOVING`, `PLAYER_STOPPED_MOVING` or 0.2 s after a jump press, not on a
+flight path or in a vehicle, and a loading screen forgets the fall. `MIRROR_TIMER_START` and
+`_STOP` follow the bars: one timer for the moment 10 s of breath are left, then
+`GetMirrorTimerProgress` confirms it. At `PLAYER_DEAD` the cause is saved in `deathCauses` and in the
+death log's `cause`; the death the game resends at login isn't counted.
 
 ## More from WoW
 

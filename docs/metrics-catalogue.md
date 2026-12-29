@@ -133,6 +133,7 @@ a "Built" note is only there where it adds something.
 | Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen resets the last sample. Built (`Movement.lua`), with the ways below. |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Built, except boats, zeppelins and the tram: no API says "on a transport", and a step faster than the way allows is dropped (so walking on a boat isn't running). |
+| Falls, longest fall | `IsFalling` read 10 times a second while in the air | ✅ 🎮 | Polling, only in the air | Built (`Dangers.lua`). Over 1 s; check 142. |
 | Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Built: distance on foot over 2.4 yards (check 116; other races: 117). |
 
 ### Combat
@@ -180,7 +181,9 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Deaths | `PLAYER_DEAD` | ✅ | Rare | |
 | Deaths per zone / in instances | `PLAYER_DEAD` + `GetZoneText` / `IsInInstance` | ✅ | Rare | |
-| Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance; the cause isn't known yet. |
+| Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance, and the cause if it can be told. |
+| Breath nearly gone, times in fatigue | `MIRROR_TIMER_START`/`_STOP`, `GetMirrorTimerProgress` | ✅ 🎮 | Rare | Built (`Dangers.lua`). The bar names `BREATH`/`EXHAUSTION` and milliseconds are unconfirmed on Forever (check 143). |
+| Causes of death: falling, drowning, fatigue | the fall and the bars at `PLAYER_DEAD` | ✅ 🎮 | Rare | Built. The death recap's fields are undocumented, so creatures and players show as Unknown (check 144). |
 | Spirit releases / resurrections | `PLAYER_UNGHOST`, `PLAYER_ALIVE`, `RESURRECT_REQUEST` | ✅ | Rare | |
 | Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | Built (C1). |
 | Durability points lost, items broken | `UPDATE_INVENTORY_DURABILITY` (one look after 1 s), `GetInventoryItemDurability` slots 1-19 | ✅ 🆕 | Moderate | Built (`Durability.lua`, check 103). Only while the same item stays in the slot. |

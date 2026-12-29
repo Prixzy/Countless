@@ -300,6 +300,9 @@ game" means an automated test proves it.
 | 139 | Feedback popup and icons, Coming next (`/probe`): click "!": the Coming next page. Click any category: you leave it | open |
 | 140 | Profiles, updating keeps your setup (`/probe`): before updating, change a Dashboard tile and tick "Hide stats with no value". Restart the game fully, `/cl`: the same tiles. Click the gear beside the X (a gear, not a green square): "Default" is in use and the box is ticked, nothing overlaps | open |
 | 141 | Profiles, two characters (`/probe`): Settings, Create (the character's name). Remove a tile, change "Hide stats with no value", `/reload`: both stay. Another character: the old tiles and box. There, click the first one's profile: tiles and box change at once. Delete it (two clicks): both are on Default. Type in the name box: you don't move; after closing the window you can walk. Tick "Hide the minimap icon", `/reload`: gone; `/cl minimap` brings it back and unticks the box | open |
+| 142 | Falls (`/probe`): note Falls and Longest fall (`/cl`, Travel, Movement). Jump on flat ground many times in a row: nothing changes. Jump off something high (a few seconds in the air, without dying): Falls +1, Longest fall about the seconds you were in the air | open |
+| 143 | Breath (`/probe`): dive and stay under until about 10 seconds of breath are left, then come up: Breath nearly gone (`/cl`, Deaths, Close calls) +1, not +2. A short dive: nothing | open |
+| 144 | Cause of death (`/probe`): die from a fall. `/cl`, Deaths: Causes of death shows Falling, and the newest of Last deaths ends in "falling" | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

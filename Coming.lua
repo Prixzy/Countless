@@ -43,7 +43,7 @@ ns.COMING = {
       "Your most flown routes and most visited flight masters",
       "Boat, zeppelin and tram trips",
       "Mobs left with loot",
-      "What killed you",
+      "Which monster or player killed you",
       "Time spent in each dungeon",
       "How far you've travelled while dead",
       "The levels of the players you've killed",
@@ -60,7 +60,6 @@ ns.COMING = {
     title = "With Hardcore",
     items = {
       "Fights against elites",
-      "Deaths from falling and drowning",
       "Emergency buttons pressed",
       "Hall of the fallen",
     },

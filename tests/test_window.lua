@@ -809,7 +809,7 @@ t.test("Hardcore: a grey button that does nothing, with a tooltip", function()
   wow.tooltip = {}
   parts.hardcoreButton:GetScript("OnEnter")(parts.hardcoreButton)
   t.eq(tooltipHas("Coming with Hardcore on February 4"), true, "before launch")
-  t.eq(tooltipHas("Deaths from falling and drowning"), true, "the Hardcore items")
+  t.eq(tooltipHas("Fights against elites"), true, "the Hardcore items")
   t.eq(tooltipHas("See Coming next for more"), true, "points to the page")
   game.serverTime = ns.HARDCORE_LAUNCH + 100
   wow.tooltip = {}
