@@ -927,6 +927,16 @@ t.test("the frame buttons widen on hover to show their names", function()
   end
   t.eq(feedback.points[1][3], "LEFT", "Feedback hangs left of the X")
   t.eq(coming.points[1][2], feedback, "Coming next hangs left of Feedback, so it is pushed along")
+  -- A slow move from the wide Feedback to the left: it collapses, and "!" must already be under
+  -- the mouse. x counts leftwards from Feedback's right edge.
+  feedback:GetScript("OnEnter")(feedback)
+  local justLeft = feedback.width + 1
+  feedback:GetScript("OnLeave")(feedback)
+  local near = feedback.width - coming.points[1][4] -- "!"'s right edge
+  coming:GetScript("OnEnter")(coming)
+  t.eq(near < justLeft and justLeft <= near + coming.width, true, "\"!\" is under the mouse")
+  t.eq(coming.points[1][4], 0, "no gap between the buttons")
+  coming:GetScript("OnLeave")(coming)
   feedback:GetScript("OnEnter")(feedback)
   click(feedback)
   t.eq(parts.feedback.frame:IsShown(), true, "clicking works while widened")

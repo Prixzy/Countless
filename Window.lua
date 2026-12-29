@@ -1541,9 +1541,10 @@ local function CreateFrameButton(close, icon, name, onClick)
   button:SetScript("OnEnter", ExpandFrameButton)
   button:SetScript("OnLeave", CollapseFrameButton)
   local right = frameButtons[#frameButtons]
-  -- The game's X has empty space around it: overlap it a little.
-  local gap = right and -2 or (ns.Template("UIPanelCloseButton") and 2 or -2)
-  button:SetPoint("RIGHT", right or close, "LEFT", gap, 0)
+  -- No space between the buttons (0): in a gap, the widened button collapses before the mouse is
+  -- on the next one, which jumps away. The game's X has empty space around it: overlap it a little.
+  local offset = right and 0 or (ns.Template("UIPanelCloseButton") and 2 or -2)
+  button:SetPoint("RIGHT", right or close, "LEFT", offset, 0)
   frameButtons[#frameButtons + 1] = button
   return button
 end
