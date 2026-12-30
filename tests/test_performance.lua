@@ -205,20 +205,13 @@ local function clear()
   at(40)
 end
 
--- The game's own FPS limit settings.
-local cvars = { useMaxFPSBk = "1", maxFPSBk = "30", useMaxFPS = "0", maxFPS = "120" }
-C_CVar = C_CVar or {}
-function C_CVar.GetCVar(name)
-  return cvars[name]
-end
-
 t.test("what the page shows as now is within the records, also standing still", function()
   stand()
   game.onTaxi, mem.combat = false, false
   clear()
   t.eq(allTime("fpsHigh"), nil, "a save without the table")
-  CountlessDB.performance = { fpsHigh = 133, fpsLow = 77, pingHigh = 24, pingLow = 21 }
-  CountlessCharDB.session.performance = { fpsHigh = 133, fpsLow = 77, pingHigh = 24, pingLow = 21 }
+  CountlessDB.performance = { fpsHigh = 133, pingHigh = 24, pingLow = 21 }
+  CountlessCharDB.session.performance = { fpsHigh = 133, pingHigh = 24, pingLow = 21 }
   net.fps, net.world = 142, 26
   t.eq(ns.FPS(), 142)
   t.eq((ns.Ping()), 26)
@@ -229,7 +222,7 @@ t.test("what the page shows as now is within the records, also standing still", 
   net.fps, net.world = 50, 18
   ns.FPS()
   ns.Ping()
-  t.eq(session("fpsLow"), 50)
+  t.eq(session("fpsHigh"), 142)
   t.eq(allTime("pingLow"), 18)
   game.onTaxi = true
   sample(150)
@@ -237,41 +230,34 @@ t.test("what the page shows as now is within the records, also standing still", 
   game.onTaxi = false
 end)
 
-t.test("the game's background FPS limit is no record", function()
+t.test("FPS keeps only a high: tabbing out saves no low", function()
   clear()
-  sample(100, 40)
-  sample(30)
-  sample(30.4)
-  move()
-  sample(29.8) -- tabbed out while running or fighting
-  stand()
-  t.eq(session("fpsLow"), 100)
-  t.eq(session("pingLow"), 40, "ping counts there too")
-  sample(25)
-  t.eq(session("fpsLow"), 25, "a real low below the limit")
-  clear()
-  cvars.useMaxFPSBk = "0"
-  sample(30)
-  t.eq(session("fpsLow"), 30, "no background limit")
-  cvars.useMaxFPSBk, cvars.useMaxFPS, cvars.maxFPS = "1", "1", "30"
-  clear()
-  sample(30)
-  t.eq(session("fpsHigh"), 30, "the game itself is capped as low")
-  cvars.useMaxFPS, cvars.maxFPS = "0", "120"
+  for _, fps in ipairs({ 106.15, 55.80, 46.57, 27.92, 21.51 }) do -- check 172's readings
+    sample(fps)
+  end
+  t.eq(session("fpsHigh"), 106.15)
+  t.eq(allTime("fpsHigh"), 106.15)
+  t.eq(session("fpsLow"), nil)
+  t.eq(allTime("fpsLow"), nil)
+  t.eq(ns.METRIC_BY_ID.fpsLow, nil, "no row")
+  t.eq(ns.METRIC_BY_ID.fpsSessionLow, nil, "no row")
 end)
 
-t.test("records saved the wrong way round are swapped back, good ones stay", function()
-  CountlessDB.performance = { fpsHigh = 51, fpsLow = 117, pingHigh = 80, pingLow = 20 }
-  CountlessCharDB.session.performance = { fpsHigh = 90, fpsLow = 30, pingHigh = 33, pingLow = 60 }
+t.test("a saved lowest FPS from before is left as it is", function()
+  CountlessDB.performance = { fpsHigh = 106, fpsLow = 21.1, pingHigh = 80, pingLow = 20 }
+  CountlessCharDB.session.performance = { fpsHigh = 20, fpsLow = 30, pingHigh = 33, pingLow = 60 }
   wow.fire("PLAYER_ENTERING_WORLD", false, true) -- /reload
-  t.eq(allTime("fpsHigh"), 117)
-  t.eq(allTime("fpsLow"), 51)
-  t.eq(allTime("pingHigh"), 80)
-  t.eq(allTime("pingLow"), 20)
-  t.eq(session("fpsHigh"), 90)
+  t.eq(allTime("fpsHigh"), 106)
+  t.eq(allTime("fpsLow"), 21.1)
+  t.eq(session("fpsHigh"), 20, "an old low never becomes the high")
   t.eq(session("fpsLow"), 30)
-  t.eq(session("pingHigh"), 60)
+  t.eq(session("pingHigh"), 60, "ping still swaps back")
   t.eq(session("pingLow"), 33)
+  t.eq(allTime("pingHigh"), 80)
+  clear()
+  CountlessDB.performance = { fpsHigh = 106, fpsLow = 21.1 }
+  sample(5)
+  t.eq(allTime("fpsLow"), 21.1, "not written either")
 end)
 
 t.test("ping counts from 40 s after a loading screen, FPS from 10 s", function()
@@ -292,16 +278,16 @@ t.test("nothing around loading screens, and ping 0 is not measured yet", functio
   wow.fire("PLAYER_LEAVING_WORLD")
   sample(5, 900)
   t.eq(ns.FPS(), 5, "still shown")
-  t.eq(session("fpsLow"), nil, "during the loading screen")
+  t.eq(session("fpsHigh"), nil, "during the loading screen")
   t.eq(session("pingHigh"), nil)
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
   sample(5, 900) -- 5 s after
-  t.eq(session("fpsLow"), nil, "just after it")
+  t.eq(session("fpsHigh"), nil, "just after it")
   for _ = 1, 8 do
     sample(100, 40)
   end
   t.eq(session("pingHigh"), 40)
-  t.eq(session("fpsLow"), 100)
+  t.eq(session("fpsHigh"), 100)
   sample(100, 0)
   t.eq(session("pingLow"), 40, "ping 0")
   t.eq((ns.Ping()), nil)
@@ -396,7 +382,7 @@ t.test("a click opens the page, another goes back", function()
   sample(100, 40)
   sample(100, 40)
   click(button)
-  t.eq(shown(), 16, "sixteen rows")
+  t.eq(shown(), 14, "fourteen rows")
   t.eq(row("FPS now").value:GetText(), "100")
   t.eq(row("Ping now, home").value:GetText(), "28 ms")
   t.eq(row("Highest world ping of all time").value:GetText(), "40 ms")
@@ -471,6 +457,18 @@ t.test("a tile agrees with the page, whoever is picked, and names the record's h
   ns.RefreshWindow()
 end)
 
+t.test("a saved Dashboard pick of a removed row leaves no tile", function()
+  local saved = CountlessDB.profiles.Default.summary
+  CountlessDB.profiles.Default.summary = { "fpsLow", "fpsNow" }
+  click(parts.summaryButton)
+  local tiles = parts.summary.tiles
+  t.eq(tiles[1].label:GetText(), "FPS now", "the next pick moves up")
+  t.eq(tiles[2].metric, nil, "the other slots are the usual empty ones")
+  t.eq(tiles[2].label:GetText():find("Right-click any stat", 1, true) ~= nil, true)
+  CountlessDB.profiles.Default.summary = saved
+  ns.RefreshWindow()
+end)
+
 t.test("the memory among all addons is smaller on a tile, or it wouldn't fit", function()
   local saved = CountlessDB.profiles.Default.summary
   CountlessDB.profiles.Default.summary = { "memoryShare", "memoryNow" }
@@ -493,11 +491,11 @@ t.test("hidden: no button, page or search match, and nothing is read", function(
   CountlessDB.profiles.Default.hideWow = true
   CountlessDB.profiles.Default.hideOwn = false
   ns.RefreshWindow()
-  t.eq(shown(), 16, "the source boxes change nothing here")
+  t.eq(shown(), 14, "the source boxes change nothing here")
   CountlessDB.profiles.Default.hideWow, CountlessDB.profiles.Default.hideOwn = false, true
   CountlessDB.profiles.Default.hideEmpty = true
   ns.RefreshWindow()
-  t.eq(shown(), 16)
+  t.eq(shown(), 14)
   CountlessDB.profiles.Default.hideOwn, CountlessDB.profiles.Default.hideEmpty = false, false
   local page = parts.settings
   page.hidePerformanceCheck:SetChecked(true)

@@ -1,5 +1,5 @@
--- The Performance page's numbers: the game's FPS and ping, with their highs and lows, and Countless's
--- own CPU time and memory use. CPU comes from the game's addon profiler, which starts over at each
+-- The Performance page's numbers: the game's FPS with its highs, ping with its highs and lows, and
+-- Countless's own CPU time and memory use. CPU comes from the game's addon profiler, which starts over at each
 -- login and /reload; memory from GetAddOnMemoryUsage. All of it stops while "Hide performance" is
 -- ticked (Settings): nothing is read and every record pauses.
 local addonName, ns = ...
@@ -8,7 +8,7 @@ local addonName, ns = ...
 local SESSION_AVERAGE, PEAK = 0, 4
 -- UpdateAddOnMemoryUsage goes through every addon, so it isn't called more often than this.
 local MEMORY_EVERY = 30
--- Highs and lows: how often FPS and ping are measured, and how long after a loading screen each
+-- Records: how often FPS and ping are measured, and how long after a loading screen each
 -- counts again. The game works ping out only now and then (about every 30 s in other clients), so
 -- a number from the loading screen stays that long.
 local SAMPLE_EVERY, FPS_SETTLE, PING_SETTLE = 5, 10, 40 -- seconds
@@ -31,13 +31,16 @@ end
 
 -- Highs and lows ------------------------------------------------------------------------------
 
--- Every reading that is shown is also counted, so "now" is never outside the highest and lowest.
+-- Every reading that is shown is also counted, so "now" is never above the highest, and ping is
+-- never below its lowest. FPS has no lowest: the game limits it while tabbed out and no addon can
+-- ask whether it is, so a low couldn't be trusted. Saves from before may still hold an fpsLow,
+-- which is neither read nor written (a later lowest FPS must use another key).
 local function Keep(records, kind, value)
   local high, low = kind .. "High", kind .. "Low"
   if not records[high] or value > records[high] then
     records[high] = value
   end
-  if not records[low] or value < records[low] then
+  if kind == "ping" and (not records[low] or value < records[low]) then
     records[low] = value
   end
 end
@@ -51,22 +54,6 @@ local function Record(kind, value)
   Keep(CountlessDB.performance, kind, value)
 end
 
-local function CVar(name)
-  return C_CVar and C_CVar.GetCVar and tonumber(C_CVar.GetCVar(name))
-end
-
--- Whether fps is the game's background FPS limit at work. No addon can ask whether the game is in
--- the background (nothing in the kit's API reference), so a reading at that limit counts as one.
--- A game capped as low in the foreground too is left alone, or it would never have a record.
-local function Background(fps)
-  local limit = CVar("useMaxFPSBk") == 1 and CVar("maxFPSBk")
-  if not limit or math.abs(fps - limit) > 1 then
-    return false
-  end
-  local cap = CVar("useMaxFPS") == 1 and CVar("maxFPS")
-  return not (cap and cap <= limit + 1)
-end
-
 -- Frames per second now, or nil.
 function ns.FPS()
   if ns.PerformanceHidden() or not GetFramerate then
@@ -74,7 +61,7 @@ function ns.FPS()
   end
   local fps = Number(GetFramerate())
   if fps and fps > 0 then
-    if GetTime() >= fpsFrom and not Background(fps) then
+    if GetTime() >= fpsFrom then
       Record("fps", fps)
     end
     return fps
@@ -190,17 +177,11 @@ function ns.StartPerformanceSampling()
   end
 end
 
--- Records saved by an earlier rule could have a high below its low. Both numbers were read,
+-- Ping records saved by an earlier rule could have a high below its low. Both numbers were read,
 -- so they only trade places.
 local function Repair(records)
-  if not records then
-    return
-  end
-  for _, kind in ipairs({ "fps", "ping" }) do
-    local high, low = kind .. "High", kind .. "Low"
-    if records[high] and records[low] and records[high] < records[low] then
-      records[high], records[low] = records[low], records[high]
-    end
+  if records and records.pingHigh and records.pingLow and records.pingHigh < records.pingLow then
+    records.pingHigh, records.pingLow = records.pingLow, records.pingHigh
   end
 end
 
@@ -215,7 +196,7 @@ function ns.PerformanceEnteredWorld()
   ns.StartPerformanceSampling()
 end
 
--- A high or low ("fpsHigh", "pingLow", ...) of this session, or of all time.
+-- A record ("fpsHigh", "pingLow", ...) of this session, or of all time.
 function ns.PerformanceRecord(key, allTime)
   local records
   if allTime then

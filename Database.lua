@@ -43,8 +43,8 @@
 --     Every character lives here, so the window can show any character or all of them.
 --   profiles may also hold hideZero = true (the window hides rows that show 0), and
 --     hidePerformance = true (no performance button or page, nothing read).
---   performance = { fpsHigh, fpsLow, pingHigh, pingLow }: this computer's all-time highs and lows
---     (Performance.lua); created when first measured.
+--   performance = { fpsHigh, pingHigh, pingLow }: this computer's all-time records
+--     (Performance.lua); created when first measured. An fpsLow from before is kept and unused.
 -- Per character (CountlessCharDB): tracking state that only matters while this character
 -- plays, never shown as a stat.
 --   schemaVersion = number

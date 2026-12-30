@@ -160,7 +160,7 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   for _, m in ipairs(ns.METRICS) do
     performance = performance + (m.category == "Performance" and 1 or 0)
   end
-  t.eq(performance, 16, "the Performance page's stats")
+  t.eq(performance, 14, "the Performance page's stats")
   t.eq(total, #ns.METRICS - performance, "total: all but those")
   t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
   t.eq(parts.summary.countsTitle:GetText(), "Countless in numbers", "counts have a title")
