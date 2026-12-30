@@ -996,44 +996,23 @@ t.test("the character menu and the feedback popup are never both open", function
   click(parts.feedbackButton)
 end)
 
-t.test("the frame buttons widen on hover to show their names", function()
+t.test("the frame buttons stay their size and say what they're for on hover", function()
   local parts = ns.GetWindowParts()
-  local coming, feedback = parts.comingButton, parts.feedbackButton
-  coming.label.GetStringWidth = function()
-    return 70
-  end
-  feedback.label.GetStringWidth = function()
-    return 50
-  end
-  for _, button in ipairs({ coming, feedback }) do
+  local coming, feedback, settings = parts.comingButton, parts.feedbackButton, parts.settingsButton
+  for name, button in pairs({ ["Coming next"] = coming, Feedback = feedback, Settings = settings }) do
+    wow.tooltip = {}
     button:GetScript("OnEnter")(button)
-    t.eq(button.label:IsShown(), true, "name shown")
-    t.eq(button.width, 24 + 5 + 70 + 10, "both as wide as the longer name needs")
+    t.eq(wow.tooltip[1], name, "its name")
+    t.eq(type(wow.tooltip[2]), "string", "and what it's for")
+    t.eq(button.width, 24, "no wider")
     button:GetScript("OnLeave")(button)
-    t.eq(button.label:IsShown(), false, "name hidden")
-    t.eq(button.width, 24, "narrow again")
   end
   t.eq(feedback.points[1][3], "LEFT", "Feedback hangs left of the X")
-  t.eq(coming.points[1][2], feedback, "Coming next hangs left of Feedback, so it is pushed along")
-  t.eq(parts.settingsButton.points[1][2], coming, "Settings hangs left of Coming next")
-  t.eq(parts.settingsButton.points[1][4], 0, "without a gap")
-  -- A slow move from the wide Feedback to the left: it collapses, and "!" must already be under
-  -- the mouse. x counts leftwards from Feedback's right edge.
-  feedback:GetScript("OnEnter")(feedback)
-  local justLeft = feedback.width + 1
-  feedback:GetScript("OnLeave")(feedback)
-  local near = feedback.width - coming.points[1][4] -- "!"'s right edge
-  coming:GetScript("OnEnter")(coming)
-  t.eq(near < justLeft and justLeft <= near + coming.width, true, "\"!\" is under the mouse")
-  t.eq(coming.points[1][4], 0, "no gap between the buttons")
-  coming:GetScript("OnLeave")(coming)
-  feedback:GetScript("OnEnter")(feedback)
+  t.eq(coming.points[1][2], feedback, "Coming next left of Feedback")
+  t.eq(settings.points[1][2], coming, "Settings left of Coming next")
   click(feedback)
-  t.eq(parts.feedback.frame:IsShown(), true, "clicking works while widened")
-  parts.window:Hide()
-  t.eq(feedback.width, 24, "closing the window collapses it")
-  t.eq(feedback.label:IsShown(), false, "and hides the name")
-  parts.window:Show()
+  t.eq(parts.feedback.frame:IsShown(), true, "a click opens it")
+  click(feedback)
 end)
 
 t.test("Feedback: only addresses that exist get a box, and typing can't change them", function()

@@ -83,7 +83,9 @@ local function reset()
 end
 
 t.test("the button beside the X opens the page", function()
-  t.eq(parts.settingsButton.label:GetText(), "Settings", "name")
+  wow.tooltip = {}
+  parts.settingsButton:GetScript("OnEnter")(parts.settingsButton)
+  t.eq(wow.tooltip[1], "Settings", "name")
   open()
   t.eq(page.frame:IsShown(), true, "page")
   t.eq(parts.scrollFrame:IsShown(), false, "no stats")
