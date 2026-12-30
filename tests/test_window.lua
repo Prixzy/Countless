@@ -710,6 +710,52 @@ t.test("hiding empty stats in per-character rows", function()
   ns.RefreshWindow()
 end)
 
+t.test("hiding stats that are 0, on its own", function()
+  local parts = ns.GetWindowParts()
+  local jumps, spent = ns.METRIC_BY_ID.jumps, ns.METRIC_BY_ID.moneySpent
+  t.eq(ns.IsZero(jumps, nil, false), true, "counted, none yet")
+  t.eq(ns.IsZero(jumps, 0, false), true)
+  t.eq(ns.IsZero(jumps, 2, false), false)
+  t.eq(ns.IsZero(jumps, nil, true), false, "--")
+  t.eq(ns.IsZero(spent, 0, false), true, "money")
+  t.eq(ns.IsZero(ns.METRIC_BY_ID.zones, {}, false), true, "no names")
+  t.eq(ns.IsZero(ns.METRIC_BY_ID.zones, { Elwynn = 1 }, false), false)
+  t.eq(ns.IsZero(ns.METRIC_BY_ID.craftedItems, {}, false), false, "a top stat shows --")
+  local function zeros()
+    local n, dashes = 0, 0
+    for _, line in ipairs(parts.lines) do
+      if line:IsShown() and line.metric then
+        local text = line.value:GetText()
+        n = n + (text == "0" and 1 or 0)
+        dashes = dashes + (text == "|cff888888--|r" and 1 or 0)
+      end
+    end
+    return n, dashes
+  end
+  local all = 0
+  for i = 1, #parts.categoryButtons do
+    click(parts.categoryButtons[i])
+    local before, dashes = zeros()
+    CountlessDB.profiles.Default.hideZero = true
+    ns.RefreshWindow()
+    local after, dashesAfter = zeros()
+    t.eq(after, 0, "no 0 left")
+    t.eq(dashesAfter, dashes, "-- stays")
+    all = all + before
+    CountlessDB.profiles.Default.hideZero = false
+    ns.RefreshWindow()
+    t.eq((zeros()), before, "back")
+  end
+  t.eq(all > 0, true, "there were some")
+  local box = parts.settings.hideZeroCheck
+  box:SetChecked(true)
+  click(box)
+  t.eq(CountlessDB.profiles.Default.hideZero, true, "saved in the profile")
+  t.eq(CountlessDB.profiles.Default.hideEmpty and true or false, false, "on its own")
+  CountlessDB.profiles.Default.hideZero = false
+  ns.RefreshWindow()
+end)
+
 t.test("clicking a category starts it at the top", function()
   local parts = ns.GetWindowParts()
   local scroll

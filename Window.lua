@@ -151,6 +151,26 @@ function ns.HasValue(charKey, metric, value)
   return ns.GetSince(charKey, metric.id) ~= nil
 end
 
+-- Whether a stat's row shows 0 ("Hide stats that are 0"). "--", "per character" and a "top" stat's
+-- name aren't 0.
+function ns.IsZero(metric, value, noValue)
+  if noValue or metric.top or (value == nil and (metric.gameOnly or metric.kind == "none")) then
+    return false
+  end
+  if type(value) == "table" then
+    for _, count in pairs(value) do
+      if not metric.total or count ~= 0 then
+        return false
+      end
+    end
+    return true
+  end
+  if metric.format == "distance" then
+    return (value or 0) < 0.5 -- shown rounded
+  end
+  return (value or 0) == 0
+end
+
 -- The name with the biggest count (ties: the first key, as in the tooltip's list), or nil.
 local function Biggest(counts)
   local best
@@ -983,7 +1003,8 @@ local function ShownSections()
 end
 
 local function RefreshStats()
-  local hideEmpty = ns.Profile().hideEmpty
+  local hideEmpty, hideZero = ns.Profile().hideEmpty, ns.Profile().hideZero
+  local zeroHidden = false
   local key = CharKey()
   -- With one character there's nothing to compare.
   local several = CountCharacters() > 1
@@ -995,13 +1016,15 @@ local function RefreshStats()
     for _, metric in ipairs(section.metrics) do
       -- Performance: this computer's, whoever is shown, and never hidden for having no value.
       local performance = metric.category == "Performance"
-      local rowKey, expandable, hide = key, canExpand, hideEmpty
+      local rowKey, expandable, hide, noZeros = key, canExpand, hideEmpty, hideZero
       if performance then
-        rowKey, expandable, hide = nil, several and not metric.live, false
+        rowKey, expandable, hide, noZeros = nil, several and not metric.live, false, false
       end
       local value, holder, fromGame, name = ns.GetStat(rowKey, metric.id)
       local noValue = not ns.HasValue(rowKey, metric, value)
-      if not (hide and noValue) then
+      local zero = noZeros and ns.IsZero(metric, value, noValue)
+      zeroHidden = zeroHidden or zero
+      if not (hide and noValue or zero) then
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
@@ -1023,7 +1046,7 @@ local function RefreshStats()
         end
         if expandable and expanded[metric.id] and not metric.details then
           for _, entry in ipairs(CharacterEntries(metric)) do
-            if not (hide and entry.noValue) then
+            if not (hide and entry.noValue or noZeros and ns.IsZero(metric, entry.value, entry.noValue)) then
               n = n + 1
               SetCharacterLine(GetLine(n), metric, entry)
             end
@@ -1035,7 +1058,9 @@ local function RefreshStats()
   if n == 0 then
     n = 1
     local message = "No stats with a value yet"
-    if searchText ~= "" then
+    if zeroHidden then
+      message = searchText ~= "" and "Matching stats are hidden in Settings" or "These stats are hidden in Settings"
+    elseif searchText ~= "" then
       message = #sections > 0 and "No matching stats have a value yet"
         or hidden and "Matching stats are hidden in Settings"
         or "No stats match"
@@ -1587,6 +1612,7 @@ function RefreshSettings()
   settings.delete:SetText(settings.armed == current and "Click again to delete" or "Delete profile")
   local profile = ns.Profile()
   settings.hideEmptyCheck:SetChecked(profile.hideEmpty and true or false)
+  settings.hideZeroCheck:SetChecked(profile.hideZero and true or false)
   settings.hideWowCheck:SetChecked(profile.hideWow and not profile.hideOwn and true or false)
   settings.hideOwnCheck:SetChecked(profile.hideOwn and not profile.hideWow and true or false)
   settings.hidePerformanceCheck:SetChecked(profile.hidePerformance and true or false)
@@ -1685,6 +1711,10 @@ local function CreateSettings()
     end)
     check:SetScript("OnLeave", HideTooltip)
   end
+  settings.hideZeroCheck = Below(ns.CreateCheck(frame, "Hide stats that are 0", function(checked)
+    ns.Profile().hideZero = checked
+    ns.RefreshWindow()
+  end), 0)
   -- Both would leave nothing: ticking one unticks the other.
   local function SourceCheck(title, key, other, info)
     local check = Below(ns.CreateCheck(frame, title, function(checked)
