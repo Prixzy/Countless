@@ -16,7 +16,7 @@ local SAMPLE_EVERY, FPS_SETTLE, PING_SETTLE = 5, 10, 40 -- seconds
 local memory, memoryReadAt -- KB, and GetTime() of the last read
 local sampling -- whether the sampling chain is pending
 local fpsFrom, pingFrom = 0, 0 -- no readings before these GetTime()s: a loading screen
-local lastFPS, lastPing -- the previous reading, or nil if it was skipped
+local recentFPS, recentPing = {}, {} -- the last readings since one was skipped
 
 local function Number(v)
   if ns.IsReadable(v) and type(v) == "number" then
@@ -105,30 +105,60 @@ end
 
 -- Highs and lows ------------------------------------------------------------------------------
 
--- Keeps the lower of two readings in a row as a high and the higher of them as a low, so that
--- one hiccup doesn't set an FPS record. Ping readings mostly repeat the game's last number, so
--- this filters little there.
-local function Keep(records, kind, first, second)
+-- A high and a low are both taken from the middle one of the last three readings, so that one
+-- hiccup doesn't set an FPS record and a high is never below its low. Ping readings mostly repeat
+-- the game's last number, so this filters little there.
+local function Keep(records, kind, value)
   local high, low = kind .. "High", kind .. "Low"
-  local lower, higher = math.min(first, second), math.max(first, second)
-  if not records[high] or lower > records[high] then
-    records[high] = lower
+  if not records[high] or value > records[high] then
+    records[high] = value
   end
-  if not records[low] or higher < records[low] then
-    records[low] = higher
+  if not records[low] or value < records[low] then
+    records[low] = value
   end
 end
 
-local function Record(kind, previous, value)
-  if not (previous and value) then
+local function Forget(recent)
+  for i = #recent, 1, -1 do
+    recent[i] = nil
+  end
+end
+
+-- recent holds the last readings; a skipped one (nil) starts over.
+local function Record(kind, recent, value)
+  if not value then
+    Forget(recent)
     return
   end
+  recent[#recent + 1] = value
+  if #recent > 3 then
+    table.remove(recent, 1)
+  end
+  if #recent < 3 then
+    return
+  end
+  local a, b, c = recent[1], recent[2], recent[3]
+  local middle = math.max(math.min(a, b), math.min(math.max(a, b), c))
   -- This character's session (Tracker.lua clears it at login), and this computer's all time.
   local session = CountlessCharDB.session
   session.performance = session.performance or {}
   CountlessDB.performance = CountlessDB.performance or {}
-  Keep(session.performance, kind, previous, value)
-  Keep(CountlessDB.performance, kind, previous, value)
+  Keep(session.performance, kind, middle)
+  Keep(CountlessDB.performance, kind, middle)
+end
+
+-- Records saved before the rule above could have a high below its low. Both numbers were read,
+-- so they only trade places.
+local function Repair(records)
+  if not records then
+    return
+  end
+  for _, kind in ipairs({ "fps", "ping" }) do
+    local high, low = kind .. "High", kind .. "Low"
+    if records[high] and records[low] and records[high] < records[low] then
+      records[high], records[low] = records[low], records[high]
+    end
+  end
 end
 
 -- FPS counts only while the player moves or fights: the game limits it in the background, and
@@ -142,7 +172,9 @@ end
 
 local function Sample()
   if ns.PerformanceHidden() then
-    sampling, lastFPS, lastPing = false, nil, nil
+    sampling = false
+    Forget(recentFPS)
+    Forget(recentPing)
     return
   end
   local fps, ping
@@ -153,9 +185,8 @@ local function Sample()
   if now >= pingFrom then
     ping = ns.Ping()
   end
-  Record("fps", lastFPS, fps)
-  Record("ping", lastPing, ping)
-  lastFPS, lastPing = fps, ping
+  Record("fps", recentFPS, fps)
+  Record("ping", recentPing, ping)
   C_Timer.After(SAMPLE_EVERY, Sample)
 end
 
@@ -168,10 +199,14 @@ function ns.StartPerformanceSampling()
 end
 
 function ns.PerformanceLeavingWorld()
-  fpsFrom, pingFrom, lastFPS, lastPing = math.huge, math.huge, nil, nil
+  fpsFrom, pingFrom = math.huge, math.huge
+  Forget(recentFPS)
+  Forget(recentPing)
 end
 
 function ns.PerformanceEnteredWorld()
+  Repair(CountlessDB.performance)
+  Repair(CountlessCharDB.session and CountlessCharDB.session.performance)
   fpsFrom, pingFrom = GetTime() + FPS_SETTLE, GetTime() + PING_SETTLE
   ns.StartPerformanceSampling()
 end

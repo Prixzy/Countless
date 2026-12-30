@@ -177,28 +177,67 @@ local function clear()
   at(40)
 end
 
-t.test("two readings in a row make a high or a low, so one hiccup doesn't", function()
+t.test("the middle of three readings makes a high or a low, so one hiccup doesn't", function()
   game.onTaxi, mem.combat = false, false
   clear()
   t.eq(allTime("fpsHigh"), nil, "a save without the table")
   move()
-  sample(100, 40)
-  t.eq(session("fpsHigh"), nil, "one reading")
-  sample(120, 50)
-  t.eq(session("fpsHigh"), 100, "the lower of the two")
-  t.eq(session("fpsLow"), 120, "the higher of the two")
-  t.eq(session("pingHigh"), 40)
-  t.eq(session("pingLow"), 50)
+  sample(51, 40)
+  sample(117, 50)
+  t.eq(session("fpsHigh"), nil, "two readings")
+  sample(125, 45)
+  t.eq(session("fpsHigh"), 117, "the middle one")
+  t.eq(session("fpsLow"), 117, "for both")
+  t.eq(session("pingHigh"), 45)
+  t.eq(session("pingLow"), 45)
+  clear()
+  for _ = 1, 3 do
+    sample(100, 40)
+  end
   sample(500, 900) -- a hiccup
-  sample(110, 45)
-  t.eq(session("fpsHigh"), 120)
-  t.eq(session("pingHigh"), 50)
-  sample(20, 30)
-  sample(25, 31)
-  t.eq(session("fpsLow"), 25)
-  t.eq(session("pingLow"), 31)
-  t.eq(allTime("fpsLow"), 25, "all time too")
-  t.eq(allTime("fpsHigh"), 120)
+  sample(100, 40)
+  sample(100, 40)
+  sample(5, 2) -- and one downwards
+  sample(100, 40)
+  sample(100, 40)
+  for _, get in ipairs({ session, allTime }) do
+    t.eq(get("fpsHigh"), 100)
+    t.eq(get("fpsLow"), 100)
+    t.eq(get("pingHigh"), 40)
+    t.eq(get("pingLow"), 40)
+  end
+end)
+
+t.test("a high is never below its low, whatever the readings", function()
+  math.randomseed(1)
+  move()
+  for _ = 1, 20 do
+    clear()
+    for _ = 1, 30 do
+      sample(math.random(1, 300), math.random(1, 900))
+      for _, kind in ipairs({ "fps", "ping" }) do
+        for _, get in ipairs({ session, allTime }) do
+          local high, low = get(kind .. "High"), get(kind .. "Low")
+          t.eq(high == nil or high >= low, true, kind .. ": " .. tostring(high) .. " / " .. tostring(low))
+        end
+      end
+    end
+  end
+end)
+
+t.test("records saved the wrong way round are swapped back, good ones stay", function()
+  clear()
+  CountlessDB.performance = { fpsHigh = 51, fpsLow = 117, pingHigh = 80, pingLow = 20 }
+  CountlessCharDB.session.performance = { fpsHigh = 90, fpsLow = 30, pingHigh = 33, pingLow = 60 }
+  wow.fire("PLAYER_ENTERING_WORLD", false, true) -- /reload
+  t.eq(allTime("fpsHigh"), 117)
+  t.eq(allTime("fpsLow"), 51)
+  t.eq(allTime("pingHigh"), 80)
+  t.eq(allTime("pingLow"), 20)
+  t.eq(session("fpsHigh"), 90)
+  t.eq(session("fpsLow"), 30)
+  t.eq(session("pingHigh"), 60)
+  t.eq(session("pingLow"), 33)
 end)
 
 t.test("FPS counts only while moving or fighting, and not on a flight path; ping always", function()
@@ -206,9 +245,11 @@ t.test("FPS counts only while moving or fighting, and not on a flight path; ping
   clear()
   sample(100, 40)
   sample(100, 40)
+  sample(100, 40)
   t.eq(session("fpsLow"), nil, "standing still")
   t.eq(session("pingLow"), 40)
   mem.combat = true
+  sample(60)
   sample(60)
   sample(60)
   t.eq(session("fpsLow"), 60, "fighting")
@@ -217,8 +258,10 @@ t.test("FPS counts only while moving or fighting, and not on a flight path; ping
   game.onTaxi = true
   sample(10)
   sample(10)
+  sample(10)
   t.eq(session("fpsLow"), 60, "on a flight path")
   game.onTaxi = false
+  sample(10)
   sample(10)
   stand()
   sample(10)
@@ -239,6 +282,7 @@ t.test("ping counts from 40 s after a loading screen, FPS from 10 s", function()
   t.eq(session("pingHigh"), nil, "ping doesn't yet")
   sample(100, 40)
   sample(100, 40)
+  sample(100, 40)
   t.eq(session("pingHigh"), 40)
   t.eq(allTime("pingHigh"), 40)
 end)
@@ -248,6 +292,7 @@ t.test("nothing around loading screens, and ping 0 is not measured yet", functio
   clear()
   sample(100, 40)
   wow.fire("PLAYER_LEAVING_WORLD")
+  sample(5, 900)
   sample(5, 900)
   sample(5, 900)
   t.eq(session("pingHigh"), nil, "during the loading screen")
@@ -260,8 +305,10 @@ t.test("nothing around loading screens, and ping 0 is not measured yet", functio
   end
   sample(100, 40)
   sample(100, 40)
+  sample(100, 40)
   t.eq(session("pingHigh"), 40)
   t.eq(session("fpsLow"), 100)
+  sample(100, 0)
   sample(100, 0)
   sample(100, 0)
   t.eq(session("pingLow"), 40, "ping 0")
@@ -272,6 +319,7 @@ end)
 t.test("/reload keeps the session, a login starts it over, all time survives both", function()
   move()
   clear()
+  sample(100, 40)
   sample(100, 40)
   sample(100, 40)
   wow.fire("PLAYER_ENTERING_WORLD", false, true)
@@ -355,6 +403,7 @@ end)
 t.test("a click opens the page, another goes back", function()
   clear()
   move()
+  sample(100, 40)
   sample(100, 40)
   sample(100, 40)
   click(button)
@@ -456,6 +505,7 @@ t.test("hidden: no button, page or search match, and nothing is read", function(
   at(60)
   sample(1, 999)
   sample(1, 999)
+  sample(1, 999)
   t.eq(CountlessDB.performance.pingHigh, records, "records pause")
   t.eq(ns.FPS(), nil)
   t.eq(ns.CPUAverage(), nil)
@@ -476,6 +526,7 @@ t.test("hidden: no button, page or search match, and nothing is read", function(
   t.eq(button:IsShown(), true)
   move()
   net.fps, net.world = 100, 999
+  sample()
   sample()
   sample()
   t.eq(CountlessDB.performance.pingHigh, 999, "measuring again")
