@@ -315,6 +315,10 @@ game" means an automated test proves it.
 | 159 | The moved stats (`/probe`): PvP has Honor and duels, Battlegrounds and the four battlegrounds; no section header twice in PvP, Deaths, Skills or Character | open |
 | 160 | Moved stats, all characters (`/probe`): choose All characters, open PvP and Deaths. Expect: the totals look right, and "most" rows name a character | open |
 | 161 | Moved stat on the Dashboard (`/probe`): right-click a PvP stat, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
+| 162 | Hide stats from WoW (`/probe`): tick it under Settings (the gear). Expect: no row has the WoW logo, Consumables is grey, no Lua error | open |
+| 163 | Hide stats from Countless (`/probe`): tick it too. Expect: the WoW box unticks itself and only rows with the WoW logo are left | open |
+| 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player. Expect: their stats show | open |
+| 165 | Settings page fits (`/probe`): `/cl`, the gear: all boxes are inside the window, nothing overlaps | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
