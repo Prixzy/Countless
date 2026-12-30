@@ -557,8 +557,9 @@ A page in the window, like the Dashboard (opened by the "!" button beside the X)
 
 ### 1.1.0
 
-Prepared 2026-12-30: everything merged since 1.0.0 (#108 onwards). Pushing the tag `v1.1.0` releases it.
-It isn't tagged before the important `/probe` checks have passed on that version.
+**Released 2026-12-30** (`v1.1.0` on 61bb56b, on CurseForge as a release file): everything merged since
+1.0.0 (#108 to #135). The release checks passed on that version; 150 (the Hardcore page) needs a
+Hardcore character and stays open.
 
 ### Before the first release (1.0.0)
 
