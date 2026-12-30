@@ -172,6 +172,8 @@ ns.ABOUT = {
     "Healing isn't subtracted. Group fights and duels don't count." },
   biggestBeating = { "The most damage you've lived through in one fight alone, compared with your health.",
     "Group fights and duels don't count." },
+  lowHealth = { "Times the screen edges flashed red because your health was low.",
+    "Nothing is counted with the game's low-health flash turned off. Back within 10 seconds counts once." },
   emergencyButtons = { "Emergency abilities used in combat. Open the row to see each one." },
   lossOfControl = { "Times you lost control of your character, such as stunned, feared or silenced.",
     "Two effects at once may count as two." },
