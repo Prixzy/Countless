@@ -172,6 +172,19 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   wow.tooltip = {}
   counts[3]:GetScript("OnEnter")(counts[3])
   t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
+  local some, zeros, dashes = ns.ValueCounts()
+  t.eq(some + zeros + dashes, total, "value, 0 and -- make up the total")
+  t.eq(some > 0 and zeros > 0 and dashes > 0, true, "each has some")
+  t.eq(counts[4].label:GetText(), "With a value")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(some), "with a value shown")
+  wow.tooltip = {}
+  counts[4]:GetScript("OnEnter")(counts[4])
+  t.eq(tooltipHas("Showing 0 | " .. ns.FormatNumber(zeros)), true, "zeros on hover")
+  t.eq(tooltipHas("Showing -- | " .. ns.FormatNumber(dashes)), true, "dashes on hover")
+  local before = some
+  ns.Add("jumps")
+  t.eq(ns.ValueCounts(), before + 1, "a 0 that gets counted moves over")
+  ns.char.stats.jumps = nil
   local deaths = tile("Deaths")
   wow.tooltip = {}
   deaths:GetScript("OnEnter")(deaths)

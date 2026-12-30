@@ -312,14 +312,54 @@ function ns.ToggleSummary(id, inspect)
   return true
 end
 
+-- Whether a stat counts in "Countless in numbers": every one the window can show, so not one
+-- that stays hidden until it has a value (onlyWithValue), and none of the performance numbers,
+-- which aren't about playing.
+function ns.IsCounted(metric)
+  return metric.category ~= "Performance"
+    and (not metric.onlyWithValue or select(3, ns.GetStat(nil, metric.id)) == true)
+end
+
+-- What a stat shows for a character (nil: all characters): "value", "zero" or "none" ("--").
+function ns.Shows(metric, key)
+  local value = ns.GetStat(key, metric.id)
+  local noValue = not ns.HasValue(key, metric, value)
+  if noValue or (metric.top and not (value and next(value))) then
+    return "none"
+  end
+  return ns.IsZero(metric, value, noValue) and "zero" or "value"
+end
+
+-- Of the counted stats, how many show a value, 0 and "--" for all characters together. One with
+-- no total ("per character") goes by the best that any character has.
+function ns.ValueCounts()
+  local counts = { value = 0, zero = 0, none = 0 }
+  for _, metric in ipairs(ns.METRICS) do
+    if ns.IsCounted(metric) then
+      local shows
+      if metric.kind == "none" and ns.GetStat(nil, metric.id) == nil then
+        shows = "none"
+        for key in pairs(CountlessDB.chars) do
+          local own = ns.Shows(metric, key)
+          if own == "value" or shows == "none" then
+            shows = own
+          end
+        end
+      else
+        shows = ns.Shows(metric, nil)
+      end
+      counts[shows] = counts[shows] + 1
+    end
+  end
+  return counts.value, counts.zero, counts.none
+end
+
 -- How many metrics there are: in total, counted by Countless itself, and with a value from
 -- the game (its statistics, /played, the character's level). A metric can be both.
 function ns.MetricCounts()
   local total, own, game = 0, 0, 0
   for _, metric in ipairs(ns.METRICS) do
-    -- One of WoW's own statistics counts once some character has a value: most never do.
-    -- The performance numbers aren't about playing.
-    if metric.category ~= "Performance" and (not metric.wow or select(3, ns.GetStat(nil, metric.id))) then
+    if ns.IsCounted(metric) then
       total = total + 1
       if not metric.gameOnly then
         own = own + 1
@@ -1278,6 +1318,9 @@ local function ShowTileTooltip(tile)
     GameTooltip:SetOwner(tile, "ANCHOR_RIGHT")
     GameTooltip:AddLine(tile.label:GetText(), 1, 1, 1)
     GameTooltip:AddLine(tile.info, 1, 0.82, 0, true)
+    for _, pair in ipairs(tile.pairs or {}) do
+      GameTooltip:AddDoubleLine(pair[1], pair[2], 1, 1, 1, 1, 1, 1)
+    end
     GameTooltip:Show()
   end
 end
@@ -1351,12 +1394,13 @@ local function CreateSummary()
   countsTitle:SetText("Countless in numbers")
   summary.countsTitle = countsTitle
   local countsTop = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 22
-  local countWidth = (width - TILE_GAP * 4) / 3
+  local countWidth = (width - TILE_GAP * 5) / 4
   local countInfo = {
     { "Unique stats counted", "Every stat Countless shows, its own and the game's." },
     { "Counted by Countless", "Stats Countless counts itself. Some also have a lifetime number from the game." },
     { "From World of Warcraft", "Stats with a number from the game itself (its statistics, /played, your level). "
       .. "Some are counted by Countless too, so the two add up to more than the total." },
+    { "With a value", "Stats that show something other than 0 or -- for all your characters together." },
   }
   for i, info in ipairs(countInfo) do
     local box = Box(frame)
@@ -1474,6 +1518,9 @@ function RefreshSummary()
   summary.counts[1].value:SetText(ns.FormatNumber(total))
   summary.counts[2].value:SetText(ns.FormatNumber(own))
   summary.counts[3].value:SetText(ns.FormatNumber(fromGame))
+  local withValue, zeros, dashes = ns.ValueCounts()
+  summary.counts[4].value:SetText(ns.FormatNumber(withValue))
+  summary.counts[4].pairs = { { "Showing 0", ns.FormatNumber(zeros) }, { "Showing --", ns.FormatNumber(dashes) } }
   RefreshShare(key)
 end
 

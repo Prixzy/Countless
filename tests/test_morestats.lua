@@ -249,12 +249,14 @@ t.test("a picked stat shows on the Dashboard and counts in Countless in numbers"
   t.eq(parts.summary.tiles[1].value:GetText(), "3", "tile")
   local withValue = 0
   for _, m in ipairs(ns.METRICS) do
-    if m.category ~= "Performance" and (not m.wow or select(3, ns.GetStat(nil, m.id))) then
+    if m.category ~= "Performance" and (not m.onlyWithValue or select(3, ns.GetStat(nil, m.id))) then
       withValue = withValue + 1
     end
   end
-  t.eq((ns.MetricCounts()), withValue, "only the ones with a value")
-  t.eq(withValue < #ns.METRICS, true, "some have none")
+  t.eq((ns.MetricCounts()), withValue, "all the window can show, with or without a value")
+  local some, zeros, dashes = ns.ValueCounts()
+  t.eq(some + zeros + dashes, withValue, "each is one of the three")
+  t.eq(ns.METRIC_BY_ID.wow100001.onlyWithValue, nil, "an unknown statistic is shown without a value")
 end)
 
 -- The table in MoreStats.lua: the 97 statistics Forever had, and the 30 boss kills.
