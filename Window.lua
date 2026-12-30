@@ -73,7 +73,7 @@ local hardcoreButton -- the button after the real categories
 local comingButton, feedbackButton, settingsButton -- the buttons beside the X
 local frameButtons = {} -- all the buttons beside the X, from the X outwards
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
-local coming -- the "Coming next" page: { frame, scroll, list, texts }
+local coming -- the "Coming next" page: { frame, scroll, list, headers, rows }
 local feedback -- the "Feedback" page: { frame, texts, boxes }
 local settings -- the "Settings" page, see CreateSettings
 local RefreshSummary -- defined with the summary page, below
@@ -628,6 +628,22 @@ local function StatButtonsTexture(line, left, right, top, bottom)
   return tex
 end
 
+-- Section header: the banner, as in the game's AchievementStatTemplate.
+function ns.CreateBanner(line)
+  line.bannerLeft = StatButtonsTexture(line, 0, 0.08984375, 0, 0.1796875)
+  line.bannerLeft:SetSize(23, 23)
+  line.bannerLeft:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -1)
+  line.bannerRight = StatButtonsTexture(line, 0.91015625, 1, 0, 0.1796875)
+  line.bannerRight:SetSize(23, 23)
+  line.bannerRight:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", 0, -1)
+  line.bannerMiddle = StatButtonsTexture(line, 0.08984375, 0.91015625, 0, 0.1796875)
+  line.bannerMiddle:SetHeight(23)
+  line.bannerMiddle:SetPoint("TOPLEFT", line.bannerLeft, "TOPRIGHT")
+  line.bannerMiddle:SetPoint("TOPRIGHT", line.bannerRight, "TOPLEFT")
+  line.title = line:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  line.title:SetPoint("CENTER", line, "CENTER", 0, 0)
+end
+
 -- A row on the right: a section header (banner with a centred title), a stat (label left,
 -- value right, +/- to expand), or one character's value under an expanded stat.
 local function GetLine(i)
@@ -637,19 +653,7 @@ local function GetLine(i)
     line:SetHeight(ROW_HEIGHT)
     line:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
     line:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -(i - 1) * ROW_HEIGHT)
-    -- Section header: the banner, as in the game's AchievementStatTemplate.
-    line.bannerLeft = StatButtonsTexture(line, 0, 0.08984375, 0, 0.1796875)
-    line.bannerLeft:SetSize(23, 23)
-    line.bannerLeft:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -1)
-    line.bannerRight = StatButtonsTexture(line, 0.91015625, 1, 0, 0.1796875)
-    line.bannerRight:SetSize(23, 23)
-    line.bannerRight:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", 0, -1)
-    line.bannerMiddle = StatButtonsTexture(line, 0.08984375, 0.91015625, 0, 0.1796875)
-    line.bannerMiddle:SetHeight(23)
-    line.bannerMiddle:SetPoint("TOPLEFT", line.bannerLeft, "TOPRIGHT")
-    line.bannerMiddle:SetPoint("TOPRIGHT", line.bannerRight, "TOPLEFT")
-    line.title = line:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    line.title:SetPoint("CENTER", line, "CENTER", 0, 0)
+    ns.CreateBanner(line)
     -- Stat row: a stripe, set per row (light or dark).
     line.stripe = line:CreateTexture(nil, "BACKGROUND")
     line.stripe:SetTexture(STAT_BUTTONS)
@@ -1918,15 +1922,38 @@ local function CreateComing()
   scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
   coming.scroll, coming.list = scroll, list
 
-  local AddItem, _, ListHeight = TextStack(list, width, coming.texts)
-  AddItem("GameFontNormalLarge", "Coming next", 0)
+  -- Like a stat page: a banner per group, then its lines as striped rows.
+  local title = list:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", list, "TOPLEFT", 12, -8)
+  title:SetText("Coming next")
+  coming.headers, coming.rows = {}, {}
+  local y = 32
+  local function Line()
+    local line = CreateFrame("Frame", nil, list)
+    line:SetHeight(ROW_HEIGHT)
+    line:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
+    line:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -y)
+    y = y + ROW_HEIGHT
+    return line
+  end
   for _, group in ipairs(ns.COMING) do
-    AddItem("GameFontNormal", group.title, 14)
-    for _, item in ipairs(group.items) do
-      AddItem("GameFontHighlight", "- " .. item, 4, 8)
+    local header = Line()
+    ns.CreateBanner(header)
+    header.title:SetText(group.title)
+    coming.headers[#coming.headers + 1] = header
+    for i, item in ipairs(group.items) do
+      local row = Line()
+      local stripe = row:CreateTexture(nil, "BACKGROUND")
+      stripe:SetTexture(STAT_BUTTONS)
+      stripe:SetAllPoints(row)
+      SetStripe(stripe, i % 2 == 1)
+      row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      row.label:SetPoint("LEFT", row, "LEFT", 8, 0)
+      row.label:SetText(item)
+      coming.rows[#coming.rows + 1] = row
     end
   end
-  list:SetSize(width, ListHeight() + 8)
+  list:SetSize(width, y + 8)
   frame:Hide()
 end
 
