@@ -7,6 +7,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### New
+
+- Low health warnings (Combat, and the Hardcore page): how often the game's red low-health warning came up. Nothing is counted if the low-health flash is turned off in the game's settings.
+
 ## [1.1.0] - 2026-12-30
 
 ### New

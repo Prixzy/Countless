@@ -201,6 +201,7 @@ ns.METRICS = {
   M("highestMob", "Combat", "Risky fights", "Highest level mob fought", "max"),
   M("beatings", "Combat", "Close calls", "Took more damage than your health, and lived", "sum"),
   M("biggestBeating", "Combat", "Close calls", "Biggest beating survived", "max", "percent"),
+  M("lowHealth", "Combat", "Close calls", "Low health warnings", "sum"), -- Dangers.lua
   -- { [spell ID] = times }: the row shows the presses added up and opens to one row each.
   M("emergencyButtons", "Combat", "Close calls", "Emergency buttons pressed", "keyed"),
   -- From the game's damage meter (Damage.lua).
@@ -345,7 +346,7 @@ end
 -- The Hardcore page: its sections and stats, in order. Most stats also have their own category.
 ns.HARDCORE_SECTIONS = {
   { "This life", { "aliveNow", "aliveLevels" } },
-  { "Close calls", { "beatings", "biggestBeating", "breathLow", "emergencyButtons" } },
+  { "Close calls", { "beatings", "biggestBeating", "lowHealth", "breathLow", "emergencyButtons" } },
   { "Risky fights", { "eliteFights", "highLevelFights", "highestMob", "lossOfControl" } },
   { "Falls", { "falls", "longestFall" } },
   { "Hardcore world", { "hardcoreDeaths", "timePvP" } },
