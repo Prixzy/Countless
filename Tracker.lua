@@ -704,12 +704,27 @@ function handlers.PLAYER_LOGIN()
   end
 end
 
+-- GROUP_JOINED fires for the inviter before the other player answers, also when they then
+-- decline: a group counts only once someone else is in it. Until then
+-- CountlessCharDB.joiningGroup waits (saved, so a /reload keeps it).
+local function CountJoinedGroup()
+  if not (CountlessCharDB.joiningGroup and GetNumGroupMembers) then
+    return
+  end
+  local members = GetNumGroupMembers()
+  if ns.IsReadable(members) and type(members) == "number" and members > 1 then
+    CountlessCharDB.joiningGroup = nil
+    ns.Add("groupsJoined")
+  end
+end
+
 function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   local session = CountlessCharDB.session
   if isInitialLogin or not session.start then
     session.start, session.counted = time(), 0
   end
   if isInitialLogin then
+    CountlessCharDB.skillRanks = nil -- points gained while Countless was off aren't counted
     ns.Add("logins")
     RecordLogin()
   elseif isReloadingUi then
@@ -745,6 +760,17 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   PlaceChanged()
   TrackInstance()
   TrackAlive()
+  -- A /reload as a corpse forgot the death (`died`): the release still has to count. Not at a
+  -- login, where the game releases by itself.
+  if isReloadingUi and CountlessCharDB.dead and Flag(UnitIsDeadOrGhost("player"))
+    and not Flag(UnitIsGhost("player")) then
+    died = true
+  end
+  -- An invite that was never answered before the group was gone (a logout).
+  if IsInGroup and not Flag(IsInGroup()) then
+    CountlessCharDB.joiningGroup = nil
+  end
+  CountJoinedGroup()
   UpdateTimers()
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
@@ -803,13 +829,26 @@ function handlers.PLAYER_XP_UPDATE(unit)
     ResetXP()
     return
   end
-  if xp > lastXP then
-    ns.Add("xp", xp - lastXP)
-  elseif xp < lastXP then
-    -- Levelled up: the rest of the old level, plus what's into the new one.
-    ns.Add("xp", math.max(0, (lastXPMax or lastXP) - lastXP) + xp)
+  -- Nothing gained yet: the maximum may already be the next level's, so keep the old one.
+  if xp == lastXP then
+    return
   end
-  lastXP, lastXPMax = xp, UnitXPMax("player")
+  local xpMax = UnitXPMax("player")
+  -- A level-up: the XP dropped, or a gain bigger than the level bar left it higher than before
+  -- under a new maximum.
+  local newBar = ns.IsReadable(xpMax) and ns.IsReadable(lastXPMax) and lastXPMax and lastXPMax > 0
+    and xpMax ~= lastXPMax
+  if xp < lastXP or newBar then
+    -- The rest of the old level, plus what's into the new one.
+    ns.Add("xp", math.max(0, (lastXPMax or lastXP) - lastXP) + xp)
+    -- The same maximum as before may still be the old level's: don't keep it.
+    if not newBar then
+      xpMax = nil
+    end
+  else
+    ns.Add("xp", xp - lastXP)
+  end
+  lastXP, lastXPMax = xp, xpMax
 end
 
 handlers.PLAYER_MONEY = TrackMoney
@@ -1141,11 +1180,17 @@ function handlers.GROUP_ROSTER_UPDATE()
   if IsInGroup and IsInGroup() == true then
     ns.BeatingSkip()
   end
+  CountJoinedGroup()
 end
 
 function handlers.GROUP_JOINED()
   ns.BeatingSkip()
-  ns.Add("groupsJoined")
+  CountlessCharDB.joiningGroup = true
+  CountJoinedGroup()
+end
+
+function handlers.GROUP_LEFT()
+  CountlessCharDB.joiningGroup = nil
 end
 
 function handlers.PARTY_INVITE_REQUEST()
@@ -1516,10 +1561,16 @@ end
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press
 -- counts only as a jump from the ground: not in the air (IsFalling), in water, flying (a guard: Forever has
 -- no flying mounts), on a flight path or in a vehicle, where the key means something else. Holding the key counts once
--- per press the game reports. No allocation.
+-- per press the game reports. Lying dead or without control (a stun) the character doesn't move
+-- either; a ghost can jump. No allocation.
 local function OnJump()
+  local control = HasFullControl and HasFullControl()
+  if ns.IsReadable(control) and control == false then
+    return
+  end
   if
-    IsFalling()
+    (UnitIsDead and Flag(UnitIsDead("player")))
+    or IsFalling()
     or IsSwimming()
     or IsFlying()
     or UnitOnTaxi("player")

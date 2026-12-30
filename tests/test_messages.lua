@@ -189,11 +189,11 @@ t.test("reputation with the faction last in the string keeps its end", function(
 end)
 
 t.test("duels: own duels only, as winner or loser, both ways to win", function()
-  wow.fire("CHAT_MSG_SYSTEM", "Prixzy has defeated Bob in a duel.")
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil has defeated Bob in a duel.")
   wow.fire("CHAT_MSG_SYSTEM", "Bob has defeated Prixzy Ashveil in a duel.")
   wow.fire("CHAT_MSG_SYSTEM", "Bob has defeated Carl in a duel.") -- not ours
-  wow.fire("CHAT_MSG_SYSTEM", "Prixzy has fled from Bob and has lost the duel.") -- positional: Bob wins
-  wow.fire("CHAT_MSG_SYSTEM", "Bob has fled from Prixzy and has lost the duel.") -- we win
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil has fled from Bob and has lost the duel.") -- positional: Bob wins
+  wow.fire("CHAT_MSG_SYSTEM", "Bob has fled from Prixzy Ashveil and has lost the duel.") -- we win
   t.eq(stat("duels"), 4, "four of ours")
   t.eq(stat("duelsWon"), 2, "two won")
 end)
@@ -249,7 +249,7 @@ end)
 t.test("the roll pattern still works through the shared builder", function()
   RANDOM_ROLL_RESULT = "%s rolls %d (%d-%d)"
   ns.ResetRollPattern()
-  wow.fire("CHAT_MSG_SYSTEM", "Prixzy rolls 77 (1-100)")
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil rolls 77 (1-100)")
   t.eq(ns.char.stats.rolls["1-100"][77], 1, "counted")
 end)
 

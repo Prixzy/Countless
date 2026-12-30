@@ -46,18 +46,18 @@ function ns.ResetRollPattern()
   pattern, order = nil, nil
 end
 
--- True if the name in a roll message is the player: the first name or "First Surname"
--- (Forever characters have a surname). Not "First-Realm": the game never adds your own realm,
--- so that would be someone else with the same first name.
+-- True if the name in a roll message is the player: "First Surname" (Forever characters have a
+-- surname), or the first name alone for a character without one. With a surname, a bare first name
+-- is someone else. Not "First-Realm": the game never adds your own realm.
 local function IsPlayer(name)
   local first, surname = UnitName("player")
-  if not ns.IsReadable(first) or first == nil then
+  if not ns.IsReadable(first) or first == nil or (surname ~= nil and not ns.IsReadable(surname)) then
     return false
   end
-  if name == first then
-    return true
+  if surname == nil or surname == "" then
+    return name == first
   end
-  return ns.IsReadable(surname) and surname ~= nil and surname ~= "" and name == first .. " " .. surname
+  return name == first .. " " .. surname
 end
 
 ns.IsPlayerName = IsPlayer -- Messages.lua reads duel winners and losers

@@ -313,6 +313,9 @@ game" means an automated test proves it.
 | 152 | Countless itself, saved (`/probe`): with the window closed, `/run print(C_AddOnProfiler.GetAddOnMetric("Countless",4))`, then `/reload` and `/cl`. Expect: "Highest CPU spike" at least that number, and "Most memory in use" no lower than before | open |
 | 153 | Countless itself, memory unit (`/probe`): with the window open, `/run print(GetAddOnMemoryUsage("Countless"))`: the same number as "Memory in use", in KB (the window says MB from 1,024) | open |
 | 154 | Countless itself, cost (`/probe`): `/run local t=debugprofilestop() UpdateAddOnMemoryUsage() print(debugprofilestop()-t)`. Under about 5 ms is fine. A high cost also ends up in the saved "Highest CPU spike", since our own read is timed | open |
+| 155 | Groups joined with a declined invite (`/probe`; changed since check 46, which only tried a real join): invite someone who declines: Groups joined unchanged. Invite someone who accepts: +1. Run `/dump GetNumGroupMembers()` before the answer (1 or 0 expected) and after it. Leave, then accept someone else's invite: +1 | open |
+| 156 | Dead (`/probe`): die, `/reload` before releasing, then press jump while lying dead (Jumps unchanged), then release (Spirit releases +1) | open |
+| 157 | Stunned (`/probe`): while a mob stuns you, `/dump HasFullControl()` and press jump. Expect `false` and Jumps unchanged; `true` means stuns still count | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

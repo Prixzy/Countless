@@ -28,6 +28,12 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Fixed
 
+- "Groups joined" no longer counts an invite of yours that was declined.
+- Skill-ups the game hides, as in boss fights, are usually added at that skill's next message.
+- A spirit release after a `/reload` as a corpse counts.
+- Pressing jump while lying dead or stunned no longer counts as a jump.
+- "XP gained" counts all of a gain that's bigger than a full level bar.
+- A roll or duel by someone who has only your first name no longer counts as yours.
 - A long name in a row no longer runs into its value. Whose record it is moves to the tooltip when there's no room.
 
 ## [1.0.0] - 2026-12-28

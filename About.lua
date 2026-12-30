@@ -41,7 +41,7 @@ ns.ABOUT = {
 
   -- Skills
   skillUps = { "Times a profession or weapon skill went up. Open the row to see each skill.",
-    "A few may be missed: the game hides some messages in combat." },
+    "Points the game hides, as in boss fights, are usually added at that skill's next message." },
   spellsLearned = { "Spells and abilities learned." },
   itemsCrafted = { "Items made with a profession.", "Counts the number you get: a stack of 5 is 5." },
   craftedItems = { "The item you've made the most of. Open the row to see every item.",
@@ -133,7 +133,7 @@ ns.ABOUT = {
   distanceInVehicles = { "How far you've travelled in vehicles.", HIDDEN_POSITION },
   distanceFlown = { "How far you've flown on flight paths.", "Boats and zeppelins aren't counted." },
   steps = { "An estimate: one step for every 2.4 yards on foot.", "The game has no step counter." },
-  jumps = { "Jumps from the ground.", "Pressing jump in the air, in water or in a vehicle doesn't count." },
+  jumps = { "Jumps from the ground.", "Pressing jump in the air, in water, in a vehicle or lying dead doesn't count." },
   circlesRun = { "Full circles you've run, back to where you started.",
     "Each circle within 30 seconds. Not counted in dungeons." },
   circlesInARow = { "The most circles you've run without stopping." },
@@ -230,7 +230,7 @@ ns.ABOUT = {
   elixirs = { "Elixirs you've used." },
 
   -- Social
-  groupsJoined = { "Parties and raids you've joined." },
+  groupsJoined = { "Parties and raids you've joined.", "An invite that's declined doesn't count." },
   partyInvites = { "Times someone invited you to a group.", "Counts even if you said no." },
   emotesUsed = { "Emotes you used: typed, from the menu or from a button." },
   emotes = { "Different emotes you've used, and how often.", "At most 300 are kept." },
