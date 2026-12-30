@@ -722,7 +722,9 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   local session = CountlessCharDB.session
   if isInitialLogin or not session.start then
     session.start, session.counted = time(), 0
+    session.performance = nil -- this session's highs and lows (Performance.lua)
   end
+  ns.PerformanceEnteredWorld()
   if isInitialLogin then
     CountlessCharDB.skillRanks = nil -- points gained while Countless was off aren't counted
     ns.Add("logins")
@@ -1432,6 +1434,11 @@ local function SampleMovement()
   C_Timer.After(SAMPLE_EVERY, SampleMovement)
 end
 
+-- Whether the player is moving. False after a loading screen until that's known again.
+function ns.IsMoving()
+  return moving == true and not unsure
+end
+
 function handlers.PLAYER_STARTED_MOVING()
   moving, unsure = true, nil
   CheckFall()
@@ -1474,6 +1481,7 @@ end
 -- Whether the player still moves after it isn't known (the stop event may never come): the times
 -- start again only once a sample sees another position.
 function handlers.PLAYER_LEAVING_WORLD()
+  ns.PerformanceLeavingWorld()
   unsure, unsureX = moving, nil
   ns.FallForget()
   ns.MovementStop(GetTime())

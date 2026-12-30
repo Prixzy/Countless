@@ -249,7 +249,7 @@ t.test("a picked stat shows on the Dashboard and counts in Countless in numbers"
   t.eq(parts.summary.tiles[1].value:GetText(), "3", "tile")
   local withValue = 0
   for _, m in ipairs(ns.METRICS) do
-    if not m.wow or select(3, ns.GetStat(nil, m.id)) then
+    if m.category ~= "Performance" and (not m.wow or select(3, ns.GetStat(nil, m.id))) then
       withValue = withValue + 1
     end
   end
