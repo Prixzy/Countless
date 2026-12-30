@@ -6,7 +6,7 @@ local t = wow.runner()
 dofile("tests/support/game.lua")
 
 local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
-local lists = { [1] = {}, [2] = {}, [3] = {} } -- category ID -> { { statistic ID, name } }
+local lists = { [1] = {}, [2] = {}, [3] = {}, [4] = {} } -- category ID -> { { statistic ID, name } }
 local values = {}
 local function statistic(category, id, name, text)
   lists[category][#lists[category] + 1] = { id, name }
@@ -14,7 +14,7 @@ local function statistic(category, id, name, text)
 end
 local listed = false -- at login the list can still be empty
 function GetStatisticsCategoryList()
-  return listed and { 1, 2, 3 } or {}
+  return listed and { 1, 2, 3, 4 } or {}
 end
 function GetCategoryNumAchievements(category)
   return #lists[category], 0, 0
@@ -48,6 +48,8 @@ statistic(2, 99999, "Something new", "5")
 statistic(2, 2277, "Summons accepted", "--")
 statistic(2, 63570, "Edwin VanCleef Kills (Deadmines)", "1")
 statistic(3, 99998, "Something odd", "6") -- no known statistic beside it
+statistic(4, 63572, "Mr. Smite Kills (Deadmines)", "1")
+statistic(4, 99997, "Something about bosses", "2") -- only boss kills beside it
 
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
@@ -128,6 +130,7 @@ t.test("known ones go to their place, new ones beside their neighbours", functio
   t.eq(place(1147), "Wealth > Spending", "into an existing section")
   t.eq(place(99999), "Travel > Getting around", "beside 2277")
   t.eq(place(99998), "More from WoW > Oddities", "no neighbours: the game's section name")
+  t.eq(place(99997), "Dungeons and raids > Bosses", "boss kills are neighbours on English clients too")
   t.eq(metric(839).label, "Battlegrounds played", "the game's name")
   t.eq(shown(839, KEY), "3", "value")
   t.eq(shown(1125, KEY), "2 (Linen Bandage, (Old))", "name with brackets and a comma")
@@ -282,6 +285,13 @@ t.test("every known statistic has a place, once, and no section shows twice", fu
     end
   end
   t.eq(made, 127, "each once")
+  local rows = {}
+  for _, m in ipairs(ns.METRICS) do
+    if m.wow and m.section == "Battlegrounds" then
+      rows[#rows + 1] = m.wow
+    end
+  end
+  t.eq(table.concat(rows, " "), "839 840 382 1719 1491 1716", "rows in the table's order, not the list's")
   ns.ToggleWindow()
   t.eq(categoryButton("More from WoW"), nil, "gone: nothing left for it")
   for _, button in ipairs(ns.GetWindowParts().categoryButtons) do
@@ -298,6 +308,21 @@ t.test("every known statistic has a place, once, and no section shows twice", fu
     end
   end
   ns.ToggleWindow()
+end)
+
+t.test("a new statistic goes where most of its neighbours are, not the first", function()
+  local list = {
+    { id = 1, category = 7, own = ns.METRIC_BY_ID.deaths },
+    { id = 2, category = 7, own = ns.METRIC_BY_ID.jumps },
+    { id = 3, category = 7, own = ns.METRIC_BY_ID.jumps },
+    { id = 88888, category = 7, name = "Newest" },
+  }
+  while #list < 300 do
+    list[#list + 1] = { id = 1, category = 8, own = ns.METRIC_BY_ID.deaths }
+  end
+  ns.SyncWowStats(list)
+  t.eq(metric(88888).category, "Travel", "category")
+  t.eq(metric(88888).section, "Movement", "section")
 end)
 
 t.done()

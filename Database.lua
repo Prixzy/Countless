@@ -346,7 +346,7 @@ function ns.InitCharacter()
   end
   for _, metric in ipairs(ns.METRICS) do
     local id = metric.id
-    local own = not metric.wow -- "More from WoW" is only the game's number: nothing counted from any moment
+    local own = not metric.wow -- One of WoW's own statistics is only the game's number: nothing counted from any moment
     if own and char.since[id] == nil then
       char.since[id] = now
       char.sinceTime[id] = counted

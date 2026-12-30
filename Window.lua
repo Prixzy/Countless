@@ -261,7 +261,7 @@ function ns.ToggleSummary(id, inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
     -- Drop IDs of metrics that no longer exist (they'd take a place nobody can see), but keep
-    -- "More from WoW" picks while the game's list hasn't arrived.
+    -- Picks of WoW's own statistics while the game's list hasn't arrived.
     if ns.METRIC_BY_ID[chosen] or (chosen:match("^wow%d+$") and not ns.WowStatsListed()) then
       ids[#ids + 1] = chosen
     end
@@ -290,7 +290,7 @@ end
 function ns.MetricCounts()
   local total, own, game = 0, 0, 0
   for _, metric in ipairs(ns.METRICS) do
-    -- A "More from WoW" statistic counts once some character has a value: most never do.
+    -- One of WoW's own statistics counts once some character has a value: most never do.
     if not metric.wow or select(3, ns.GetStat(nil, metric.id)) then
       total = total + 1
       if not metric.gameOnly then
