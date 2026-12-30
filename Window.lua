@@ -457,7 +457,9 @@ end
 
 local function ClickGroup(metric, line)
   local group = {}
-  if line.isTile then
+  if line.isTile and ns.SourceHidden(metric) then
+    Text(group, GREY, "Hidden from its category in Settings")
+  elseif line.isTile then
     Text(group, GREEN, "Click to open its category")
   elseif line.canExpand and metric.details then
     Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
@@ -1184,7 +1186,10 @@ local function OnTileClick(tile, button)
     ns.RefreshWindow()
     return
   end
-  -- Left-click: open the stat's category.
+  -- Left-click: open the stat's category, unless a Settings checkbox hides the stat there.
+  if ns.SourceHidden(tile.metric) then
+    return
+  end
   if tile.metric.category == "Hardcore" and ns.HardcoreAvailable(CharKey(), Inspecting()) then
     selectedCategory = HARDCORE
     scrollFrame:SetVerticalScroll(0)

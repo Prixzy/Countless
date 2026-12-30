@@ -69,6 +69,16 @@ t.test("each box hides its stats; a stat both count goes with WoW's", function()
   t.eq(has("Deaths in instances"), false, "own hidden")
 end)
 
+t.test("stats whose game value isn't a statistic go with WoW's", function()
+  reset()
+  for _, id in ipairs({ "sessionTime", "levelUps", "honorKills" }) do
+    ns.Profile().hideWow, ns.Profile().hideOwn = true, false
+    t.eq(ns.SourceHidden(ns.METRIC_BY_ID[id]), true, id .. " hidden with WoW's")
+    ns.Profile().hideWow, ns.Profile().hideOwn = false, true
+    t.eq(ns.SourceHidden(ns.METRIC_BY_ID[id]), false, id .. " not Countless's")
+  end
+end)
+
 t.test("ticking one unticks the other", function()
   reset()
   set(page.hideWowCheck, true)
@@ -131,15 +141,25 @@ t.test("Hardcore: Countless's stats hidden greys it; WoW's hidden leaves it", fu
   t.eq(parts.hardcoreButton.selected:IsShown(), true, "opens")
 end)
 
-t.test("a Dashboard tile of a hidden stat opens no empty page", function()
+t.test("a Dashboard tile of a hidden stat says so, and a click does nothing", function()
   reset()
   CountlessDB.profiles.Default.summary = { "food" }
   set(page.hideWowCheck, true)
   click(parts.summaryButton)
   local tile = parts.summary.tiles[1]
   t.eq(tile.metric.id, "food", "the pick stays")
+  wow.tooltip = {}
+  tile:GetScript("OnEnter")(tile)
+  local tip = table.concat(wow.tooltip, "\n")
+  t.eq(tip:find("Hidden from its category in Settings", 1, true) ~= nil, true, "says so")
+  t.eq(tip:find("Click to open its category", 1, true), nil, "no click offered")
   click(tile)
   t.eq(parts.summary.frame:IsShown(), true, "still the Dashboard")
+  -- Its category still has other stats: the click must not open it either.
+  CountlessDB.profiles.Default.summary = { "deaths" }
+  ns.RefreshWindow()
+  click(parts.summary.tiles[1])
+  t.eq(parts.summary.frame:IsShown(), true, "Deaths: still the Dashboard")
 end)
 
 t.test("per profile: a copy takes them, an older profile gets them off", function()

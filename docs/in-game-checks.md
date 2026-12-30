@@ -316,8 +316,8 @@ game" means an automated test proves it.
 | 160 | Moved stats, all characters (`/probe`): choose All characters, open Character, then Social, Emotes. Expect: the totals look right, and "Most Alliance factions at Exalted" names a character | open |
 | 161 | Moved stat on the Dashboard (`/probe`): right-click a PvP stat, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
 | 162 | Hide stats from WoW (`/probe`): tick it under Settings (the gear). Expect: no row has the WoW logo, Consumables is grey, no Lua error | open |
-| 163 | Hide stats from Countless (`/probe`): tick it too. Expect: the WoW box unticks itself and only rows with the WoW logo are left | open |
-| 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player. Expect: their stats show | open |
+| 163 | Hide stats from Countless (`/probe`): tick it too. Expect: the WoW box unticks itself and only rows with the WoW logo are left, plus "Gold from auction sales" without one while the game has no value for it | open |
+| 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player, open Character, then Social, Emotes. Expect: their stats show | open |
 | 165 | Settings page fits (`/probe`): `/cl`, the gear: all boxes are inside the window, nothing overlaps | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests

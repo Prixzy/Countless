@@ -354,7 +354,8 @@ by where the number comes from (`ns.SourceHidden`): WoW's is a metric with `game
 other, and both set (an edited profile) counts as neither. They apply to the category pages, the
 Hardcore page and search, not to the Dashboard or "Countless in numbers", and never while
 inspecting. A category or Hardcore button with nothing left is greyed ("Its stats are hidden in
-Settings.").
+Settings."). The Dashboard tile of a hidden stat says "Hidden from its category in Settings" and
+its left-click does nothing.
 
 `Window.lua`'s main chunk is at Lua 5.1's limit of 200 locals: add functions to `ns` there.
 
