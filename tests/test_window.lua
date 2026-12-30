@@ -1328,4 +1328,15 @@ t.test("a long name never runs into its value: the holder moves to the tooltip, 
   view(KEY)
 end)
 
+t.test("The buttons beside the X close the character menu", function()
+  local parts = ns.GetWindowParts()
+  for _, name in ipairs({ "feedbackButton", "comingButton", "settingsButton" }) do
+    click(parts.picker)
+    t.eq(parts.menu:IsShown(), true, name .. ": menu open")
+    click(parts[name])
+    t.eq(parts.menu:IsShown(), false, name .. ": menu closed")
+  end
+  click(parts.summaryButton)
+end)
+
 t.done()

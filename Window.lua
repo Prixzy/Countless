@@ -1875,29 +1875,22 @@ local function CreateScroll(name, parent, width)
 end
 
 -- Texts stacked under each other from the top of parent, so none overlaps.
--- Add(fontObject, text, gap, x): x is the indent from the page's left margin.
--- Height() is what the texts and gaps take, from the top of parent. Each text is added to texts.
+-- Each text is added to texts.
 local function TextStack(parent, width, texts)
   local last
-  local lastX = 0 -- the last one's indent: each is placed relative to it
-  local height = 0
 
-  local function Add(fontObject, text, gap, x)
-    x = x or 0
+  local function Add(fontObject, text, gap)
     local fs = parent:CreateFontString(nil, "OVERLAY", fontObject)
     if last then
-      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x - lastX, -gap)
+      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
     else
-      gap = 8
-      fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -gap)
+      fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -8)
     end
-    fs:SetWidth(width - 24 - x)
+    fs:SetWidth(width - 24)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
-    local textHeight = fs:GetStringHeight()
-    height = height + gap + (textHeight and textHeight > 0 and textHeight or 14)
     texts[#texts + 1] = fs
-    last, lastX = fs, x
+    last = fs
     return fs
   end
 
@@ -1907,7 +1900,7 @@ local function TextStack(parent, width, texts)
     last = frame
   end
 
-  return Add, AddFrame, function() return height end
+  return Add, AddFrame
 end
 
 -- Same place and style as the summary. The planned stats scroll.
@@ -2023,6 +2016,7 @@ local function CreateFrameButton(close, icon, name, info, onClick)
 end
 
 local function ShowComing()
+  menu:Hide()
   selectedCategory = COMING
   ns.ClearSearch()
   scrollFrame:SetVerticalScroll(0)
@@ -2031,6 +2025,7 @@ local function ShowComing()
 end
 
 local function ShowSettings()
+  menu:Hide()
   selectedCategory = SETTINGS
   settings.offset = 0
   DisarmDelete()
@@ -2057,6 +2052,7 @@ function ns.TogglePerformance()
 end
 
 local function ShowFeedback()
+  menu:Hide()
   selectedCategory = ns.FEEDBACK_PAGE
   ns.ClearSearch()
   ns.RefreshWindow()
