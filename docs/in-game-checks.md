@@ -327,6 +327,7 @@ game" means an automated test proves it.
 | 171 | Performance while inspecting (`/probe`): `/cl inspect` a player: the button still shows, and the page shows your numbers | open |
 | 172 | FPS lows in the background (`/probe`): note both lowest FPS, stand still, tab out for a minute, come back: "Lowest FPS this session" hasn't changed | open |
 | 173 | Highs and lows kept (`/probe`): `/reload`: session highs and lows stay. Log out and in: they start over, the all-time ones stay | open |
+| 174 | Hide stats that are 0 (`/probe`): tick it under Settings (the gear): all boxes stay inside the window, no stat row shows 0 (an opened Results row still lists numbers rolled 0 times), rows with "--" stay, the Dashboard is unchanged. Untick: the 0s are back | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

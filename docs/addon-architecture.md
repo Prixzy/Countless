@@ -54,7 +54,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 - `CountlessDB` (account): `schemaVersion`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`): both the same for every
-  character; `profiles[name] = { hideEmpty, hideWow, hideOwn, hidePerformance, summary, inspectSummary }` (the window
+  character; `profiles[name] = { hideEmpty, hideZero, hideWow, hideOwn, hidePerformance, summary, inspectSummary }` (the window
   hides stats with no value, and by where the number comes from; the Dashboard page's stat IDs; the same for inspected players; the picks are absent
   until changed), where "Default" always exists; `chars[GUID].profile` (missing or unknown:
   Default). A step that renames or removes a stat must go through every profile's picks.
@@ -387,7 +387,7 @@ The third button beside the X (a gear, `Media/settings.tga`) opens it in the sta
 uses each (click one to use it; more than 10 scroll with the mouse wheel; a `|` is escaped), a name
 box filled with the character's name and "Create" (a copy of the profile in use; an empty, taken or
 over-long name says why), "Delete profile" (a second click within 5 seconds; grey for Default), "Hide
-stats with no value", "Hide stats from WoW", "Hide stats from Countless" and "Hide performance" (saved in the profile) and "Hide the minimap icon" (`settings.minimap.hide`,
+stats with no value", "Hide stats that are 0" (rows that show 0, `ns.IsZero`; works like the box above, on its own), "Hide stats from WoW", "Hide stats from Countless" and "Hide performance" (saved in the profile) and "Hide the minimap icon" (`settings.minimap.hide`,
 the same for every character, changed through `ns.SetMinimapButtonShown` like `/cl minimap`). The
 refresh never overwrites a name being typed; leaving the page or closing the window releases the
 keyboard and disarms Delete.

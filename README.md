@@ -16,7 +16,7 @@ Performance page with their highs and lows, for this session and of all time on 
 Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.
-The gear button beside the window's X opens "Settings": "Hide stats with no value", "Hide stats
+The gear button beside the window's X opens "Settings": "Hide stats with no value", "Hide stats that are 0", "Hide stats
 from WoW", "Hide stats from Countless", "Hide performance", "Hide the minimap icon", and profiles. "From WoW" means
 the stats with the game's own number, also the ones Countless counts too, such as deaths. A
 profile is a named set of settings: the Dashboard picks and the "Hide" boxes above the minimap one. Every character starts on "Default". Make one to give a character its own

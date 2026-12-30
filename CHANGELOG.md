@@ -17,6 +17,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- "Hide stats that are 0" in Settings.
 - A button under the categories with the FPS, ping and Countless's memory use now. It opens a Performance page: FPS and ping with their highest and lowest of this session and of all time, and the CPU time and memory Countless itself takes. "Hide performance" in Settings turns it all off.
 - A Hardcore page for Hardcore characters: this life, close calls, risky fights, falls, the Hardcore world and a Hall of the fallen with your characters that died. Self-Found is shown after the ruleset.
 - Time without dying, your longest time without dying and the most levels gained in one life (Deaths, Lives).
