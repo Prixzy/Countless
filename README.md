@@ -31,7 +31,7 @@ the window says so:
 | Stat | In other languages |
 |---|---|
 | Different bosses killed (Dungeons and raids) | English client only: found by the English names of the game's boss statistics. |
-| WoW's own statistics (in most categories) | The statistics have the game's names, in your client's language. Outside English, the boss kill statistics are listed there one by one. |
+| WoW's own statistics (in most categories) | The statistics have the game's names, in your client's language. Outside English, the boss kill statistics are listed one by one under Dungeons and raids. |
 | Unique chests and boxes opened (the names in its tooltip) | Counted. Chest names are saved in your client's language, so after switching, two chest types with one name can count as two until both are opened again. |
 | Creature type killed the most, Continent with the most killing blows, Mage portal taken most | Counted. The name after the number is the game's, in your client's language. |
 | Places visited | Counted, with names in your client's language. Switching language starts new entries. |

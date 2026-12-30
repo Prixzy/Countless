@@ -85,7 +85,7 @@ local function SaveName(game, id, text)
   end
 end
 
--- A statistic without a stat of its own, for "More from WoW" (MoreStats.lua).
+-- A statistic without a stat of its own (MoreStats.lua).
 local function ReadOther(game, statID, text)
   local isMoney = HasCoins(text)
   local v = ns.ParseStatistic(text, isMoney)
@@ -129,6 +129,8 @@ local function ReadStatsInto(game, getStat)
             end
           end
         elseif boss then
+          -- A neighbour of a new statistic, as on other clients (MoreStats.lua).
+          listed[#listed + 1] = { id = statID, category = category, own = ns.METRIC_BY_ID.bossKills }
           local v = ns.ParseStatistic(getStat(statID))
           if v and v > 0 then
             game.bossKills = game.bossKills or {}
