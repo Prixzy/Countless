@@ -281,7 +281,7 @@ t.test("a pipe in a name can't colour the list", function()
   t.eq(row("a|cffff0000b").name:GetText(), "a||cffff0000b", "escaped")
 end)
 
-t.test("more than 12 profiles scroll with the mouse wheel", function()
+t.test("more than 10 profiles scroll with the mouse wheel", function()
   reset()
   for i = 1, 14 do
     CountlessDB.profiles[string.format("P%02d", i)] = {}
@@ -294,15 +294,17 @@ t.test("more than 12 profiles scroll with the mouse wheel", function()
     end
     return n
   end
-  t.eq(shown(), 12, "twelve")
+  t.eq(shown(), 10, "ten")
   t.eq(row("P14"), nil, "the last is below")
   local wheel = page.list:GetScript("OnMouseWheel")
   wheel(page.list, -1)
   wheel(page.list, -1)
   wheel(page.list, -1)
   wheel(page.list, -1)
+  wheel(page.list, -1)
   t.eq(row("P14") ~= nil, true, "scrolled to it")
   t.eq(row("Default"), nil, "the top is above")
+  wheel(page.list, 1)
   wheel(page.list, 1)
   wheel(page.list, 1)
   wheel(page.list, 1)

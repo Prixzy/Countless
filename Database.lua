@@ -6,6 +6,7 @@
 --   fallen = { [GUID] = { name, class, level, zone, subzone, cause, played, time, selfFound } }: dead
 --     Hardcore characters (Deaths.lua)
 --   profiles = { [name] = { hideEmpty = boolean (the window hides stats with no value),
+--     hideWow, hideOwn = boolean (it hides stats by where their number comes from),
 --     summary = { metric id, ... } (up to 8, the Dashboard's stats; nil: the default pick),
 --     inspectSummary = the same for inspected players, only stats the game has for them } }:
 --     named sets of settings (Profiles.lua); "Default" always exists. A step that renames or
@@ -65,6 +66,8 @@ ns.DEFAULT_PROFILE = "Default"
 -- Settings every profile has. The Dashboard picks are absent until changed.
 local PROFILE_DEFAULTS = {
   hideEmpty = false, -- the window hides stats with no value ("--")
+  hideWow = false, -- it hides the stats with the game's number
+  hideOwn = false, -- it hides the stats only Countless counts; with hideWow too: neither
 }
 
 -- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them

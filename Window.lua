@@ -34,7 +34,7 @@ local FRAME_BUTTON_GAP, FRAME_BUTTON_PADDING = 5, 10 -- icon to name; after the 
 local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
 local FEEDBACK_WIDTH = 385 -- the feedback popup
 local SETTINGS_ICON = "Interface\\AddOns\\Countless\\Media\\settings"
-local PROFILE_ROWS, PROFILE_ROW_HEIGHT = 12, 18 -- more profiles scroll with the mouse wheel
+local PROFILE_ROWS, PROFILE_ROW_HEIGHT = 10, 18 -- more profiles scroll with the mouse wheel
 local ADDRESS_HEIGHT = 22 -- the edit boxes: feedback addresses and the new profile's name
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
@@ -870,13 +870,32 @@ local function Matches(text)
   return text ~= nil and text:lower():find(searchText, 1, true) ~= nil
 end
 
--- While inspecting, only the stats the game has for other players.
-local function Visible(metric)
+-- Whether a Settings checkbox hides this stat by where its number comes from. It's fixed per stat:
+-- one with the game's number is WoW's, also when Countless counts it too. Never while inspecting
+-- (everything there is WoW's). Both ticked (an edited profile) counts as neither.
+function ns.SourceHidden(metric)
+  local profile = ns.Profile()
+  if Inspecting() or (profile.hideWow and profile.hideOwn) then
+    return false
+  end
+  local fromWow = metric.gameOnly or metric.game or metric.gameSource
+  if fromWow then
+    return profile.hideWow and true or false
+  end
+  return profile.hideOwn and true or false
+end
+
+-- Whether a stat has a row at all. While inspecting, only the ones the game has for other players.
+function ns.Offered(metric)
   if Inspecting() then
     return ns.IsInspectable(metric)
       and (not metric.onlyWithValue or ns.GetStat(ns.COMPARED_KEY, metric.id) ~= nil)
   end
   return not metric.onlyWithValue or select(3, ns.GetStat(nil, metric.id)) == true
+end
+
+local function Visible(metric)
+  return ns.Offered(metric) and not ns.SourceHidden(metric)
 end
 
 local function HasVisible(category)
@@ -912,6 +931,7 @@ local function ShownSections()
     return shown
   end
   local shown, searched = {}, {}
+  local hidden = false -- a match that a Settings checkbox hides
   for i, category in ipairs(categories) do
     searched[i] = category
   end
@@ -922,8 +942,12 @@ local function ShownSections()
       local sectionMatches = categoryMatches or Matches(section.name)
       local metrics = {}
       for _, metric in ipairs(section.metrics) do
-        if Visible(metric) and (sectionMatches or Matches(metric.label)) then
-          metrics[#metrics + 1] = metric
+        if ns.Offered(metric) and (sectionMatches or Matches(metric.label)) then
+          if ns.SourceHidden(metric) then
+            hidden = true
+          else
+            metrics[#metrics + 1] = metric
+          end
         end
       end
       if #metrics > 0 then
@@ -931,7 +955,7 @@ local function ShownSections()
       end
     end
   end
-  return shown
+  return shown, hidden
 end
 
 local function RefreshStats()
@@ -940,7 +964,7 @@ local function RefreshStats()
   -- With one character there's nothing to compare.
   local canExpand = CountCharacters() > 1 and key ~= ns.COMPARED_KEY
   local n = 0
-  local sections = ShownSections()
+  local sections, hidden = ShownSections()
   for _, section in ipairs(sections) do
     local shownInSection = 0
     for _, metric in ipairs(section.metrics) do
@@ -981,7 +1005,9 @@ local function RefreshStats()
     n = 1
     local message = "No stats with a value yet"
     if searchText ~= "" then
-      message = #sections > 0 and "No matching stats have a value yet" or "No stats match"
+      message = #sections > 0 and "No matching stats have a value yet"
+        or hidden and "Matching stats are hidden in Settings"
+        or "No stats match"
     end
     SetMessage(GetLine(1), message)
   end
@@ -1035,6 +1061,16 @@ local function RefreshInspectButton()
   end
 end
 
+-- The Hardcore page needs a character to show and a stat the checkboxes leave.
+function ns.HardcoreShown()
+  return ns.HardcoreAvailable(CharKey(), Inspecting()) and HasVisible((ns.HardcorePage()))
+end
+
+-- Why a greyed category has nothing.
+function ns.NothingHereText()
+  return Inspecting() and "The game has no statistics here for other players." or "Its stats are hidden in Settings."
+end
+
 local function RefreshHeader()
   local text
   if selectedChar == false then
@@ -1060,7 +1096,7 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
-  SetUnavailable(hardcoreButton, not ns.HardcoreAvailable(CharKey(), Inspecting()))
+  SetUnavailable(hardcoreButton, not ns.HardcoreShown())
   hardcoreButton.selected:SetShown(searchText == "" and selectedCategory == HARDCORE)
 end
 
@@ -1075,7 +1111,7 @@ function ns.RefreshWindow()
   ns.FlushSession()
   if selectedCategory > SUMMARY and not (categories[selectedCategory] and HasVisible(categories[selectedCategory])) then
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
-  elseif selectedCategory == HARDCORE and not ns.HardcoreAvailable(CharKey(), Inspecting()) then
+  elseif selectedCategory == HARDCORE and not ns.HardcoreShown() then
     selectedCategory = SUMMARY
   end
   RefreshHeader()
@@ -1506,7 +1542,10 @@ function RefreshSettings()
   end
   settings.delete:SetEnabled(current ~= ns.DEFAULT_PROFILE)
   settings.delete:SetText(settings.armed == current and "Click again to delete" or "Delete profile")
-  settings.hideEmptyCheck:SetChecked(ns.Profile().hideEmpty and true or false)
+  local profile = ns.Profile()
+  settings.hideEmptyCheck:SetChecked(profile.hideEmpty and true or false)
+  settings.hideWowCheck:SetChecked(profile.hideWow and not profile.hideOwn and true or false)
+  settings.hideOwnCheck:SetChecked(profile.hideOwn and not profile.hideWow and true or false)
   settings.minimapCheck:SetChecked(CountlessDB.settings.minimap.hide and true or false)
 end
 
@@ -1593,6 +1632,29 @@ local function CreateSettings()
     ns.Profile().hideEmpty = checked
     ns.RefreshWindow()
   end), 4)
+  -- Both would leave nothing: ticking one unticks the other.
+  local function SourceCheck(title, key, other, info)
+    local check = Below(ns.CreateCheck(frame, title, function(checked)
+      local profile = ns.Profile()
+      profile[key] = checked
+      if checked then
+        profile[other] = false
+      end
+      ns.RefreshWindow()
+    end), 0)
+    check:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(title, 1, 1, 1)
+      GameTooltip:AddLine(info, 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+    end)
+    check:SetScript("OnLeave", HideTooltip)
+    return check
+  end
+  settings.hideWowCheck = SourceCheck("Hide stats from WoW", "hideWow", "hideOwn",
+    "Also hides stats that both count, such as deaths and quests completed.")
+  settings.hideOwnCheck = SourceCheck("Hide stats from Countless", "hideOwn", "hideWow",
+    "Leaves the stats with WoW's own number.")
   Line("GameFontNormal", "For all characters", 12)
   settings.minimapCheck = Below(ns.CreateCheck(frame, "Hide the minimap icon", function(checked)
     ns.SetMinimapButtonShown(not checked)
@@ -2203,7 +2265,7 @@ local function AddCategoryButton(i, child)
     if self.unavailable then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:AddLine(category.name, 1, 1, 1)
-      GameTooltip:AddLine("The game has no statistics here for other players.", 0.8, 0.8, 0.8, true)
+      GameTooltip:AddLine(ns.NothingHereText(), 0.8, 0.8, 0.8, true)
       GameTooltip:Show()
     end
   end)
@@ -2248,7 +2310,7 @@ local function CreateCategoryList()
       return
     end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local text = Inspecting() and { "Hardcore", "The game has no statistics here for other players." }
+    local text = (Inspecting() or ns.HardcoreAvailable(CharKey(), false)) and { "Hardcore", ns.NothingHereText() }
       or ns.HardcoreTooltipLines(ns.ServerNow())
     for n, line in ipairs(text) do
       if n == 1 then
