@@ -659,12 +659,12 @@ t.test("search shows matching stats from every category", function()
     "a category name match (Skills too), and Honorable kills")
 
   search("%(|r[")
-  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")
+  t.eq(parts.lines[1].title:GetText(), "|cffd8d0c0No stats match|r", "pattern characters are plain text")
   search("-")
   t.eq(value("5-player dungeons entered") ~= nil, true, "a dash matches literally")
   search("zzz")
   t.eq(headers(), "", "no sections")
-  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "says so")
+  t.eq(parts.lines[1].title:GetText(), "|cffd8d0c0No stats match|r", "says so")
   t.eq(parts.lines[2]:IsShown(), false, "nothing else")
 
   search("gold")
@@ -698,12 +698,12 @@ t.test("hiding stats with no value keeps zeros", function()
 
   click(parts.categoryButtons[12]) -- Consumables: all from the game, none read
   t.eq(headers(), "", "an empty section loses its banner")
-  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
+  t.eq(parts.lines[1].title:GetText(), "|cffd8d0c0No stats with a value yet|r", "says so")
 
   search("killing")
   t.eq(value("Killing blows"), nil, "search hides them too")
   t.eq(value("Killing blows in the world"), nil, "all of them")
-  t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
+  t.eq(parts.lines[1].title:GetText(), "|cffd8d0c0No matching stats have a value yet|r", "nothing left")
 
   search("")
   click(parts.categoryButtons[3])

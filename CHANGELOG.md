@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- The small help texts on Feedback and Settings, and the "no stats" message, are easier to read.
 - The Coming next page groups what is planned under headings.
 - "Hide stats with no value" moved from the bottom left of the window to the new Settings page.
 - The list on the left holds only stats. "Coming next" and "Feedback" are now two small buttons beside the X: "!" and an envelope, with a tooltip that says what each is for.

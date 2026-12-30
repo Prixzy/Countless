@@ -777,9 +777,9 @@ local function SetStripe(stripe, light)
   stripe:Show()
 end
 
--- A line of grey text in the middle, when there are no rows to show.
+-- A line of pale text in the middle, when there are no rows to show.
 local function SetMessage(line, text)
-  SetHeader(line, GREY .. text .. "|r")
+  SetHeader(line, SOFT .. text .. "|r")
   ShowBanner(line, false)
   line.title:Show()
 end
@@ -1750,14 +1750,14 @@ local function CreateSettings()
     ns.RefreshWindow()
   end)
   settings.list = Below(list, 6)
-  Line("GameFontDisableSmall", "Click a profile to use it on this character.", 4)
+  Line("GameFontHighlightSmall", "Click a profile to use it on this character.", 4)
 
   local label = Line("GameFontNormal", "New profile:", 14)
   settings.nameBox = CreateNameBox(frame)
   settings.nameBox:SetPoint("LEFT", label, "RIGHT", 12, 0)
   settings.create = ns.CreateButton(frame, 80, "Create", CreateProfileFromBox)
   settings.create:SetPoint("LEFT", settings.nameBox, "RIGHT", 8, 0)
-  settings.message = Line("GameFontDisableSmall", NAME_HINT, 8)
+  settings.message = Line("GameFontHighlightSmall", NAME_HINT, 8)
   settings.delete = Below(ns.CreateButton(frame, 160, "Delete profile", OnDeleteClick), 8)
 
   Line("GameFontNormal", "Saved in this profile", 16)
@@ -1984,7 +1984,7 @@ local function CreateFeedback()
     AddBox(box, 4)
     feedback.boxes[#feedback.boxes + 1] = box
   end
-  AddItem("GameFontDisableSmall", "Click an address, then press Ctrl+C to copy it.", 14)
+  AddItem("GameFontHighlightSmall", "Click an address, then press Ctrl+C to copy it.", 14)
 
   frame:Hide()
   frame:SetScript("OnHide", ClearFeedbackFocus) -- or the keyboard stays captured
