@@ -7,32 +7,27 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+### New
+
+- All of WoW's own statistics are in the window, each in the category it belongs in, and ones a game patch adds show up by themselves. Among them: profession skills and recipes, battlegrounds, auctions, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks and healthstones.
+- A PvP category, with honorable kills, duels (moved there from Combat) and battlegrounds.
+- A Hardcore page for Hardcore characters: this life, close calls, risky fights, falls, the Hardcore world and a Hall of the fallen with your characters that died. Self-Found is shown after the ruleset.
+- Counted on every character: falls and your longest fall (Travel); close calls with breath and fatigue, and what killed you when it was a fall, drowning or fatigue (Deaths); risky fights against elites and higher-level mobs, emergency buttons pressed and time flagged for PvP (Combat); time without dying and the most levels gained in one life (Deaths).
+- A button under the categories with your FPS, ping and Countless's memory use. It opens a Performance page with their highest and lowest, and the CPU time and memory Countless itself takes.
+- A Settings page, behind the gear beside the X: hide stats with no value, stats that are 0, stats from WoW or stats from Countless, hide performance or the minimap icon.
+- Profiles: named sets of settings and Dashboard picks, one per character or shared.
+- "With a value" under "Countless in numbers": how many stats show something.
+
 ### Changed
 
-- The small help texts on Feedback and Settings, and the "no stats" message, are easier to read.
-- The Coming next page groups what is planned under headings.
-- "Hide stats with no value" moved from the bottom left of the window to the new Settings page.
-- The list on the left holds only stats. "Coming next" and "Feedback" are now two small buttons beside the X: "!" and an envelope, with a tooltip that says what each is for.
+- The list on the left holds only stats. "Coming next" (now grouped under headings) and "Feedback" are small buttons beside the X.
+- "Hide stats with no value" moved from the bottom of the window to Settings.
+- "Countless in numbers" counts all of WoW's statistics, also those without a value yet.
 - Stats only WoW counts show the WoW logo also while they have no value.
-- The Coming next page also lists a chat message about newer versions.
-- Honorable kills and duels moved from Combat to the new PvP category.
-
-### Added
-
-- "Hide stats that are 0" in Settings.
-- "With a value" under "Countless in numbers": how many stats show something; hovering it says how many show 0 and "--".
-- "Countless in numbers" counts all of WoW's statistics you can find, also those without a value yet.
-- A button under the categories with the FPS, ping and Countless's memory use now. It opens a Performance page: FPS and ping with their highest and lowest of this session and of all time, and the CPU time and memory Countless itself takes. "Hide performance" in Settings turns it all off.
-- A Hardcore page for Hardcore characters: this life, close calls, risky fights, falls, the Hardcore world and a Hall of the fallen with your characters that died. Self-Found is shown after the ruleset.
-- Time without dying, your longest time without dying and the most levels gained in one life (Deaths, Lives).
-- Risky fights (Combat): fights against elites and against mobs 3+ levels above you, the highest level mob you've fought, fights alone where you took more damage than your health and lived, emergency buttons pressed (Vanish, Evasion, Divine Shield and the like), and time flagged for PvP.
-- Falls and your longest fall (Travel), how often your breath got down to 10 seconds and the fatigue bar started (Deaths, Close calls), and what killed you: falling, drowning or fatigue. They count on every character.
-- A Settings page, behind a gear button beside the X, with "Hide the minimap icon" and profiles: named sets of settings (the Dashboard picks and the "Hide stats" boxes), one per character or shared.
-- Shows all of WoW's own statistics, each in the category it belongs in, and new ones in a game patch show up by themselves.
-- A PvP category, after Combat, with battlegrounds and each of the four.
-- "Hide stats from WoW" and "Hide stats from Countless" under Settings.
-- More of WoW's own statistics: profession skills and recipes, auctions posted and your most expensive sale, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks, healthstones and more.
 - "Gold from auction sales" shows the game's lifetime number, also from before Countless was installed.
+- Some small help texts are easier to read.
 
 ### Fixed
 
