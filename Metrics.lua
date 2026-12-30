@@ -229,10 +229,10 @@ ns.METRICS = {
   G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
-  G("honorKills", "Combat", "PvP", "Honorable kills", "sum"),
-  M("duels", "Combat", "PvP", "Duels", "sum"),
-  M("duelsWon", "Combat", "PvP", "Duels won", "sum"),
-  M("duelsLost", "Combat", "PvP", "Duels lost", "sum"),
+  G("honorKills", "PvP", "Honor and duels", "Honorable kills", "sum"),
+  M("duels", "PvP", "Honor and duels", "Duels", "sum"),
+  M("duelsWon", "PvP", "Honor and duels", "Duels won", "sum"),
+  M("duelsLost", "PvP", "Honor and duels", "Duels lost", "sum"),
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),

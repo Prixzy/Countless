@@ -13,6 +13,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - The list on the left holds only stats. "Coming next" and "Feedback" are now two small buttons beside the X: "!" and an envelope, which show their names when you hover them. Feedback opens as a popup.
 - Stats only WoW counts show the WoW logo also while they have no value.
 - The Coming next page also lists a chat message about newer versions.
+- Honorable kills and duels moved from Combat to the new PvP category.
 
 ### Added
 
@@ -22,7 +23,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - Risky fights (Combat): fights against elites and against mobs 3+ levels above you, the highest level mob you've fought, fights alone where you took more damage than your health and lived, emergency buttons pressed (Vanish, Evasion, Divine Shield and the like), and time flagged for PvP.
 - Falls and your longest fall (Travel), how often your breath got down to 10 seconds and the fatigue bar started (Deaths, Close calls), and what killed you: falling, drowning or fatigue. They count on every character.
 - A Settings page, behind a gear button beside the X, with "Hide the minimap icon" and profiles: named sets of settings (the Dashboard picks and "Hide stats with no value"), one per character or shared.
-- Shows all of WoW's own statistics: the ones without a place of their own are in a new category, More from WoW, and new ones in a game patch show up by themselves.
+- Shows all of WoW's own statistics, each in the category it belongs in, and new ones in a game patch show up by themselves.
+- A PvP category, after Combat, with battlegrounds and each of the four.
 - More of WoW's own statistics: profession skills and recipes, auctions posted and your most expensive sale, the creature type you've killed the most, factions, raid and dungeon deaths, bandages, flasks, healthstones and more.
 - "Gold from auction sales" shows the game's lifetime number, also from before Countless was installed.
 

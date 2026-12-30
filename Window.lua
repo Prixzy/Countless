@@ -106,13 +106,15 @@ local function BuildCategories()
     if metric.category ~= "Hardcore" then
       local category = byName[metric.category]
       if not category then
-        category = { name = metric.category, sections = {} }
+        category = { name = metric.category, sections = {}, byName = {} }
         byName[metric.category] = category
         categories[#categories + 1] = category
       end
-      local section = category.sections[#category.sections]
-      if not section or section.name ~= metric.section then
+      -- By name: the game's statistics come after all the others.
+      local section = category.byName[metric.section]
+      if not section then
         section = { name = metric.section, metrics = {} }
+        category.byName[metric.section] = section
         category.sections[#category.sections + 1] = section
       end
       section.metrics[#section.metrics + 1] = metric
@@ -259,7 +261,7 @@ function ns.ToggleSummary(id, inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
     -- Drop IDs of metrics that no longer exist (they'd take a place nobody can see), but keep
-    -- "More from WoW" picks while the game's list hasn't arrived.
+    -- Picks of WoW's own statistics while the game's list hasn't arrived.
     if ns.METRIC_BY_ID[chosen] or (chosen:match("^wow%d+$") and not ns.WowStatsListed()) then
       ids[#ids + 1] = chosen
     end
@@ -288,7 +290,7 @@ end
 function ns.MetricCounts()
   local total, own, game = 0, 0, 0
   for _, metric in ipairs(ns.METRICS) do
-    -- A "More from WoW" statistic counts once some character has a value: most never do.
+    -- One of WoW's own statistics counts once some character has a value: most never do.
     if not metric.wow or select(3, ns.GetStat(nil, metric.id)) then
       total = total + 1
       if not metric.gameOnly then
@@ -1052,7 +1054,8 @@ local function RefreshHeader()
   end
   RefreshInspectButton()
   -- While searching, the results come from every category: none is lit.
-  for i, button in ipairs(categoryButtons) do
+  for i = 1, #categories do
+    local button = categoryButtons[i]
     SetUnavailable(button, not HasVisible(categories[i]))
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
@@ -1070,7 +1073,7 @@ function ns.RefreshWindow()
     selectedChar = ns.charKey or false
   end
   ns.FlushSession()
-  if selectedCategory > SUMMARY and not HasVisible(categories[selectedCategory]) then
+  if selectedCategory > SUMMARY and not (categories[selectedCategory] and HasVisible(categories[selectedCategory])) then
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
   elseif selectedCategory == HARDCORE and not ns.HardcoreAvailable(CharKey(), Inspecting()) then
     selectedCategory = SUMMARY
@@ -2263,6 +2266,10 @@ local function CreateCategoryList()
     categories = BuildCategories()
     for n = #categoryButtons + 1, #categories do
       AddCategoryButton(n, child)
+    end
+    -- "More from WoW", the last one, goes away if a longer list can place its statistics.
+    for n, button in ipairs(categoryButtons) do
+      button:SetShown(categories[n] ~= nil)
     end
     LayoutCategoryList(child)
   end

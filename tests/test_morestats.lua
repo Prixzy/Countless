@@ -1,12 +1,12 @@
--- "More from WoW" (MoreStats.lua): every game statistic without a stat of its own, made from the
--- game's list at run time. Run from the repo root:
+-- WoW's own statistics (MoreStats.lua): every game statistic without a stat of its own, made from
+-- the game's list at run time and placed in Countless's categories. Run from the repo root:
 --   lua5.1 tests/test_morestats.lua
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 dofile("tests/support/game.lua")
 
 local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
-local lists = { [1] = {}, [2] = {} } -- category ID -> { { statistic ID, name } }
+local lists = { [1] = {}, [2] = {}, [3] = {}, [4] = {} } -- category ID -> { { statistic ID, name } }
 local values = {}
 local function statistic(category, id, name, text)
   lists[category][#lists[category] + 1] = { id, name }
@@ -14,7 +14,7 @@ local function statistic(category, id, name, text)
 end
 local listed = false -- at login the list can still be empty
 function GetStatisticsCategoryList()
-  return listed and { 1, 2 } or {}
+  return listed and { 1, 2, 3, 4 } or {}
 end
 function GetCategoryNumAchievements(category)
   return #lists[category], 0, 0
@@ -32,7 +32,7 @@ local compared = {}
 function GetComparisonStatistic(id)
   return compared[id]
 end
-local titles = { [1] = "Battlegrounds" }
+local titles = { [1] = "Battlegrounds", [3] = "Oddities" }
 function GetCategoryInfo(id)
   return titles[id]
 end
@@ -47,6 +47,9 @@ statistic(1, 60, "Total deaths", "3")
 statistic(2, 99999, "Something new", "5")
 statistic(2, 2277, "Summons accepted", "--")
 statistic(2, 63570, "Edwin VanCleef Kills (Deadmines)", "1")
+statistic(3, 99998, "Something odd", "6") -- no known statistic beside it
+statistic(4, 63572, "Mr. Smite Kills (Deadmines)", "1")
+statistic(4, 99997, "Something about bosses", "2") -- only boss kills beside it
 
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
@@ -56,6 +59,25 @@ C_Timer.RunPending()
 local KEY = "Player-1-0000000A"
 local function metric(id)
   return ns.METRIC_BY_ID["wow" .. id]
+end
+local function categoryButton(name)
+  for _, button in ipairs(ns.GetWindowParts().categoryButtons) do
+    if button:IsShown() and button.text:GetText() == name then
+      return button
+    end
+  end
+end
+local function click(button)
+  button:GetScript("OnClick")(button)
+end
+local function labels()
+  local found = {}
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and line.metric then
+      found[line.metric.label] = true
+    end
+  end
+  return found
 end
 local function shown(id, key)
   local value, holder, _, name = ns.GetStat(key, "wow" .. id)
@@ -69,20 +91,26 @@ t.test("an empty list at login: nothing yet; a picked stat survives", function()
   t.eq(table.concat(CountlessDB.profiles.Default.summary, " "), "wow839 deaths jumps", "kept")
 end)
 
-t.test("the list arrives as the window opens the first time: one read each, and the category's button", function()
+t.test("the list arrives with the window open: a new button, and the same page stays", function()
+  ns.ToggleWindow()
+  click(categoryButton("Combat"))
   listed = true
   reads = {}
-  ns.ToggleWindow()
+  ns.ReadGameStats()
+  ns.RefreshWindow()
   for id, n in pairs(reads) do
     t.eq(n, 1, "one read of " .. id)
   end
   t.eq(reads[839], 1, "read")
   local parts = ns.GetWindowParts()
   t.eq(parts.categoryButtons[#parts.categoryButtons].text:GetText(), "More from WoW", "button added")
+  t.eq(categoryButton("Combat").selected:IsShown(), true, "still on Combat")
+  t.eq(labels()["Largest heal cast"], nil, "never filled in: hidden")
+  t.eq(labels()["Fights"], true, "Combat's rows")
   ns.ToggleWindow()
 end)
 
-t.test("the list arrives later: metrics under the game's category names", function()
+t.test("known ones go to their place, new ones beside their neighbours", function()
   listed = true
   reads = {}
   ns.ReadGameStats()
@@ -95,9 +123,14 @@ t.test("the list arrives later: metrics under the game's category names", functi
   t.eq(metric(588), nil, "588")
   t.eq(metric(60), nil, "has a stat of its own")
   t.eq(metric(63570), nil, "English client: under Different bosses killed")
-  t.eq(metric(839).category, "More from WoW", "category")
-  t.eq(metric(839).section, "Battlegrounds", "the game's section")
-  t.eq(metric(99999).section, "Other", "no name from the game")
+  local function place(id)
+    return metric(id).category .. " > " .. metric(id).section
+  end
+  t.eq(place(839), "PvP > Battlegrounds", "from the table")
+  t.eq(place(1147), "Wealth > Spending", "into an existing section")
+  t.eq(place(99999), "Travel > Getting around", "beside 2277")
+  t.eq(place(99998), "More from WoW > Oddities", "no neighbours: the game's section name")
+  t.eq(place(99997), "Dungeons and raids > Bosses", "boss kills are neighbours on English clients too")
   t.eq(metric(839).label, "Battlegrounds played", "the game's name")
   t.eq(shown(839, KEY), "3", "value")
   t.eq(shown(1125, KEY), "2 (Linen Bandage, (Old))", "name with brackets and a comma")
@@ -138,27 +171,17 @@ t.test("a picked stat the game doesn't list doesn't take a place on the Dashboar
   t.eq(table.concat(CountlessDB.profiles.Default.summary, " "), "wow839 deaths jumps", "dropped")
 end)
 
-t.test("the window: its own category, hidden statistics stay away until they have a value", function()
+t.test("the window: hidden statistics stay away until they have a value", function()
   ns.ToggleWindow()
-  local parts = ns.GetWindowParts()
-  local button = parts.categoryButtons[#parts.categoryButtons]
-  t.eq(button.text:GetText(), "More from WoW", "last category")
-  button:GetScript("OnClick")(button)
-  local function labels()
-    local found = {}
-    for _, line in ipairs(parts.lines) do
-      if line:IsShown() and line.metric then
-        found[line.metric.label] = true
-      end
-    end
-    return found
-  end
+  click(categoryButton("Travel"))
   t.eq(labels()["Summons accepted"], true, "shown")
+  click(categoryButton("Combat"))
   t.eq(labels()["Largest heal cast"], nil, "never filled in: hidden")
   values[189] = "120"
   ns.ReadGameStats()
   ns.RefreshWindow()
   t.eq(labels()["Largest heal cast"], true, "filled in: shown")
+  ns.ToggleWindow()
 end)
 
 t.test("a longer list makes the category again, without doubles", function()
@@ -212,7 +235,8 @@ t.test("other languages' boss statistics are listed; a game without GetCategoryI
   GetCategoryInfo = get
   t.eq(shown(63571, KEY), "2", "its own row")
   t.eq(metric(63571).kind, "sum", "a known one: added up")
-  t.eq(metric(63571).section, "Other", "no category names")
+  t.eq(metric(63571).category, "Dungeons and raids", "category")
+  t.eq(metric(63571).section, "Bosses", "section")
 end)
 
 t.test("a picked stat shows on the Dashboard and counts in Countless in numbers", function()
@@ -231,6 +255,74 @@ t.test("a picked stat shows on the Dashboard and counts in Countless in numbers"
   end
   t.eq((ns.MetricCounts()), withValue, "only the ones with a value")
   t.eq(withValue < #ns.METRICS, true, "some have none")
+end)
+
+-- The table in MoreStats.lua: the 97 statistics Forever had, and the 30 boss kills.
+t.test("every known statistic has a place, once, and no section shows twice", function()
+  local ids = [[
+    49 51 52 53 55 56 57 58 59 105 112 113 114 115 181 183 189 193 197 198 318 319 320 336 338 339
+    341 342 377 378 381 382 393 394 395 527 528 586 594 796 798 799 800 801 829 830 839 840 917 927
+    928 933 934 1042 1045 1047 1065 1066 1067 1092 1093 1094 1095 1096 1098 1113 1114 1115 1125 1147
+    1149 1150 1229 1456 1458 1466 1491 1495 1496 1497 1501 1518 1525 1526 1539 1716 1719 1735 1976
+    2277 6137 6139 6140 6141 6142 6143 6144 6145 6146 6786 15027 15028 15029 15030 15031 63570 63571
+    63572 63573 63574 63575 63580 63581 63589 64176 64179 64180 64181 64182 64183 64184 64185 64348
+    64349 64350 64351 64352
+  ]]
+  local list = {}
+  for id in ids:gmatch("%d+") do
+    list[#list + 1] = { id = tonumber(id), name = "Statistic " .. id, category = 1 }
+  end
+  t.eq(#list, 127, "97 and 30 bosses")
+  while #list < 200 do -- longer than the list above, so it's read
+    list[#list + 1] = { id = 1, category = 1, own = ns.METRIC_BY_ID.deaths }
+  end
+  ns.SyncWowStats(list)
+  local made = 0
+  for _, m in ipairs(ns.METRICS) do
+    if m.wow then
+      made = made + 1
+      t.eq(m.category ~= "More from WoW", true, "placed: " .. m.wow)
+    end
+  end
+  t.eq(made, 127, "each once")
+  local rows = {}
+  for _, m in ipairs(ns.METRICS) do
+    if m.wow and m.section == "Battlegrounds" then
+      rows[#rows + 1] = m.wow
+    end
+  end
+  t.eq(table.concat(rows, " "), "839 840 382 1719 1491 1716", "rows in the table's order, not the list's")
+  ns.ToggleWindow()
+  t.eq(categoryButton("More from WoW"), nil, "gone: nothing left for it")
+  for _, button in ipairs(ns.GetWindowParts().categoryButtons) do
+    if button:IsShown() and not button.unavailable then
+      click(button)
+      local headers = {}
+      for _, line in ipairs(ns.GetWindowParts().lines) do
+        if line:IsShown() and not line.metric and not line.detail and (line.title:GetText() or "") ~= "" then
+          local header = line.title:GetText()
+          t.eq(headers[header], nil, button.text:GetText() .. ": " .. tostring(header) .. " once")
+          headers[header] = true
+        end
+      end
+    end
+  end
+  ns.ToggleWindow()
+end)
+
+t.test("a new statistic goes where most of its neighbours are, not the first", function()
+  local list = {
+    { id = 1, category = 7, own = ns.METRIC_BY_ID.deaths },
+    { id = 2, category = 7, own = ns.METRIC_BY_ID.jumps },
+    { id = 3, category = 7, own = ns.METRIC_BY_ID.jumps },
+    { id = 88888, category = 7, name = "Newest" },
+  }
+  while #list < 300 do
+    list[#list + 1] = { id = 1, category = 8, own = ns.METRIC_BY_ID.deaths }
+  end
+  ns.SyncWowStats(list)
+  t.eq(metric(88888).category, "Travel", "category")
+  t.eq(metric(88888).section, "Movement", "section")
 end)
 
 t.done()

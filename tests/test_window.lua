@@ -271,7 +271,7 @@ t.test("the tooltip shows the share of played time a stat was counted for", func
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("of played time"), false, "no /played: no coverage")
   char.stats.playHours = { ["21:00"] = 3700, ["08:00"] = 65 }
-  click(parts.categoryButtons[13]) -- Time
+  click(parts.categoryButtons[14]) -- Time
   t.eq(value("Hours of the day played"), "2", "how many hours")
   line = row("Hours of the day played")
   wow.tooltip = {}
@@ -285,7 +285,7 @@ t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
   click(parts.categoryButtons[1])
-  t.eq(#parts.categoryButtons, 13, "categories")
+  t.eq(#parts.categoryButtons, 14, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
   click(row("Logins"))
@@ -526,7 +526,7 @@ end)
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(menuButton(KEY)) -- back to this character
-  click(parts.categoryButtons[13]) -- Time
+  click(parts.categoryButtons[14]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")
@@ -616,7 +616,7 @@ t.test("search shows matching stats from every category", function()
   t.eq(value("Total kills") ~= nil, true, "stat names")
   t.eq(value("Different bosses killed"), nil, "no match: hidden")
   t.eq(headers(), "Skills: Skills | Skills: Professions | Skills: Skill levels | Skills: Recipes known | "
-    .. "Combat: Kills | Combat: PvP",
+    .. "Combat: Kills | PvP: Honor and duels",
     "a category name match (Skills too), and Honorable kills")
 
   search("%(|r[")
@@ -657,7 +657,7 @@ t.test("hiding stats with no value keeps zeros", function()
   t.eq(value("Logins"), "1", "values show")
   t.eq(row("Logins").stripe:IsShown(), true, "striped")
 
-  click(parts.categoryButtons[11]) -- Consumables: all from the game, none read
+  click(parts.categoryButtons[12]) -- Consumables: all from the game, none read
   t.eq(headers(), "", "an empty section loses its banner")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
 
@@ -795,7 +795,7 @@ end
 
 t.test("Hardcore: a grey button that does nothing, with a tooltip", function()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.categoryButtons, 13, "real categories unchanged")
+  t.eq(#parts.categoryButtons, 14, "real categories unchanged")
   click(parts.summaryButton)
   click(parts.hardcoreButton)
   t.eq(parts.summary.frame:IsShown(), true, "still on the summary")

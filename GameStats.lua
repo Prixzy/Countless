@@ -85,7 +85,7 @@ local function SaveName(game, id, text)
   end
 end
 
--- A statistic without a stat of its own, for "More from WoW" (MoreStats.lua).
+-- A statistic without a stat of its own (MoreStats.lua).
 local function ReadOther(game, statID, text)
   local isMoney = HasCoins(text)
   local v = ns.ParseStatistic(text, isMoney)
@@ -105,7 +105,7 @@ end
 -- GetComparisonStatistic for an inspected player) into the table game. A statistic without a
 -- value never erases one read before (the server may not have sent the statistics yet at login).
 local function ReadStatsInto(game, getStat)
-  local others, seen = {}, {}
+  local listed, seen = {}, {} -- listed: for ns.SyncWowStats
   for _, category in ipairs(GetStatisticsCategoryList() or {}) do
     for i = 1, GetCategoryNumAchievements(category) or 0 do
       local statID, name = GetAchievementInfo(category, i)
@@ -119,6 +119,7 @@ local function ReadStatsInto(game, getStat)
           boss, place = name:match("^(.-) [Kk]ills %((.-)%)$")
         end
         if metric then
+          listed[#listed + 1] = { id = statID, category = category, own = metric }
           local text = getStat(statID)
           local v = ns.ParseStatistic(text, metric.format == "money")
           if v then
@@ -128,19 +129,21 @@ local function ReadStatsInto(game, getStat)
             end
           end
         elseif boss then
+          -- A neighbour of a new statistic, as on other clients (MoreStats.lua).
+          listed[#listed + 1] = { id = statID, category = category, own = ns.METRIC_BY_ID.bossKills }
           local v = ns.ParseStatistic(getStat(statID))
           if v and v > 0 then
             game.bossKills = game.bossKills or {}
             game.bossKills[boss .. " (" .. place .. ")"] = v
           end
         elseif readable and not ns.WOW_NEVER[statID] then
-          others[#others + 1] = { id = statID, name = name, category = category }
+          listed[#listed + 1] = { id = statID, name = name, category = category }
           ReadOther(game, statID, getStat(statID))
         end
       end
     end
   end
-  ns.SyncWowStats(others)
+  ns.SyncWowStats(listed)
   ns.MarkWowMoney(game)
 end
 

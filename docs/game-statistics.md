@@ -13,7 +13,7 @@ Listed with:
 
 Countless shows these in its categories (`Metrics.lua`, the `game` field). Not there: 1466 (says 4
 on a character that has met 6 factions) and 95 (always equals the total quests completed). 1466 is
-listed under "More from WoW" with every other statistic; 95 and 588 (Honorable kills again) are
+shown under Character, Reputation; 95 and 588 (Honorable kills again) are
 never shown (`MoreStats.lua`).
 
 Notes:

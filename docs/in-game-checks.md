@@ -285,15 +285,10 @@ game" means an automated test proves it.
 | 124 | Most crafted item (`/probe`, recorded): craft two different things, more of one than the other. `/cl`, Skills. Expect: "Most crafted item" shows the one you made most of and how many; clicking it lists both with their counts, by name (not "Item 123"); Items crafted grows by the total. After a relog the names still show within a second or two | passed 2026-12-26 (owner, commit 5878c6d with kit 3781b08): "seems to work great"; item names not recorded, the relog part not mentioned |
 | 125 | Coming next scrolls (PR #101): `/cl`, Coming next: the list scrolls with the wheel and the scrollbar, the two address boxes stay at the bottom, and Ctrl+C still copies an address | OK (2026-12-28, owner looked at it in game and said to merge; the steps weren't reported one by one) |
 | 126 | Duels lost, in the window (`/probe`): `/cl` > Combat: Duels lost is Duels minus Duels won, also for duels from before the update | OK (2026-12-28, owner: 2 duels, 1 won, 1 lost) |
-| 127 | Duels lost, later (`/probe`): lose a duel by running from it: Duels +1, Duels lost +1, Duels won unchanged | open |
+| 127 | Duels lost, later (`/probe`): lose a duel by running from it (`/cl`, PvP): Duels +1, Duels lost +1, Duels won unchanged | open |
 | 128 | Feedback page (`/probe`): `/cl`: all 17 buttons fit above the checkbox and the window fits your screen. Feedback: click an address, Ctrl+C. Coming next: only the list, using the whole height | OK (2026-12-28, owner looked at it in game and said to merge; the steps weren't reported one by one) |
 | 129 | WoW's statistics in their categories (`/probe`): `/cl`, Skills. Expect: under Skill levels and Recipes known, the same numbers as the game's Statistics window (Achievements), `--` where the game has none, and no Lua error | open |
 | 130 | Creature type killed the most (`/probe`): `/cl`, Combat, Kills. Expect: a number and a creature type, such as "1,400 (Humanoid)", matching the game's Statistics window | open |
-| 131 | More from WoW (`/probe`): `/cl`: More from WoW is the last category before Hardcore, and all buttons fit. Open it. Expect: section names like the game's Statistics window, and no Lua error | open |
-| 132 | More from WoW, empty rows (`/probe`): tick "Hide stats with no value" under Settings (the gear), then open More from WoW. Expect: only rows with a value remain | open |
-| 133 | More from WoW, all characters (`/probe`): choose All characters. Expect: the totals look right, and "most" and skill rows name a character (in the tooltip when the row is full) | open |
-| 134 | More from WoW on the Dashboard (`/probe`): right-click a stat there, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
-| 135 | More from WoW, inspecting (`/probe`): target a player, `/cl inspect`, More from WoW. Expect: their values | open |
 | 136 | Feedback popup and icons, the left list (`/probe`): `/cl`: the left list has only stats pages and grey Hardcore, nothing is cut off, and the envelope beside the X shows as an envelope, not a green square (a new texture needs a full game restart) | open |
 | 137 | Feedback popup and icons, hover (`/probe`): move the mouse slowly over the envelope, the "!", the gear and back: each widens to the left with its name, without flickering. Also while inspecting someone: nothing covers "Stop inspecting" | open |
 | 138 | Feedback popup and icons, the popup (`/probe`): click the envelope, click an address, Ctrl+C, paste in a browser. Close the popup with its X, open it again and close the whole window: the keyboard walks | open |
@@ -316,6 +311,10 @@ game" means an automated test proves it.
 | 155 | Groups joined with a declined invite (`/probe`; changed since check 46, which only tried a real join): invite someone who declines: Groups joined unchanged. Invite someone who accepts: +1. Run `/dump GetNumGroupMembers()` before the answer (1 or 0 expected) and after it. Leave, then accept someone else's invite: +1 | open |
 | 156 | Dead (`/probe`): die, `/reload` before releasing, then press jump while lying dead (Jumps unchanged), then release (Spirit releases +1) | open |
 | 157 | Stunned (`/probe`): while a mob stuns you, `/dump HasFullControl()` and press jump. Expect `false` and Jumps unchanged; `true` means stuns still count | open |
+| 158 | PvP category (`/probe`): `/reload`, `/cl`: no More from WoW, PvP is right after Combat, all buttons fit, no Lua error | open |
+| 159 | The moved stats (`/probe`): PvP has Honor and duels, Battlegrounds and the four battlegrounds; no section header twice in PvP, Deaths, Skills or Character | open |
+| 160 | Moved stats, all characters (`/probe`): choose All characters, open Character, then Social, Emotes. Expect: the totals look right, and "Most Alliance factions at Exalted" names a character | open |
+| 161 | Moved stat on the Dashboard (`/probe`): right-click a PvP stat, `/reload`, `/cl`. Expect: it's still on the Dashboard | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

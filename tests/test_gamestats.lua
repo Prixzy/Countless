@@ -216,7 +216,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("Lifetime, from the game "), true, "lifetime")
   t.eq(tooltipHas("Counting since"), false, "no Countless count for kills")
-  parts.categoryButtons[8]:GetScript("OnClick")(parts.categoryButtons[8]) -- Deaths
+  parts.categoryButtons[9]:GetScript("OnClick")(parts.categoryButtons[9]) -- Deaths
   t.eq(value("Deaths"), "4", "game value shown")
   t.eq(select(2, value("Deaths")).gameIcon:IsShown(), true, "logo on deaths")
   _, line = value("Deaths")
@@ -225,7 +225,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   t.eq(tooltipHas("Lifetime, from the game "), true, "lifetime")
   t.eq(tooltipHas("Counted by Countless | 1"), true, "own count")
   t.eq(tooltipHas("Counting since | "), true, "since")
-  parts.categoryButtons[10]:GetScript("OnClick")(parts.categoryButtons[10]) -- Dungeons and raids
+  parts.categoryButtons[11]:GetScript("OnClick")(parts.categoryButtons[11]) -- Dungeons and raids
   t.eq(value("Different bosses killed"), "2", "bosses")
   t.eq(select(2, value("Instances entered")).gameIcon:IsShown(), false, "no logo on Countless's own counts")
   local logo = "|TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t"
