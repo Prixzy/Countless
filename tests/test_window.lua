@@ -931,23 +931,41 @@ t.test("Coming next opens, search shows stats, clearing the search returns", fun
   t.eq(parts.summary.frame:IsShown(), true, "summary shown")
 end)
 
-t.test("Coming next and Feedback: texts and boxes keep their indent", function()
-  local parts = ns.GetWindowParts()
-  for _, page in ipairs({ parts.coming, parts.feedback }) do
-    local function left(object) -- from the page's left edge, through the chain of anchors
-      if object == parts.coming.list or object == parts.feedback.frame then
-        return 0
-      end
-      local _, relative, _, x = unpack(object.points[1])
-      return left(relative) + x
+t.test("Feedback: texts and boxes keep their indent", function()
+  local page = ns.GetWindowParts().feedback
+  local function left(object) -- from the page's left edge, through the chain of anchors
+    if object == page.frame then
+      return 0
     end
-    for _, text in ipairs(page.texts) do
-      t.eq(left(text), text:GetText():sub(1, 2) == "- " and 20 or 12, text:GetText())
-    end
-    for _, box in ipairs(page.boxes or {}) do
-      t.eq(left(box), 12, box.url)
+    local _, relative, _, x = unpack(object.points[1])
+    return left(relative) + x
+  end
+  for _, text in ipairs(page.texts) do
+    t.eq(left(text), 12, text:GetText())
+  end
+  for _, box in ipairs(page.boxes) do
+    t.eq(left(box), 12, box.url)
+  end
+end)
+
+t.test("Coming next: a banner per group, then its lines, one under the other", function()
+  local coming = ns.GetWindowParts().coming
+  t.eq(#coming.headers, #ns.COMING, "one banner per group")
+  local items, y = 0, 32
+  for i, group in ipairs(ns.COMING) do
+    local banner = coming.headers[i]
+    t.eq(banner.title:GetText(), group.title)
+    t.eq(banner.points[1][5], -y, "banner's place")
+    y = y + 24
+    for _, item in ipairs(group.items) do
+      items = items + 1
+      local line = coming.rows[items]
+      t.eq(line.label:GetText(), item)
+      t.eq(line.points[1][5], -y, "row's place")
+      y = y + 24
     end
   end
+  t.eq(#coming.rows, items)
 end)
 
 t.test("Coming next: the list scrolls and opens at the top", function()

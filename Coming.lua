@@ -52,24 +52,39 @@ end
 -- Plain words, no dates, no promises. Drop what a release builds (docs/release-workflow.md).
 ns.COMING = {
   {
-    title = "Planned",
+    title = "Travel and time",
     items = {
       "Your most flown routes and most visited flight masters",
       "Boat, zeppelin and tram trips",
+      "How far you've travelled while dead",
+      "Time spent in each dungeon",
+      "A calendar of when you play",
+    },
+  },
+  {
+    title = "Combat and loot",
+    items = {
       "Mobs left with loot",
       "Which monster or player killed you",
-      "Time spent in each dungeon",
-      "How far you've travelled while dead",
       "The levels of the players you've killed",
-      "A calendar of when you play",
-      "Your own stats, made from two others",
+      "Duels to the Death, fought and won",
+      "T-bags",
+    },
+  },
+  {
+    title = "Comparing",
+    items = {
       "Stats per hour played, to compare characters fairly",
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
-      "A chat message when someone you play with has a newer version",
+    },
+  },
+  {
+    title = "Window and chat",
+    items = {
+      "Your own stats, made from two others",
       "Drag Dashboard tiles to reorder them",
-      "Duels to the Death, fought and won",
-      "T-bags",
+      "A chat message when someone you play with has a newer version",
     },
   },
 }
