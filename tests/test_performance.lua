@@ -471,6 +471,22 @@ t.test("a tile agrees with the page, whoever is picked, and names the record's h
   ns.RefreshWindow()
 end)
 
+t.test("the memory among all addons is smaller on a tile, or it wouldn't fit", function()
+  local saved = CountlessDB.profiles.Default.summary
+  CountlessDB.profiles.Default.summary = { "memoryShare", "memoryNow" }
+  click(parts.summaryButton)
+  local tiles, used = parts.summary.tiles, {}
+  for i = 1, 2 do
+    tiles[i].valueFont, tiles[i].moneyFont = "big", "small"
+    tiles[i].value.SetFontObject = function(_, font) used[i] = font end
+  end
+  ns.RefreshWindow()
+  t.eq(used[1], "small", "Countless of all")
+  t.eq(used[2], "big")
+  CountlessDB.profiles.Default.summary = saved
+  ns.RefreshWindow()
+end)
+
 t.test("hidden: no button, page or search match, and nothing is read", function()
   click(button) -- back to the Dashboard
   click(button)

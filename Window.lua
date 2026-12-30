@@ -1511,7 +1511,8 @@ function RefreshSummary()
     if metric then
       value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
-    local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
+    local long = metric and (metric.format == "money" or metric.format == "memoryOfAll" or metric.top
+      or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)

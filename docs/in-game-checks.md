@@ -329,7 +329,7 @@ game" means an automated test proves it.
 | 173 | Highs and lows kept (`/probe`): `/reload`: session highs and lows stay. Log out and in: they start over, the all-time ones stay | open |
 | 174 | Hide stats that are 0 (`/probe`): tick it under Settings (the gear): all boxes stay inside the window, no stat row shows 0 (an opened Results row still lists numbers rolled 0 times), rows with "--" stay, the Dashboard is unchanged. Untick: the 0s are back | open |
 | 175 | Countless in numbers (`/probe`): four boxes on the Dashboard with readable labels, "From World of Warcraft" much higher than before. Hover "With a value": "Showing 0" and "Showing --", and the three add up to "Unique stats counted" | open |
-| 176 | Memory among all addons (`/probe`): `/cl`, click the FPS button, "Countless itself". "Memory among all addons" reads like "2.0 MB of 454 MB": the first number matches "Memory in use", the second is about "AddOn Memory" when you hover the game's menu button | open |
+| 176 | Memory among all addons (`/probe`): `/cl`, click the FPS button, "Countless itself". "Memory among all addons" reads like "2.0 MB of 454 MB": the first number matches "Memory in use", the second is about "AddOn Memory" when you hover the game's menu button. Right-click the row and open the Dashboard: the tile shows the text whole | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
