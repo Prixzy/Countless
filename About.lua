@@ -57,6 +57,8 @@ ns.ABOUT = {
     "Opening this window and reading the memory count too." },
   memoryNow = { "Memory Countless uses right now.",
     "Read when you open this window, then at most every 30 seconds and not in combat." },
+  memoryShare = { "Memory Countless uses, out of what all your addons use together.",
+    "Read together with Memory in use." },
   memoryPeak = { "The most memory Countless has been seen using.",
     "Only read while this window is open and when you log out." },
 

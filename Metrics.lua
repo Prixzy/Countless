@@ -11,7 +11,7 @@
 --            "average" worked out (compute), never added up: all characters' rolls are merged first
 --   top      a "keyed" metric shown as its biggest name and that count, not how many names
 --   format   "number", "money" (copper), "time" (seconds), "decimal", "distance" (yards), "ms"
---            (milliseconds) or "memory" (KB)
+--            (milliseconds), "memory" (KB) or "memoryOfAll" (all addons' KB, after Countless's own)
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
 --            it: a lifetime number, from before Countless was installed.
@@ -333,6 +333,7 @@ ns.METRICS = {
   M("cpuAverage", "Performance", "Countless itself", "CPU time per frame", "sum", "ms"),
   M("cpuPeak", "Performance", "Countless itself", "Highest CPU spike", "max", "ms"),
   M("memoryNow", "Performance", "Countless itself", "Memory in use", "sum", "memory"),
+  M("memoryShare", "Performance", "Countless itself", "Memory among all addons", "sum", "memoryOfAll"),
   M("memoryPeak", "Performance", "Countless itself", "Most memory in use", "max", "memory"),
 }
 
@@ -430,6 +431,8 @@ for id, read in pairs({
   pingLow = function() return ns.PerformanceRecord("pingLow", true) end,
   cpuAverage = function() return ns.CPUAverage() end,
   memoryNow = function() return ns.MemoryInUse() end,
+  -- The value is all addons' memory; it's shown with Countless's own before it.
+  memoryShare = function() return ns.MemoryInUse() and ns.MemoryOfAllAddons() end,
 }) do
   local metric = ns.METRIC_BY_ID[id]
   metric.noSince, metric.noZero, metric.live = true, true, true

@@ -178,6 +178,12 @@ local function Biggest(counts)
   return best
 end
 
+-- KB as "812 KB" or "5.9 MB".
+function ns.FormatMemory(value)
+  local kb = math.floor(value + 0.5)
+  return kb < 1024 and ns.FormatNumber(kb) .. " KB" or string.format("%.1f MB", value / 1024)
+end
+
 -- The text shown for a stat's value. noValue: show "--" (see ns.HasValue).
 function ns.FormatStat(metric, value, holder, noValue, gameName)
   if value == nil then
@@ -221,8 +227,11 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
   elseif metric.format == "ping" then
     text = ns.FormatNumber(math.floor(value + 0.5)) .. " ms"
   elseif metric.format == "memory" then
-    local kb = math.floor(value + 0.5)
-    text = kb < 1024 and ns.FormatNumber(kb) .. " KB" or string.format("%.1f MB", value / 1024)
+    text = ns.FormatMemory(value)
+  elseif metric.format == "memoryOfAll" then
+    -- "2.0 MB of 454 MB", the total in whole MB as the game's memory is big enough for that.
+    local all = value < 10240 and ns.FormatMemory(value) or ns.FormatNumber(math.floor(value / 1024 + 0.5)) .. " MB"
+    text = ns.FormatMemory(ns.MemoryInUse() or 0) .. " of " .. all
   elseif metric.format == "percent" then
     text = ns.FormatNumber(value) .. "%"
   elseif metric.format == "decimal" then
@@ -1502,7 +1511,8 @@ function RefreshSummary()
     if metric then
       value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
-    local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
+    local long = metric and (metric.format == "money" or metric.format == "memoryOfAll" or metric.top
+      or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
