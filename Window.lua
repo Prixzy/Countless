@@ -31,7 +31,6 @@ local GOLD = "|cffffd100" -- gold, like the game's headers
 -- The buttons beside the X ("Settings", "Coming next" and "Feedback"): an icon, with a tooltip.
 local FRAME_BUTTON_WIDTH, FRAME_BUTTON_ICON = 24, 14
 local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
-local FEEDBACK_WIDTH = 385 -- the feedback popup
 local SETTINGS_ICON = "Interface\\AddOns\\Countless\\Media\\settings"
 local PROFILE_ROWS, PROFILE_ROW_HEIGHT = 10, 18 -- more profiles scroll with the mouse wheel
 local ADDRESS_HEIGHT = 22 -- the edit boxes: feedback addresses and the new profile's name
@@ -75,7 +74,7 @@ local comingButton, feedbackButton, settingsButton -- the buttons beside the X
 local frameButtons = {} -- all the buttons beside the X, from the X outwards
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
 local coming -- the "Coming next" page: { frame, scroll, list, texts }
-local feedback -- the "Feedback" popup: { frame, texts, boxes, close }
+local feedback -- the "Feedback" page: { frame, texts, boxes }
 local settings -- the "Settings" page, see CreateSettings
 local RefreshSummary -- defined with the summary page, below
 local RefreshSettings, LeaveSettings -- defined with the Settings page, below
@@ -94,6 +93,7 @@ local COMING = -1
 local SETTINGS = -2
 local HARDCORE = -3 -- the Hardcore page: it lists stats of other categories again
 ns.PERFORMANCE_PAGE = -4 -- the Performance page, opened by the button below the categories
+ns.FEEDBACK_PAGE = -5
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -1221,12 +1221,14 @@ function ns.RefreshWindow()
   coming.frame:SetShown(onComing)
   local onSettings = searchText == "" and selectedCategory == SETTINGS
   settings.frame:SetShown(onSettings)
-  scrollFrame:SetShown(not onSummary and not onComing and not onSettings)
+  local onFeedback = searchText == "" and selectedCategory == ns.FEEDBACK_PAGE
+  feedback.frame:SetShown(onFeedback)
+  scrollFrame:SetShown(not onSummary and not onComing and not onSettings and not onFeedback)
   if onSummary then
     RefreshSummary()
   elseif onSettings then
     RefreshSettings()
-  elseif not onComing then
+  elseif not onComing and not onFeedback then
     RefreshStats()
   end
 end
@@ -1939,45 +1941,26 @@ local function CreateCloseButton(parent, onClick)
   return close
 end
 
--- Where to send feedback: a popup over the window with one address box per link.
+-- Where to send feedback: a page like the others, with one address box per link.
 local function CreateFeedback()
-  local frame = ns.CreateBackdropFrame(nil, window)
-  frame:SetPoint("CENTER", window, "CENTER", 0, 0)
-  frame:SetFrameStrata("FULLSCREEN_DIALOG")
-  frame:EnableMouse(true)
-  -- Nearly opaque, so the text is readable over the stats behind it.
-  local background = frame:CreateTexture(nil, "BACKGROUND")
-  background:SetPoint("TOPLEFT", frame, "TOPLEFT", 3, -3)
-  background:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -3, 3)
-  background:SetColorTexture(0.05, 0.05, 0.08, 0.97)
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
   feedback = { frame = frame, texts = {}, boxes = {} }
+  local width = content:GetWidth()
 
-  local AddItem, AddBox, TextHeight = TextStack(frame, FEEDBACK_WIDTH, feedback.texts)
-  AddItem("GameFontNormalLarge", "Feedback", 0):SetJustifyH("CENTER")
-  AddItem("GameFontHighlight", "Missing a stat? Found a bug? Tell us.", 14):SetJustifyH("CENTER")
+  local AddItem, AddBox = TextStack(frame, width, feedback.texts)
+  AddItem("GameFontNormalLarge", "Feedback", 0)
+  AddItem("GameFontHighlight", "Missing a stat? Found a bug? Tell us.", 14)
   for _, entry in ipairs(ns.FeedbackLinks()) do
     AddItem("GameFontNormal", entry.label, 14)
-    local box = CreateAddressBox(frame, entry.url, FEEDBACK_WIDTH - 24)
+    local box = CreateAddressBox(frame, entry.url, width - 24)
     AddBox(box, 4)
     feedback.boxes[#feedback.boxes + 1] = box
   end
-  AddItem("GameFontDisableSmall", "Click an address, then press Ctrl+C to copy it.", 14):SetJustifyH("CENTER")
-  -- The texts, the boxes with their gaps, and a margin below.
-  frame:SetSize(FEEDBACK_WIDTH, TextHeight() + #feedback.boxes * (ADDRESS_HEIGHT + 4) + 14)
+  AddItem("GameFontDisableSmall", "Click an address, then press Ctrl+C to copy it.", 14)
 
-  feedback.close = CreateCloseButton(frame, function()
-    frame:Hide()
-  end)
-  feedback.close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
-  frame:SetScript("OnHide", ClearFeedbackFocus)
   frame:Hide()
-end
-
-local function ToggleFeedback()
-  if not feedback.frame:IsShown() then
-    menu:Hide()
-  end
-  feedback.frame:SetShown(not feedback.frame:IsShown())
+  frame:SetScript("OnHide", ClearFeedbackFocus) -- or the keyboard stays captured
 end
 
 -- Frame buttons ----------------------------------------------------------------------------
@@ -2046,10 +2029,16 @@ function ns.TogglePerformance()
   end
 end
 
+local function ShowFeedback()
+  selectedCategory = ns.FEEDBACK_PAGE
+  ns.ClearSearch()
+  ns.RefreshWindow()
+end
+
 -- "Settings", "Coming next" and "Feedback", left of the X.
 local function CreateFrameButtons(close)
   feedbackButton = CreateFrameButton(close, FEEDBACK_ICON, "Feedback",
-    "Where to report a bug or ask for a stat.", ToggleFeedback)
+    "Where to report a bug or ask for a stat.", ShowFeedback)
   comingButton = CreateFrameButton(close, "!", "Coming next",
     "The stats planned next.", ShowComing)
   settingsButton = CreateFrameButton(close, SETTINGS_ICON, "Settings",
@@ -2206,7 +2195,7 @@ local function ShowMenu()
   end
   menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20 + MENU_ARROW_SIZE))
   RenderMenu()
-  feedback.frame:Hide()
+  ClearFeedbackFocus() -- or typing would go to an address box behind the menu
   menu:Show()
 end
 
@@ -2663,7 +2652,6 @@ local function CreateWindow()
   window:SetScript("OnHide", function()
     menu:Hide()
     removeArmed = false
-    feedback.frame:Hide()
     ClearFeedbackFocus() -- or the keyboard stays captured
     LeaveSettings()
     -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
