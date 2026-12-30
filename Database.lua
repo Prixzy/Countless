@@ -41,10 +41,14 @@
 --       time the stat has been counted for (ns.GetCoverage). Metrics that started with
 --       sessionTime get 0; ones added later before sinceTime existed have none (no coverage).
 --     Every character lives here, so the window can show any character or all of them.
+--   profiles may also hold hidePerformance = true (no performance button or page, nothing read).
+--   performance = { fpsHigh, fpsLow, pingHigh, pingLow }: this computer's all-time highs and lows
+--     (Performance.lua); created when first measured.
 -- Per character (CountlessCharDB): tracking state that only matters while this character
 -- plays, never shown as a stat.
 --   schemaVersion = number
---   session = { start = time(), counted = seconds already added to sessionTime }
+--   session = { start = time(), counted = seconds already added to sessionTime, performance = this
+--     session's highs and lows, like CountlessDB.performance }
 --   instanceID = the instance the character is in (nil outside), so a /reload or a login
 --     inside the same instance isn't counted as entering it again
 --   leftDeadFrom = the instance the character left dead (released outside): going back in is a

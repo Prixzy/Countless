@@ -489,7 +489,8 @@ local function ClickGroup(metric, line)
     Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
       or "Hidden from its category in Settings")
   elseif line.isTile then
-    Text(group, GREEN, "Click to open its category")
+    Text(group, GREEN, metric.category == "Performance" and "Click to open the Performance page"
+      or "Click to open its category")
   elseif line.canExpand and metric.details then
     Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
   elseif line.canExpand then
@@ -1443,9 +1444,14 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
+    -- A performance stat shows what its page shows: this computer's, whoever is picked.
+    local tileKey = key
+    if metric and metric.category == "Performance" then
+      tileKey = nil
+    end
     local value, holder, fromGame, name
     if metric then
-      value, holder, fromGame, name = ns.GetStat(key, metric.id)
+      value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
     local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
@@ -1454,7 +1460,7 @@ function RefreshSummary()
     end
     if metric then
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
-      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
+      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(tileKey, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
       tile:SetAlpha(1)

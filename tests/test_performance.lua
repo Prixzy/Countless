@@ -174,7 +174,7 @@ local function clear()
   CountlessDB.performance, CountlessCharDB.session.performance = nil, nil
   ns.PerformanceLeavingWorld()
   ns.PerformanceEnteredWorld()
-  at(10)
+  at(40)
 end
 
 t.test("two readings in a row make a high or a low, so one hiccup doesn't", function()
@@ -227,6 +227,22 @@ t.test("FPS counts only while moving or fighting, and not on a flight path; ping
   t.eq(session("fpsLow"), 60, "a skipped reading starts over")
 end)
 
+t.test("ping counts from 40 s after a loading screen, FPS from 10 s", function()
+  move()
+  clear()
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  move()
+  for _ = 1, 7 do
+    sample(100, 900) -- 5 to 35 s after: the loading screen's number
+  end
+  t.eq(session("fpsHigh"), 100, "FPS counts")
+  t.eq(session("pingHigh"), nil, "ping doesn't yet")
+  sample(100, 40)
+  sample(100, 40)
+  t.eq(session("pingHigh"), 40)
+  t.eq(allTime("pingHigh"), 40)
+end)
+
 t.test("nothing around loading screens, and ping 0 is not measured yet", function()
   move()
   clear()
@@ -239,6 +255,9 @@ t.test("nothing around loading screens, and ping 0 is not measured yet", functio
   move()
   sample(5, 900) -- 5 s after
   t.eq(session("pingHigh"), nil, "just after it")
+  for _ = 1, 6 do
+    sample(100, 40)
+  end
   sample(100, 40)
   sample(100, 40)
   t.eq(session("pingHigh"), 40)
@@ -392,6 +411,26 @@ t.test("a Dashboard tile with an old ID shows the number and opens the page", fu
   t.eq(tile.label:GetText(), "Highest CPU spike")
   click(tile)
   t.eq(row("FPS now") ~= nil, true)
+end)
+
+t.test("a tile agrees with the page, whoever is picked, and names the record's holder", function()
+  CountlessDB.chars.alt = { name = "Alt Ernate", stats = { cpuPeak = 700 }, since = {} }
+  click(parts.picker)
+  for _, entry in ipairs(parts.menuButtons) do
+    if entry.key == ns.charKey then
+      click(entry)
+    end
+  end
+  click(parts.summaryButton)
+  local tile = parts.summary.tiles[1]
+  t.eq(tile.value:GetText(), "700.0 ms")
+  wow.tooltip = {}
+  tile:GetScript("OnEnter")(tile)
+  local tip = table.concat(wow.tooltip, "\n")
+  t.eq(tip:find("Character: Alt Ernate", 1, true) ~= nil, true, "the holder")
+  t.eq(tip:find("Click to open the Performance page", 1, true) ~= nil, true)
+  CountlessDB.chars.alt = nil
+  ns.RefreshWindow()
 end)
 
 t.test("hidden: no button, page or search match, and nothing is read", function()
