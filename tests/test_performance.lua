@@ -2,7 +2,7 @@
 --   lua5.1 tests/test_performance.lua
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
-dofile("tests/support/game.lua")
+local game = dofile("tests/support/game.lua")
 
 local cpu, mem = { [0] = 0.002, [4] = 9.5 }, { used = 812, updates = 0, combat = false }
 local function install()
@@ -106,10 +106,10 @@ t.test("logout saves both records, whatever the 30 s limit", function()
   t.eq(ns.char.stats.memoryPeak, 6000)
 end)
 
-t.test("another character: no live values, its own records; all characters: the highest", function()
+t.test("live values are this computer's; records are a character's, the highest for all", function()
   CountlessDB.chars.alt = { name = "Alt Ernate", stats = { cpuPeak = 70, memoryPeak = 100 }, since = {} }
-  t.eq(dash("cpuAverage", "alt"), true)
-  t.eq(dash("memoryNow", "alt"), true)
+  t.eq(text("cpuAverage", "alt"), "0.002 ms")
+  t.eq(text("memoryNow", "alt"), "5.9 MB")
   t.eq(text("cpuPeak", "alt"), "70.0 ms")
   t.eq(text("memoryPeak", "alt"), "100 KB")
   t.eq(text("cpuAverage", nil), "0.002 ms")
@@ -139,6 +139,346 @@ t.test("a secret value or a missing API gives --, with no error", function()
   wow.fire("PLAYER_LOGOUT")
   t.eq(dash("cpuAverage", ns.charKey), true)
   install()
+end)
+
+-- Highs and lows -------------------------------------------------------------------------------
+
+local net = { fps = 100, home = 28, world = 32 }
+function GetFramerate()
+  return net.fps
+end
+function GetNetStats()
+  return 1, 2, net.home, net.world
+end
+
+-- The next measurement, 5 s later.
+local function sample(fps, ping)
+  net.fps, net.world = fps or net.fps, ping or net.world
+  at(5)
+  C_Timer.RunPending()
+end
+local function session(key)
+  return ns.PerformanceRecord(key)
+end
+local function allTime(key)
+  return ns.PerformanceRecord(key, true)
+end
+local function move()
+  wow.fire("PLAYER_STARTED_MOVING")
+end
+local function stand()
+  wow.fire("PLAYER_STOPPED_MOVING")
+end
+-- Forgets every record, also the previous reading.
+local function clear()
+  CountlessDB.performance, CountlessCharDB.session.performance = nil, nil
+  ns.PerformanceLeavingWorld()
+  ns.PerformanceEnteredWorld()
+  at(40)
+end
+
+t.test("two readings in a row make a high or a low, so one hiccup doesn't", function()
+  game.onTaxi, mem.combat = false, false
+  clear()
+  t.eq(allTime("fpsHigh"), nil, "a save without the table")
+  move()
+  sample(100, 40)
+  t.eq(session("fpsHigh"), nil, "one reading")
+  sample(120, 50)
+  t.eq(session("fpsHigh"), 100, "the lower of the two")
+  t.eq(session("fpsLow"), 120, "the higher of the two")
+  t.eq(session("pingHigh"), 40)
+  t.eq(session("pingLow"), 50)
+  sample(500, 900) -- a hiccup
+  sample(110, 45)
+  t.eq(session("fpsHigh"), 120)
+  t.eq(session("pingHigh"), 50)
+  sample(20, 30)
+  sample(25, 31)
+  t.eq(session("fpsLow"), 25)
+  t.eq(session("pingLow"), 31)
+  t.eq(allTime("fpsLow"), 25, "all time too")
+  t.eq(allTime("fpsHigh"), 120)
+end)
+
+t.test("FPS counts only while moving or fighting, and not on a flight path; ping always", function()
+  stand()
+  clear()
+  sample(100, 40)
+  sample(100, 40)
+  t.eq(session("fpsLow"), nil, "standing still")
+  t.eq(session("pingLow"), 40)
+  mem.combat = true
+  sample(60)
+  sample(60)
+  t.eq(session("fpsLow"), 60, "fighting")
+  mem.combat = false
+  move()
+  game.onTaxi = true
+  sample(10)
+  sample(10)
+  t.eq(session("fpsLow"), 60, "on a flight path")
+  game.onTaxi = false
+  sample(10)
+  stand()
+  sample(10)
+  move()
+  sample(10)
+  t.eq(session("fpsLow"), 60, "a skipped reading starts over")
+end)
+
+t.test("ping counts from 40 s after a loading screen, FPS from 10 s", function()
+  move()
+  clear()
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  move()
+  for _ = 1, 7 do
+    sample(100, 900) -- 5 to 35 s after: the loading screen's number
+  end
+  t.eq(session("fpsHigh"), 100, "FPS counts")
+  t.eq(session("pingHigh"), nil, "ping doesn't yet")
+  sample(100, 40)
+  sample(100, 40)
+  t.eq(session("pingHigh"), 40)
+  t.eq(allTime("pingHigh"), 40)
+end)
+
+t.test("nothing around loading screens, and ping 0 is not measured yet", function()
+  move()
+  clear()
+  sample(100, 40)
+  wow.fire("PLAYER_LEAVING_WORLD")
+  sample(5, 900)
+  sample(5, 900)
+  t.eq(session("pingHigh"), nil, "during the loading screen")
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  move()
+  sample(5, 900) -- 5 s after
+  t.eq(session("pingHigh"), nil, "just after it")
+  for _ = 1, 6 do
+    sample(100, 40)
+  end
+  sample(100, 40)
+  sample(100, 40)
+  t.eq(session("pingHigh"), 40)
+  t.eq(session("fpsLow"), 100)
+  sample(100, 0)
+  sample(100, 0)
+  t.eq(session("pingLow"), 40, "ping 0")
+  t.eq((ns.Ping()), nil)
+  net.world = 32
+end)
+
+t.test("/reload keeps the session, a login starts it over, all time survives both", function()
+  move()
+  clear()
+  sample(100, 40)
+  sample(100, 40)
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  t.eq(session("fpsHigh"), 100, "after /reload")
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  t.eq(session("fpsHigh"), nil, "after a login")
+  t.eq(allTime("fpsHigh"), 100)
+end)
+
+local function count()
+  C_Timer.RunPending() -- what was waiting from before
+  local n = 0
+  for _ = 1, 3 do
+    at(5)
+    n = #C_Timer.pending
+    C_Timer.RunPending()
+  end
+  return n
+end
+
+t.test("one sampling chain, however often it is started", function()
+  stand()
+  local before = count()
+  ns.StartPerformanceSampling()
+  ns.StartPerformanceSampling()
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(count(), before)
+end)
+
+-- The button and the page ----------------------------------------------------------------------
+
+ns.ToggleWindow()
+local parts = ns.GetWindowParts()
+local button = ns.GetPerformanceButton()
+
+local function click(b, which)
+  b:GetScript("OnClick")(b, which or "LeftButton")
+end
+local function row(label)
+  for _, line in ipairs(parts.lines) do
+    if line:IsShown() and line.metric and line.label:GetText() == label then
+      return line
+    end
+  end
+end
+local function shown()
+  local n = 0
+  for _, line in ipairs(parts.lines) do
+    if line:IsShown() and line.metric then
+      n = n + 1
+    end
+  end
+  return n
+end
+
+t.test("the button shows what can be read", function()
+  net.fps, net.world, mem.used = 144, 32, 6041.6
+  at(60)
+  ns.ReadMemory()
+  ns.RefreshWindow()
+  t.eq(button:IsShown(), true)
+  t.eq(button:GetText(), "144 FPS · 32 ms · 5.9 MB")
+  local secret = {}
+  issecretvalue = function(v) return v == secret end
+  net.fps, net.world = secret, secret
+  ns.RefreshWindow()
+  t.eq(button:GetText(), "5.9 MB")
+  issecretvalue = nil
+  net.fps, net.world = 144, 0
+  ns.RefreshWindow()
+  t.eq(button:GetText(), "144 FPS · 5.9 MB")
+  net.world = 32
+  wow.tooltip = {}
+  button:GetScript("OnEnter")(button)
+  local tip = table.concat(wow.tooltip, "\n")
+  t.eq(tip:find("The whole game", 1, true) ~= nil, true)
+  t.eq(tip:find("Countless itself", 1, true) ~= nil, true)
+  t.eq(tip:find("Click for details", 1, true) ~= nil, true)
+end)
+
+t.test("a click opens the page, another goes back", function()
+  clear()
+  move()
+  sample(100, 40)
+  sample(100, 40)
+  click(button)
+  t.eq(shown(), 15, "fifteen rows")
+  t.eq(row("FPS now").value:GetText(), "100")
+  t.eq(row("Ping now, home").value:GetText(), "28 ms")
+  t.eq(row("Highest ping of all time").value:GetText(), "40 ms")
+  t.eq(parts.summaryButton.selected:IsShown(), false)
+  click(button)
+  t.eq(parts.summary.frame:IsShown(), true, "the Dashboard")
+end)
+
+t.test("the page is the same whoever is picked; only the records open per character", function()
+  CountlessDB.chars.alt = { name = "Alt Ernate", stats = { cpuPeak = 70, memoryPeak = 100 }, since = {} }
+  click(button)
+  local function values()
+    local list = {}
+    for _, line in ipairs(parts.lines) do
+      if line:IsShown() and line.metric then
+        list[#list + 1] = line.value:GetText()
+      end
+    end
+    return table.concat(list, ";")
+  end
+  local before = values()
+  t.eq(row("Highest CPU spike").toggle:IsShown(), true)
+  t.eq(row("Most memory in use").toggle:IsShown(), true)
+  t.eq(row("Memory in use").toggle:IsShown(), false)
+  t.eq(row("Highest FPS of all time").toggle:IsShown(), false)
+  click(row("Highest CPU spike"))
+  t.eq(shown() > 15, true, "one row per character")
+  click(row("Highest CPU spike"))
+  click(parts.picker)
+  for _, entry in ipairs(parts.menuButtons) do
+    if entry.key == "alt" then
+      click(entry)
+    end
+  end
+  t.eq(values(), before)
+  ns.compared = { char = { name = "Some One", stats = {}, game = {}, since = {} } }
+  ns.ShowCompared()
+  t.eq(button:IsShown(), true, "while inspecting")
+  click(button)
+  t.eq(values(), before)
+  click(parts.removeButton) -- stop inspecting
+  CountlessDB.chars.alt = nil
+  ns.RefreshWindow()
+end)
+
+t.test("a Dashboard tile with an old ID shows the number and opens the page", function()
+  CountlessDB.profiles.Default.summary = { "cpuPeak", "memoryNow", "fpsNow" }
+  click(parts.summaryButton)
+  local tile = parts.summary.tiles[1]
+  t.eq(tile.label:GetText(), "Highest CPU spike")
+  click(tile)
+  t.eq(row("FPS now") ~= nil, true)
+end)
+
+t.test("a tile agrees with the page, whoever is picked, and names the record's holder", function()
+  CountlessDB.chars.alt = { name = "Alt Ernate", stats = { cpuPeak = 700 }, since = {} }
+  click(parts.picker)
+  for _, entry in ipairs(parts.menuButtons) do
+    if entry.key == ns.charKey then
+      click(entry)
+    end
+  end
+  click(parts.summaryButton)
+  local tile = parts.summary.tiles[1]
+  t.eq(tile.value:GetText(), "700.0 ms")
+  wow.tooltip = {}
+  tile:GetScript("OnEnter")(tile)
+  local tip = table.concat(wow.tooltip, "\n")
+  t.eq(tip:find("Character: Alt Ernate", 1, true) ~= nil, true, "the holder")
+  t.eq(tip:find("Click to open the Performance page", 1, true) ~= nil, true)
+  CountlessDB.chars.alt = nil
+  ns.RefreshWindow()
+end)
+
+t.test("hidden: no button, page or search match, and nothing is read", function()
+  click(button) -- back to the Dashboard
+  click(button)
+  CountlessDB.profiles.Default.hideWow = true
+  CountlessDB.profiles.Default.hideOwn = false
+  ns.RefreshWindow()
+  t.eq(shown(), 15, "the source boxes change nothing here")
+  CountlessDB.profiles.Default.hideWow, CountlessDB.profiles.Default.hideOwn = false, true
+  CountlessDB.profiles.Default.hideEmpty = true
+  ns.RefreshWindow()
+  t.eq(shown(), 15)
+  CountlessDB.profiles.Default.hideOwn, CountlessDB.profiles.Default.hideEmpty = false, false
+  local page = parts.settings
+  page.hidePerformanceCheck:SetChecked(true)
+  click(page.hidePerformanceCheck)
+  t.eq(CountlessDB.profiles.Default.hidePerformance, true)
+  t.eq(button:IsShown(), false)
+  t.eq(parts.summary.frame:IsShown(), true, "the page goes back to the Dashboard")
+  local records = CountlessDB.performance.pingHigh
+  mem.updates = 0
+  at(60)
+  sample(1, 999)
+  sample(1, 999)
+  t.eq(CountlessDB.performance.pingHigh, records, "records pause")
+  t.eq(ns.FPS(), nil)
+  t.eq(ns.CPUAverage(), nil)
+  ns.ReadCPU()
+  ns.ReadMemory(true)
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(mem.updates, 0, "memory is not read, also at logout")
+  parts.searchBox:SetText("memory")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox, true)
+  t.eq(row("Memory in use"), nil)
+  ns.ClearSearch()
+  local tile = parts.summary.tiles[1]
+  ns.RefreshWindow()
+  click(tile)
+  t.eq(parts.summary.frame:IsShown(), true, "a hidden stat's tile doesn't open")
+  page.hidePerformanceCheck:SetChecked(false)
+  click(page.hidePerformanceCheck)
+  t.eq(button:IsShown(), true)
+  move()
+  net.fps, net.world = 100, 999
+  sample()
+  sample()
+  t.eq(CountlessDB.performance.pingHigh, 999, "measuring again")
 end)
 
 t.done()

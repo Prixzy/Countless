@@ -156,7 +156,12 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   t.eq(tile("Time logged in") ~= nil, true, "a default pick")
   t.eq(tile("Jumps").value:GetText(), "0", "picks are shown even without a value")
   local total, own, fromGame = ns.MetricCounts()
-  t.eq(total, #ns.METRICS, "total")
+  local performance = 0
+  for _, m in ipairs(ns.METRICS) do
+    performance = performance + (m.category == "Performance" and 1 or 0)
+  end
+  t.eq(performance, 15, "the Performance page's stats")
+  t.eq(total, #ns.METRICS - performance, "total: all but those")
   t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
   t.eq(parts.summary.countsTitle:GetText(), "Countless in numbers", "counts have a title")
   local counts = parts.summary.counts
@@ -530,15 +535,15 @@ t.test("session time is live while the window is open", function()
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")
-  t.eq(#C_Timer.pending, 1, "one loop")
+  t.eq(#C_Timer.pending, 2, "one loop, and the performance sampling")
   parts.window:Hide()
   C_Timer.RunPending()
-  t.eq(#C_Timer.pending, 0, "loop stops when closed")
+  t.eq(#C_Timer.pending, 1, "loop stops when closed; the sampling goes on")
   ns.ToggleWindow()
   ns.ToggleWindow()
   ns.ToggleWindow()
   C_Timer.RunPending()
-  t.eq(#C_Timer.pending, 1, "reopening doesn't start a second loop")
+  t.eq(#C_Timer.pending, 2, "reopening doesn't start a second loop")
 end)
 
 t.test("removing a character needs two clicks", function()
@@ -716,13 +721,13 @@ t.test("clicking a category starts it at the top", function()
   parts.scrollFrame.SetVerticalScroll = nil
 end)
 
-t.test("the category list never reaches the checkbox: extra categories scroll", function()
+t.test("the category list never reaches the button below: extra categories scroll", function()
   local parts = ns.GetWindowParts()
   -- Summary, the real categories and Hardcore:
   t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 2), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(18), 0, "18 fit: More from WoW and two more")
+  t.eq(ns.CategoryScrollRange(17), 0, "17 fit: More from WoW and one more")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(19) > 0, true, "19 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(18) > 0, true, "18 scroll instead of overlapping the button")
   t.eq(ns.CategoryScrollRange(31), ns.CategoryScrollRange(30) + 26, "a row further per category")
 end)
 

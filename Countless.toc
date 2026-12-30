@@ -36,6 +36,7 @@ Movement.lua
 Mail.lua
 Durability.lua
 Performance.lua
+PerformanceButton.lua
 Coming.lua
 Tracker.lua
 Window.lua

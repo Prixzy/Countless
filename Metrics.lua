@@ -73,11 +73,6 @@ ns.METRICS = {
   M("barberVisits", "Character", "Other", "Barber shop visits", "sum"),
   G("timesCamped", "Character", "Other", "Times camped", "sum", nil, 64222),
   M("screenshots", "Character", "Other", "Screenshots taken", "sum"),
-  -- Performance.lua. The two live values are worked out when shown (compute).
-  M("cpuAverage", "Character", "Countless itself", "CPU time per frame", "sum", "ms"),
-  M("cpuPeak", "Character", "Countless itself", "Highest CPU spike", "max", "ms"),
-  M("memoryNow", "Character", "Countless itself", "Memory in use", "sum", "memory"),
-  M("memoryPeak", "Character", "Countless itself", "Most memory in use", "max", "memory"),
 
   -- Messages.lua: skill messages, in the client's language.
   M("skillUps", "Skills", "Skills", "Skill-ups", "sum"),
@@ -321,6 +316,24 @@ ns.METRICS = {
   -- Only in the Hardcore page (ns.HARDCORE_SECTIONS): no category of their own in the list.
   M("hardcoreDeaths", "Hardcore", "Hardcore world", "Hardcore deaths announced", "sum"),
   M("fallen", "Hardcore", "Hall of the fallen", "Hall of the fallen", "sum"), -- Deaths.lua
+
+  -- Performance.lua, on its own page (no category in the list). All but the two Countless records
+  -- are about this computer and worked out when shown (compute, below).
+  M("fpsNow", "Performance", "Frames per second", "FPS now", "sum", "fps"),
+  M("fpsSessionHigh", "Performance", "Frames per second", "Highest FPS this session", "max", "fps"),
+  M("fpsSessionLow", "Performance", "Frames per second", "Lowest FPS this session", "max", "fps"),
+  M("fpsHigh", "Performance", "Frames per second", "Highest FPS of all time", "max", "fps"),
+  M("fpsLow", "Performance", "Frames per second", "Lowest FPS of all time", "max", "fps"),
+  M("pingWorld", "Performance", "Ping", "Ping now, world", "sum", "ping"),
+  M("pingHome", "Performance", "Ping", "Ping now, home", "sum", "ping"),
+  M("pingSessionHigh", "Performance", "Ping", "Highest ping this session", "max", "ping"),
+  M("pingSessionLow", "Performance", "Ping", "Lowest ping this session", "max", "ping"),
+  M("pingHigh", "Performance", "Ping", "Highest ping of all time", "max", "ping"),
+  M("pingLow", "Performance", "Ping", "Lowest ping of all time", "max", "ping"),
+  M("cpuAverage", "Performance", "Countless itself", "CPU time per frame", "sum", "ms"),
+  M("cpuPeak", "Performance", "Countless itself", "Highest CPU spike", "max", "ms"),
+  M("memoryNow", "Performance", "Countless itself", "Memory in use", "sum", "memory"),
+  M("memoryPeak", "Performance", "Countless itself", "Most memory in use", "max", "memory"),
 }
 
 ns.METRIC_BY_ID = {}
@@ -366,6 +379,24 @@ function ns.HardcorePage()
   end
   return page, pageOwn
 end
+-- The Performance page: its sections and stats, built once.
+local performance
+function ns.PerformancePage()
+  if not performance then
+    performance = { name = "Performance", sections = {} }
+    local section
+    for _, metric in ipairs(ns.METRICS) do
+      if metric.category == "Performance" then
+        if not section or section.name ~= metric.section then
+          section = { name = metric.section, metrics = {} }
+          performance.sections[#performance.sections + 1] = section
+        end
+        section.metrics[#section.metrics + 1] = metric
+      end
+    end
+  end
+  return performance
+end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
 -- Damage and healing: the game's damage meter, the player's own entry.
@@ -383,15 +414,26 @@ ns.METRIC_BY_ID.duelsLost.compute = function(_, charKey)
   return duels and duels - (ns.GetStat(charKey, "duelsWon") or 0)
 end
 ns.METRIC_BY_ID.biggestBeating.noZero = true
--- The running game's own values: the logged-in character's and all characters', "--" for others.
-for id, read in pairs({ cpuAverage = "CPUAverage", memoryNow = "MemoryInUse" }) do
+-- This computer's values (Performance.lua), the same whichever character is asked for (live). The
+-- highs and lows are records of this session or of all time, not of a character.
+for id, read in pairs({
+  fpsNow = function() return ns.FPS() end,
+  pingWorld = function() return (ns.Ping()) end,
+  pingHome = function() return select(2, ns.Ping()) end,
+  fpsSessionHigh = function() return ns.PerformanceRecord("fpsHigh") end,
+  fpsSessionLow = function() return ns.PerformanceRecord("fpsLow") end,
+  fpsHigh = function() return ns.PerformanceRecord("fpsHigh", true) end,
+  fpsLow = function() return ns.PerformanceRecord("fpsLow", true) end,
+  pingSessionHigh = function() return ns.PerformanceRecord("pingHigh") end,
+  pingSessionLow = function() return ns.PerformanceRecord("pingLow") end,
+  pingHigh = function() return ns.PerformanceRecord("pingHigh", true) end,
+  pingLow = function() return ns.PerformanceRecord("pingLow", true) end,
+  cpuAverage = function() return ns.CPUAverage() end,
+  memoryNow = function() return ns.MemoryInUse() end,
+}) do
   local metric = ns.METRIC_BY_ID[id]
-  metric.noSince, metric.noZero = true, true
-  metric.compute = function(_, charKey)
-    if charKey == nil or charKey == ns.charKey then
-      return ns[read]()
-    end
-  end
+  metric.noSince, metric.noZero, metric.live = true, true, true
+  metric.compute = read
 end
 ns.METRIC_BY_ID.cpuPeak.noZero = true
 ns.METRIC_BY_ID.memoryPeak.noZero = true

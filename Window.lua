@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 614 -- 614: room for 18 category buttons (Dashboard, 14, Hardcore and two more)
+local WIDTH, HEIGHT = 720, 614 -- 614: room for 17 category buttons (Dashboard, 14, Hardcore and one more)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -17,7 +17,8 @@ local SEARCH_HEIGHT = 28 -- the search box above the categories
 local CATEGORY_STEP = ROW_HEIGHT + 2
 local CATEGORY_ART_BELOW = 8 -- the button art hangs below the button (Category-Background)
 local CATEGORY_TOP = TOP + 8 + SEARCH_HEIGHT
-local CATEGORY_BOTTOM = INSET + 10
+-- Below the list: the performance button (PerformanceButton.lua).
+local CATEGORY_BOTTOM = INSET + 40
 local SEARCH_MAX_LETTERS = 40
 -- The character picker grows with its text, up to where the window title starts; longer names
 -- are cut off with "...". The menu grows with its widest row.
@@ -94,6 +95,7 @@ local SUMMARY = 0
 local COMING = -1
 local SETTINGS = -2
 local HARDCORE = -3 -- the Hardcore page: it lists stats of other categories again
+ns.PERFORMANCE_PAGE = -4 -- the Performance page, opened by the button below the categories
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -103,7 +105,8 @@ local searchText = "" -- lowercased and trimmed; "" when not searching
 local function BuildCategories()
   local categories, byName = {}, {}
   for _, metric in ipairs(ns.METRICS) do
-    if metric.category ~= "Hardcore" then
+    -- Hardcore and Performance have pages of their own, not a place in the list.
+    if metric.category ~= "Hardcore" and metric.category ~= "Performance" then
       local category = byName[metric.category]
       if not category then
         category = { name = metric.category, sections = {}, byName = {} }
@@ -197,6 +200,10 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     else
       text = string.format(value < 0.9995 and "%.3f ms" or "%.1f ms", value)
     end
+  elseif metric.format == "fps" then
+    text = ns.FormatNumber(math.floor(value + 0.5))
+  elseif metric.format == "ping" then
+    text = ns.FormatNumber(math.floor(value + 0.5)) .. " ms"
   elseif metric.format == "memory" then
     local kb = math.floor(value + 0.5)
     text = kb < 1024 and ns.FormatNumber(kb) .. " KB" or string.format("%.1f MB", value / 1024)
@@ -291,7 +298,8 @@ function ns.MetricCounts()
   local total, own, game = 0, 0, 0
   for _, metric in ipairs(ns.METRICS) do
     -- One of WoW's own statistics counts once some character has a value: most never do.
-    if not metric.wow or select(3, ns.GetStat(nil, metric.id)) then
+    -- The performance numbers aren't about playing.
+    if metric.category ~= "Performance" and (not metric.wow or select(3, ns.GetStat(nil, metric.id))) then
       total = total + 1
       if not metric.gameOnly then
         own = own + 1
@@ -458,15 +466,18 @@ end
 local function ClickGroup(metric, line)
   local group = {}
   if line.isTile and ns.SourceHidden(metric) then
-    Text(group, GREY, "Hidden from its category in Settings")
+    Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
+      or "Hidden from its category in Settings")
   elseif line.isTile then
-    Text(group, GREEN, "Click to open its category")
+    Text(group, GREEN, metric.category == "Performance" and "Click to open the Performance page"
+      or "Click to open its category")
   elseif line.canExpand and metric.details then
     Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
   elseif line.canExpand then
     Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
   end
-  if not line.charKey then
+  -- While inspecting, only stats the game has for that player go on the Dashboard.
+  if not line.charKey and (not Inspecting() or ns.IsInspectable(metric)) then
     Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
       or "Right-click to show on the Dashboard")
   end
@@ -497,6 +508,9 @@ local function ShowStatTooltip(line)
     return
   end
   local key = line.charKey or CharKey()
+  if not line.charKey and metric.category == "Performance" then
+    key = nil -- this computer's, also while another character or player is shown
+  end
   if line.charKey then
     ShowGroups(line, {
       TitleGroup(metric, line),
@@ -746,7 +760,8 @@ local function SetCharacterLine(line, metric, entry)
   ShowBanner(line, false)
   line.stripe:Hide()
   line.toggle:Hide()
-  line.viewed = entry.key == selectedChar
+  -- The Performance page looks the same whoever is picked.
+  line.viewed = entry.key == selectedChar and metric.category ~= "Performance"
   if line.viewed then
     line.band:SetColorTexture(1, 0.82, 0, 0.3)
   else
@@ -877,6 +892,9 @@ end
 -- (everything there is WoW's). Both ticked (an edited profile) counts as neither.
 function ns.SourceHidden(metric)
   local profile = ns.Profile()
+  if metric.category == "Performance" then
+    return profile.hidePerformance and true or false -- its own checkbox, and only that
+  end
   if Inspecting() or (profile.hideWow and profile.hideOwn) then
     return false
   end
@@ -889,6 +907,9 @@ end
 
 -- Whether a stat has a row at all. While inspecting, only the ones the game has for other players.
 function ns.Offered(metric)
+  if metric.category == "Performance" then
+    return true -- about this computer, also while inspecting
+  end
   if Inspecting() then
     return ns.IsInspectable(metric)
       and (not metric.onlyWithValue or ns.GetStat(ns.COMPARED_KEY, metric.id) ~= nil)
@@ -916,7 +937,8 @@ end
 local function ShownSections()
   if searchText == "" then
     local shown = {}
-    local category = selectedCategory == HARDCORE and ns.HardcorePage() or categories[selectedCategory]
+    local category = selectedCategory == HARDCORE and ns.HardcorePage()
+      or selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformancePage() or categories[selectedCategory]
     -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
     local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
     for _, section in ipairs(category.sections) do
@@ -938,6 +960,7 @@ local function ShownSections()
     searched[i] = category
   end
   searched[#searched + 1] = select(2, ns.HardcorePage())
+  searched[#searched + 1] = ns.PerformancePage()
   for _, category in ipairs(searched) do
     local categoryMatches = Matches(category.name)
     for _, section in ipairs(category.sections) do
@@ -964,15 +987,22 @@ local function RefreshStats()
   local hideEmpty = ns.Profile().hideEmpty
   local key = CharKey()
   -- With one character there's nothing to compare.
-  local canExpand = CountCharacters() > 1 and key ~= ns.COMPARED_KEY
+  local several = CountCharacters() > 1
+  local canExpand = several and key ~= ns.COMPARED_KEY
   local n = 0
   local sections, hidden = ShownSections()
   for _, section in ipairs(sections) do
     local shownInSection = 0
     for _, metric in ipairs(section.metrics) do
-      local value, holder, fromGame, name = ns.GetStat(key, metric.id)
-      local noValue = not ns.HasValue(key, metric, value)
-      if not (hideEmpty and noValue) then
+      -- Performance: this computer's, whoever is shown, and never hidden for having no value.
+      local performance = metric.category == "Performance"
+      local rowKey, expandable, hide = key, canExpand, hideEmpty
+      if performance then
+        rowKey, expandable, hide = nil, several and not metric.live, false
+      end
+      local value, holder, fromGame, name = ns.GetStat(rowKey, metric.id)
+      local noValue = not ns.HasValue(rowKey, metric, value)
+      if not (hide and noValue) then
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
@@ -990,11 +1020,11 @@ local function RefreshStats()
             end
           end
         else
-          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue, name)
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, expandable, value, holder, fromGame, noValue, name)
         end
-        if canExpand and expanded[metric.id] and not metric.details then
+        if expandable and expanded[metric.id] and not metric.details then
           for _, entry in ipairs(CharacterEntries(metric)) do
-            if not (hideEmpty and entry.noValue) then
+            if not (hide and entry.noValue) then
               n = n + 1
               SetCharacterLine(GetLine(n), metric, entry)
             end
@@ -1115,7 +1145,12 @@ function ns.RefreshWindow()
     selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
   elseif selectedCategory == HARDCORE and not ns.HardcoreShown() then
     selectedCategory = SUMMARY
+  elseif selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformanceHidden() then
+    selectedCategory = SUMMARY
   end
+  -- After Settings or a profile switch may have hidden or shown it.
+  ns.StartPerformanceSampling()
+  ns.RefreshPerformanceButton()
   RefreshHeader()
   -- Exactly one of the summary, the "Coming next" page, Settings and the stats is shown; a
   -- search always shows stats.
@@ -1188,6 +1223,10 @@ local function OnTileClick(tile, button)
   end
   -- Left-click: open the stat's category, unless a Settings checkbox hides the stat there.
   if ns.SourceHidden(tile.metric) then
+    return
+  end
+  if tile.metric.category == "Performance" then
+    ns.OpenPerformance()
     return
   end
   if tile.metric.category == "Hardcore" and ns.HardcoreAvailable(CharKey(), Inspecting()) then
@@ -1380,9 +1419,14 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
+    -- A performance stat shows what its page shows: this computer's, whoever is picked.
+    local tileKey = key
+    if metric and metric.category == "Performance" then
+      tileKey = nil
+    end
     local value, holder, fromGame, name
     if metric then
-      value, holder, fromGame, name = ns.GetStat(key, metric.id)
+      value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
     local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
@@ -1391,7 +1435,7 @@ function RefreshSummary()
     end
     if metric then
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
-      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
+      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(tileKey, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
       tile:SetAlpha(1)
@@ -1551,6 +1595,7 @@ function RefreshSettings()
   settings.hideEmptyCheck:SetChecked(profile.hideEmpty and true or false)
   settings.hideWowCheck:SetChecked(profile.hideWow and not profile.hideOwn and true or false)
   settings.hideOwnCheck:SetChecked(profile.hideOwn and not profile.hideWow and true or false)
+  settings.hidePerformanceCheck:SetChecked(profile.hidePerformance and true or false)
   settings.minimapCheck:SetChecked(CountlessDB.settings.minimap.hide and true or false)
 end
 
@@ -1637,6 +1682,15 @@ local function CreateSettings()
     ns.Profile().hideEmpty = checked
     ns.RefreshWindow()
   end), 4)
+  local function CheckTooltip(check, title, info)
+    check:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(title, 1, 1, 1)
+      GameTooltip:AddLine(info, 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+    end)
+    check:SetScript("OnLeave", HideTooltip)
+  end
   -- Both would leave nothing: ticking one unticks the other.
   local function SourceCheck(title, key, other, info)
     local check = Below(ns.CreateCheck(frame, title, function(checked)
@@ -1647,19 +1701,20 @@ local function CreateSettings()
       end
       ns.RefreshWindow()
     end), 0)
-    check:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:AddLine(title, 1, 1, 1)
-      GameTooltip:AddLine(info, 0.8, 0.8, 0.8, true)
-      GameTooltip:Show()
-    end)
-    check:SetScript("OnLeave", HideTooltip)
+    CheckTooltip(check, title, info)
     return check
   end
   settings.hideWowCheck = SourceCheck("Hide stats from WoW", "hideWow", "hideOwn",
     "Also hides stats that both count, such as deaths and quests completed.")
   settings.hideOwnCheck = SourceCheck("Hide stats from Countless", "hideOwn", "hideWow",
     "Leaves the stats with WoW's own number.")
+  settings.hidePerformanceCheck = Below(ns.CreateCheck(frame, "Hide performance", function(checked)
+    ns.Profile().hidePerformance = checked
+    ns.RefreshWindow()
+  end), 0)
+  CheckTooltip(settings.hidePerformanceCheck, "Hide performance",
+    "Hides the FPS, ping and memory button and its page. Countless then stops reading them, "
+    .. "so their records pause.")
   Line("GameFontNormal", "For all characters", 12)
   settings.minimapCheck = Below(ns.CreateCheck(frame, "Hide the minimap icon", function(checked)
     ns.SetMinimapButtonShown(not checked)
@@ -1906,6 +1961,24 @@ local function ShowSettings()
   DisarmDelete()
   ns.ClearSearch()
   ns.RefreshWindow()
+end
+
+function ns.OpenPerformance()
+  selectedCategory = ns.PERFORMANCE_PAGE
+  ns.ClearSearch()
+  scrollFrame:SetVerticalScroll(0)
+  ns.RefreshWindow()
+end
+
+-- The performance button: opens its page, or from there goes back to the Dashboard.
+function ns.TogglePerformance()
+  menu:Hide()
+  if selectedCategory == ns.PERFORMANCE_PAGE and searchText == "" then
+    selectedCategory = SUMMARY
+    ns.RefreshWindow()
+  else
+    ns.OpenPerformance()
+  end
 end
 
 -- "Settings", "Coming next" and "Feedback", left of the X.
@@ -2498,6 +2571,7 @@ local function CreateWindow()
   CreateSettings()
   CreateFeedback()
   CreateCategoryList()
+  ns.CreatePerformanceButton(window, INSET + 8)
 
   window:Hide() -- before the scripts below: creating the window is not closing it
   menu:Hide()

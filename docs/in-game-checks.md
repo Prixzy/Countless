@@ -304,7 +304,7 @@ game" means an automated test proves it.
 | 148 | PvP time (`/probe`): flag yourself with `/pvp`, wait a minute: `/cl`, Time, Other: Time flagged for PvP grows. It stops after the flag runs out | open |
 | 149 | Time without dying (`/probe`): `/cl`, Deaths, Lives: Time without dying is about your time since your last death (a character that never died: its /played). Die, open it again: it starts near 0, and Longest time without dying is the earlier one or more. All characters: Time without dying says "per character", and the two records name a character | open |
 | 150 | Hardcore page (`/probe`): on a normal character, `/cl`: Hardcore is grey, and hovering it says to play a Hardcore character. On a Hardcore character (PTR, or from February 4) it opens; after a death the Hall of the fallen opens to a row with name, level, place and cause | open |
-| 151 | Countless itself (`/probe`): `/cl`, Character, scroll to "Countless itself". Expect four numbers, no "--" and no error. Then `/run local P=C_AddOnProfiler print(P.GetApplicationMetric(1), 1000/GetFramerate())`: two numbers about the same (the profiler's "tick" is a frame). If they differ, "per frame" is unproven and the label and tooltips must change (a frame rate cap may also cause it, not verified: note whether one is on) | open |
+| 151 | Countless itself (`/probe`): `/cl`, click the FPS button at the bottom left, "Countless itself". Expect four numbers, no "--" and no error. Then `/run local P=C_AddOnProfiler print(P.GetApplicationMetric(1), 1000/GetFramerate())`: two numbers about the same (the profiler's "tick" is a frame). If they differ, "per frame" is unproven and the label and tooltips must change (a frame rate cap may also cause it, not verified: note whether one is on) | open |
 | 152 | Countless itself, saved (`/probe`): with the window closed, `/run print(C_AddOnProfiler.GetAddOnMetric("Countless",4))`, then `/reload` and `/cl`. Expect: "Highest CPU spike" at least that number, and "Most memory in use" no lower than before | open |
 | 153 | Countless itself, memory unit (`/probe`): with the window open, `/run print(GetAddOnMemoryUsage("Countless"))`: the same number as "Memory in use", in KB (the window says MB from 1,024) | open |
 | 154 | Countless itself, cost (`/probe`): `/run local t=debugprofilestop() UpdateAddOnMemoryUsage() print(debugprofilestop()-t)`. Under about 5 ms is fine. A high cost also ends up in the saved "Highest CPU spike", since our own read is timed | open |
@@ -319,6 +319,14 @@ game" means an automated test proves it.
 | 163 | Hide stats from Countless (`/probe`): tick it too. Expect: the WoW box unticks itself and only rows with the WoW logo are left, plus "Gold from auction sales" without one while the game has no value for it | open |
 | 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player, open Character, then Social, Emotes. Expect: their stats show | open |
 | 165 | Settings page fits (`/probe`): `/cl`, the gear: all boxes are inside the window, nothing overlaps | open |
+| 166 | Performance button (`/probe`): open Countless. A red button at the bottom left with FPS, ping and MB, inside its edges, no category button behind it. Hover: labels for each | open |
+| 167 | Performance page (`/probe`): run around for a full minute, click the button: fifteen rows, no "--", lows not above highs. Pick another character: nothing on the page changes. Click the button again: Dashboard | open |
+| 168 | Which ping is which (`/probe`): hover the game's own menu button (it may list home and world latency) and compare with the page, or `/run print(GetNetStats())`: third = home, fourth = world. Compare FPS with Ctrl+R. If the game shows neither, say so and the labels stay neutral | open |
+| 169 | Hide performance (`/probe`): under Settings tick it: the button goes, and searching "memory" finds nothing of Countless's own. Untick: it's back | open |
+| 170 | Performance on the Dashboard (`/probe`): right-click "Memory in use" on the page, open the Dashboard: a tile. Left-click it: the page opens | open |
+| 171 | Performance while inspecting (`/probe`): `/cl inspect` a player: the button still shows, and the page shows your numbers | open |
+| 172 | FPS lows in the background (`/probe`): note both lowest FPS, stand still, tab out for a minute, come back: "Lowest FPS this session" hasn't changed | open |
+| 173 | Highs and lows kept (`/probe`): `/reload`: session highs and lows stay. Log out and in: they start over, the all-time ones stay | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
