@@ -177,56 +177,62 @@ local function clear()
   at(40)
 end
 
-t.test("the middle of three readings makes a high or a low, so one hiccup doesn't", function()
+-- The game's own FPS limit settings.
+local cvars = { useMaxFPSBk = "1", maxFPSBk = "30", useMaxFPS = "0", maxFPS = "120" }
+C_CVar = C_CVar or {}
+function C_CVar.GetCVar(name)
+  return cvars[name]
+end
+
+t.test("what the page shows as now is within the records, also standing still", function()
+  stand()
   game.onTaxi, mem.combat = false, false
   clear()
   t.eq(allTime("fpsHigh"), nil, "a save without the table")
-  move()
-  sample(51, 40)
-  sample(117, 50)
-  t.eq(session("fpsHigh"), nil, "two readings")
-  sample(125, 45)
-  t.eq(session("fpsHigh"), 117, "the middle one")
-  t.eq(session("fpsLow"), 117, "for both")
-  t.eq(session("pingHigh"), 45)
-  t.eq(session("pingLow"), 45)
-  clear()
-  for _ = 1, 3 do
-    sample(100, 40)
-  end
-  sample(500, 900) -- a hiccup
-  sample(100, 40)
-  sample(100, 40)
-  sample(5, 2) -- and one downwards
-  sample(100, 40)
-  sample(100, 40)
+  CountlessDB.performance = { fpsHigh = 133, fpsLow = 77, pingHigh = 24, pingLow = 21 }
+  CountlessCharDB.session.performance = { fpsHigh = 133, fpsLow = 77, pingHigh = 24, pingLow = 21 }
+  net.fps, net.world = 142, 26
+  t.eq(ns.FPS(), 142)
+  t.eq((ns.Ping()), 26)
   for _, get in ipairs({ session, allTime }) do
-    t.eq(get("fpsHigh"), 100)
-    t.eq(get("fpsLow"), 100)
-    t.eq(get("pingHigh"), 40)
-    t.eq(get("pingLow"), 40)
+    t.eq(get("fpsHigh"), 142, "shown, so counted")
+    t.eq(get("pingHigh"), 26)
   end
+  net.fps, net.world = 50, 18
+  ns.FPS()
+  ns.Ping()
+  t.eq(session("fpsLow"), 50)
+  t.eq(allTime("pingLow"), 18)
+  game.onTaxi = true
+  sample(150)
+  t.eq(session("fpsHigh"), 150, "also on a flight path, and without the window")
+  game.onTaxi = false
 end)
 
-t.test("a high is never below its low, whatever the readings", function()
-  math.randomseed(1)
+t.test("the game's background FPS limit is no record", function()
+  clear()
+  sample(100, 40)
+  sample(30)
+  sample(30.4)
   move()
-  for _ = 1, 20 do
-    clear()
-    for _ = 1, 30 do
-      sample(math.random(1, 300), math.random(1, 900))
-      for _, kind in ipairs({ "fps", "ping" }) do
-        for _, get in ipairs({ session, allTime }) do
-          local high, low = get(kind .. "High"), get(kind .. "Low")
-          t.eq(high == nil or high >= low, true, kind .. ": " .. tostring(high) .. " / " .. tostring(low))
-        end
-      end
-    end
-  end
+  sample(29.8) -- tabbed out while running or fighting
+  stand()
+  t.eq(session("fpsLow"), 100)
+  t.eq(session("pingLow"), 40, "ping counts there too")
+  sample(25)
+  t.eq(session("fpsLow"), 25, "a real low below the limit")
+  clear()
+  cvars.useMaxFPSBk = "0"
+  sample(30)
+  t.eq(session("fpsLow"), 30, "no background limit")
+  cvars.useMaxFPSBk, cvars.useMaxFPS, cvars.maxFPS = "1", "1", "30"
+  clear()
+  sample(30)
+  t.eq(session("fpsHigh"), 30, "the game itself is capped as low")
+  cvars.useMaxFPS, cvars.maxFPS = "0", "120"
 end)
 
 t.test("records saved the wrong way round are swapped back, good ones stay", function()
-  clear()
   CountlessDB.performance = { fpsHigh = 51, fpsLow = 117, pingHigh = 80, pingLow = 20 }
   CountlessCharDB.session.performance = { fpsHigh = 90, fpsLow = 30, pingHigh = 33, pingLow = 60 }
   wow.fire("PLAYER_ENTERING_WORLD", false, true) -- /reload
@@ -240,76 +246,34 @@ t.test("records saved the wrong way round are swapped back, good ones stay", fun
   t.eq(session("pingLow"), 33)
 end)
 
-t.test("FPS counts only while moving or fighting, and not on a flight path; ping always", function()
-  stand()
-  clear()
-  sample(100, 40)
-  sample(100, 40)
-  sample(100, 40)
-  t.eq(session("fpsLow"), nil, "standing still")
-  t.eq(session("pingLow"), 40)
-  mem.combat = true
-  sample(60)
-  sample(60)
-  sample(60)
-  t.eq(session("fpsLow"), 60, "fighting")
-  mem.combat = false
-  move()
-  game.onTaxi = true
-  sample(10)
-  sample(10)
-  sample(10)
-  t.eq(session("fpsLow"), 60, "on a flight path")
-  game.onTaxi = false
-  sample(10)
-  sample(10)
-  stand()
-  sample(10)
-  move()
-  sample(10)
-  t.eq(session("fpsLow"), 60, "a skipped reading starts over")
-end)
-
 t.test("ping counts from 40 s after a loading screen, FPS from 10 s", function()
-  move()
   clear()
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
-  move()
   for _ = 1, 7 do
     sample(100, 900) -- 5 to 35 s after: the loading screen's number
   end
   t.eq(session("fpsHigh"), 100, "FPS counts")
   t.eq(session("pingHigh"), nil, "ping doesn't yet")
   sample(100, 40)
-  sample(100, 40)
-  sample(100, 40)
   t.eq(session("pingHigh"), 40)
   t.eq(allTime("pingHigh"), 40)
 end)
 
 t.test("nothing around loading screens, and ping 0 is not measured yet", function()
-  move()
   clear()
-  sample(100, 40)
   wow.fire("PLAYER_LEAVING_WORLD")
   sample(5, 900)
-  sample(5, 900)
-  sample(5, 900)
-  t.eq(session("pingHigh"), nil, "during the loading screen")
+  t.eq(ns.FPS(), 5, "still shown")
+  t.eq(session("fpsLow"), nil, "during the loading screen")
+  t.eq(session("pingHigh"), nil)
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
-  move()
   sample(5, 900) -- 5 s after
-  t.eq(session("pingHigh"), nil, "just after it")
-  for _ = 1, 6 do
+  t.eq(session("fpsLow"), nil, "just after it")
+  for _ = 1, 8 do
     sample(100, 40)
   end
-  sample(100, 40)
-  sample(100, 40)
-  sample(100, 40)
   t.eq(session("pingHigh"), 40)
   t.eq(session("fpsLow"), 100)
-  sample(100, 0)
-  sample(100, 0)
   sample(100, 0)
   t.eq(session("pingLow"), 40, "ping 0")
   t.eq((ns.Ping()), nil)
@@ -317,10 +281,7 @@ t.test("nothing around loading screens, and ping 0 is not measured yet", functio
 end)
 
 t.test("/reload keeps the session, a login starts it over, all time survives both", function()
-  move()
   clear()
-  sample(100, 40)
-  sample(100, 40)
   sample(100, 40)
   wow.fire("PLAYER_ENTERING_WORLD", false, true)
   t.eq(session("fpsHigh"), 100, "after /reload")
@@ -410,7 +371,7 @@ t.test("a click opens the page, another goes back", function()
   t.eq(shown(), 15, "fifteen rows")
   t.eq(row("FPS now").value:GetText(), "100")
   t.eq(row("Ping now, home").value:GetText(), "28 ms")
-  t.eq(row("Highest ping of all time").value:GetText(), "40 ms")
+  t.eq(row("Highest world ping of all time").value:GetText(), "40 ms")
   t.eq(parts.summaryButton.selected:IsShown(), false)
   click(button)
   t.eq(parts.summary.frame:IsShown(), true, "the Dashboard")

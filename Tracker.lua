@@ -1434,11 +1434,6 @@ local function SampleMovement()
   C_Timer.After(SAMPLE_EVERY, SampleMovement)
 end
 
--- Whether the player is moving. False after a loading screen until that's known again.
-function ns.IsMoving()
-  return moving == true and not unsure
-end
-
 function handlers.PLAYER_STARTED_MOVING()
   moving, unsure = true, nil
   CheckFall()
