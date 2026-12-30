@@ -11,6 +11,7 @@ ns.DANGER = {
   DEADLY_FALL = 1.5, -- a shorter fall isn't taken to have killed
   LANDED_JUST = 0.5, -- seconds after landing in which a death is the fall's
   BREATH_LOW = 10, -- seconds of breath left that count as "nearly gone"
+  LOW_HEALTH_AGAIN = 10, -- a warning back within this many seconds is the same one
 }
 local DANGER = ns.DANGER
 
@@ -165,6 +166,42 @@ function ns.BeatingClose(alive)
   if alive and percent >= 100 then
     ns.Add("beatings")
     ns.SetMax("biggestBeating", percent)
+  end
+end
+
+-- Low health warnings ------------------------------------------------------------------------
+-- The game's own red warning (LowHealthFrame). The health it starts at isn't known to addons.
+
+local warningGone -- when the last warning went away
+local warningUnseen -- still on, only the interface is hidden
+local notLowHealth -- the frame is flashing for something else
+
+function ns.LowHealthShown(now, otherReason)
+  if warningUnseen then
+    warningUnseen = false
+    return
+  end
+  notLowHealth = otherReason
+  if otherReason or (warningGone and now - warningGone <= DANGER.LOW_HEALTH_AGAIN) then
+    return
+  end
+  ns.Add("lowHealth")
+end
+
+-- stillShown: the frame is still shown, so it was only hidden with the rest of the interface.
+function ns.LowHealthHidden(now, stillShown)
+  if stillShown then
+    warningUnseen = true
+  elseif not notLowHealth then
+    warningGone = now
+  end
+end
+
+-- The interface is back. A warning that ended while it was hidden fired no OnHide.
+function ns.LowHealthInterfaceBack(now, shown)
+  if warningUnseen and not shown then
+    warningUnseen = false
+    ns.LowHealthHidden(now, false)
   end
 end
 

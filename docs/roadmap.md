@@ -474,11 +474,13 @@ a Hardcore page lists them again with a Hall of the fallen. Five stacked pull re
 released before 2027-02-04.
 
 Built so far: falls, breath, fatigue and causes of death; risky fights, emergency buttons and PvP
-time; time without dying; the Hardcore page with the Hall of the fallen. Left out: Duels to the
-Death (the result message is unknown until seen on the PTR or live) and the low-health warning
-(waits for the owner's test).
+time; time without dying; the Hardcore page with the Hall of the fallen. Merged 2026-12-29
+(#113-#116), in 1.1.0. Left out: Duels to the Death (the result message is unknown until seen on
+the PTR or live).
 
-Merged 2026-12-29 (#113-#116), in 1.1.0. The low-health warning is what's left.
+The fifth, "Low health warnings" (2026-12-30, after the owner's test showed that a hook on the
+game's red warning runs): for the version after 1.1.0. It counts in and out of combat; the health
+it starts at is unknown.
 
 Known risk: if moving a dead character to another ruleset gives it a new GUID, its old and new
 entry both hold the game's lifetime numbers, and "All characters" counts them twice.
