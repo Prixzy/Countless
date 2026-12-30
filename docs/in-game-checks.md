@@ -320,7 +320,7 @@ game" means an automated test proves it.
 | 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player, open Character, then Social, Emotes. Expect: their stats show | open |
 | 165 | Settings page fits (`/probe`): `/cl`, the gear: all boxes are inside the window, nothing overlaps | open |
 | 166 | Performance button (`/probe`): open Countless. A red button at the bottom left with FPS, ping and MB, inside its edges, no category button behind it. Hover: labels for each | open |
-| 167 | Performance page (`/probe`): run around for a full minute, click the button: fifteen rows, no "--", lows not above highs. Pick another character: nothing on the page changes. Click the button again: Dashboard | open |
+| 167 | Performance page (`/probe`): run around for a minute and a half, click the button: fifteen rows, no "--", lows not above highs. Pick another character: nothing on the page changes. Click the button again: Dashboard | open |
 | 168 | Which ping is which (`/probe`): hover the game's own menu button (it may list home and world latency) and compare with the page, or `/run print(GetNetStats())`: third = home, fourth = world. Compare FPS with Ctrl+R. If the game shows neither, say so and the labels stay neutral | open |
 | 169 | Hide performance (`/probe`): under Settings tick it: the button goes, and searching "memory" finds nothing of Countless's own. Untick: it's back | open |
 | 170 | Performance on the Dashboard (`/probe`): right-click "Memory in use" on the page, open the Dashboard: a tile. Left-click it: the page opens | open |
