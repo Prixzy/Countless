@@ -15,8 +15,8 @@ local SAMPLE_EVERY, FPS_SETTLE, PING_SETTLE = 5, 10, 40 -- seconds
 
 local memory, memoryReadAt -- KB, and GetTime() of the last read
 local sampling -- whether the sampling chain is pending
-local fpsFrom, pingFrom = 0, 0 -- no readings before these GetTime()s: a loading screen
-local recentFPS, recentPing = {}, {} -- the last readings since one was skipped
+-- No records before these GetTime()s: a loading screen.
+local fpsFrom, pingFrom = math.huge, math.huge
 
 local function Number(v)
   if ns.IsReadable(v) and type(v) == "number" then
@@ -28,6 +28,44 @@ function ns.PerformanceHidden()
   return ns.Profile().hidePerformance and true or false
 end
 
+-- Highs and lows ------------------------------------------------------------------------------
+
+-- Every reading that is shown is also counted, so "now" is never outside the highest and lowest.
+local function Keep(records, kind, value)
+  local high, low = kind .. "High", kind .. "Low"
+  if not records[high] or value > records[high] then
+    records[high] = value
+  end
+  if not records[low] or value < records[low] then
+    records[low] = value
+  end
+end
+
+local function Record(kind, value)
+  -- This character's session (Tracker.lua clears it at login), and this computer's all time.
+  local session = CountlessCharDB.session
+  session.performance = session.performance or {}
+  CountlessDB.performance = CountlessDB.performance or {}
+  Keep(session.performance, kind, value)
+  Keep(CountlessDB.performance, kind, value)
+end
+
+local function CVar(name)
+  return C_CVar and C_CVar.GetCVar and tonumber(C_CVar.GetCVar(name))
+end
+
+-- Whether fps is the game's background FPS limit at work. No addon can ask whether the game is in
+-- the background (nothing in the kit's API reference), so a reading at that limit counts as one.
+-- A game capped as low in the foreground too is left alone, or it would never have a record.
+local function Background(fps)
+  local limit = CVar("useMaxFPSBk") == 1 and CVar("maxFPSBk")
+  if not limit or math.abs(fps - limit) > 1 then
+    return false
+  end
+  local cap = CVar("useMaxFPS") == 1 and CVar("maxFPS")
+  return not (cap and cap <= limit + 1)
+end
+
 -- Frames per second now, or nil.
 function ns.FPS()
   if ns.PerformanceHidden() or not GetFramerate then
@@ -35,6 +73,9 @@ function ns.FPS()
   end
   local fps = Number(GetFramerate())
   if fps and fps > 0 then
+    if GetTime() >= fpsFrom and not Background(fps) then
+      Record("fps", fps)
+    end
     return fps
   end
 end
@@ -47,7 +88,11 @@ function ns.Ping()
   end
   local _, _, home, world = GetNetStats()
   home, world = Number(home), Number(world)
-  return world and world > 0 and world or nil, home and home > 0 and home or nil
+  world = world and world > 0 and world or nil
+  if world and GetTime() >= pingFrom then
+    Record("ping", world)
+  end
+  return world, home and home > 0 and home or nil
 end
 
 local function ProfilerMetric(metric)
@@ -103,51 +148,26 @@ function ns.ReadMemory(force)
   end
 end
 
--- Highs and lows ------------------------------------------------------------------------------
-
--- A high and a low are both taken from the middle one of the last three readings, so that one
--- hiccup doesn't set an FPS record and a high is never below its low. Ping readings mostly repeat
--- the game's last number, so this filters little there.
-local function Keep(records, kind, value)
-  local high, low = kind .. "High", kind .. "Low"
-  if not records[high] or value > records[high] then
-    records[high] = value
-  end
-  if not records[low] or value < records[low] then
-    records[low] = value
-  end
-end
-
-local function Forget(recent)
-  for i = #recent, 1, -1 do
-    recent[i] = nil
-  end
-end
-
--- recent holds the last readings; a skipped one (nil) starts over.
-local function Record(kind, recent, value)
-  if not value then
-    Forget(recent)
+-- Reads both, which counts them, with the window closed too.
+local function Sample()
+  if ns.PerformanceHidden() then
+    sampling = false
     return
   end
-  recent[#recent + 1] = value
-  if #recent > 3 then
-    table.remove(recent, 1)
-  end
-  if #recent < 3 then
-    return
-  end
-  local a, b, c = recent[1], recent[2], recent[3]
-  local middle = math.max(math.min(a, b), math.min(math.max(a, b), c))
-  -- This character's session (Tracker.lua clears it at login), and this computer's all time.
-  local session = CountlessCharDB.session
-  session.performance = session.performance or {}
-  CountlessDB.performance = CountlessDB.performance or {}
-  Keep(session.performance, kind, middle)
-  Keep(CountlessDB.performance, kind, middle)
+  ns.FPS()
+  ns.Ping()
+  C_Timer.After(SAMPLE_EVERY, Sample)
 end
 
--- Records saved before the rule above could have a high below its low. Both numbers were read,
+-- Starts measuring, unless it already is or the player hid it.
+function ns.StartPerformanceSampling()
+  if not sampling and not ns.PerformanceHidden() then
+    sampling = true
+    C_Timer.After(SAMPLE_EVERY, Sample)
+  end
+end
+
+-- Records saved by an earlier rule could have a high below its low. Both numbers were read,
 -- so they only trade places.
 local function Repair(records)
   if not records then
@@ -161,47 +181,8 @@ local function Repair(records)
   end
 end
 
--- FPS counts only while the player moves or fights: the game limits it in the background, and
--- nothing says that the player tabbed out. Not on a flight path, where nobody has to be there.
-local function Playing()
-  if UnitOnTaxi and UnitOnTaxi("player") then
-    return false
-  end
-  return ns.IsMoving() or (InCombatLockdown and InCombatLockdown()) and true or false
-end
-
-local function Sample()
-  if ns.PerformanceHidden() then
-    sampling = false
-    Forget(recentFPS)
-    Forget(recentPing)
-    return
-  end
-  local fps, ping
-  local now = GetTime()
-  if now >= fpsFrom then
-    fps = Playing() and ns.FPS() or nil
-  end
-  if now >= pingFrom then
-    ping = ns.Ping()
-  end
-  Record("fps", recentFPS, fps)
-  Record("ping", recentPing, ping)
-  C_Timer.After(SAMPLE_EVERY, Sample)
-end
-
--- Starts measuring, unless it already is or the player hid it.
-function ns.StartPerformanceSampling()
-  if not sampling and not ns.PerformanceHidden() then
-    sampling = true
-    C_Timer.After(SAMPLE_EVERY, Sample)
-  end
-end
-
 function ns.PerformanceLeavingWorld()
   fpsFrom, pingFrom = math.huge, math.huge
-  Forget(recentFPS)
-  Forget(recentPing)
 end
 
 function ns.PerformanceEnteredWorld()
