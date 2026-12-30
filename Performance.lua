@@ -8,12 +8,14 @@ local addonName, ns = ...
 local SESSION_AVERAGE, PEAK = 0, 4
 -- UpdateAddOnMemoryUsage goes through every addon, so it isn't called more often than this.
 local MEMORY_EVERY = 30
--- Highs and lows: how often FPS and ping are measured, and how long after a loading screen.
-local SAMPLE_EVERY, SETTLE = 5, 10 -- seconds
+-- Highs and lows: how often FPS and ping are measured, and how long after a loading screen each
+-- counts again. The game works ping out only now and then (about every 30 s in other clients), so
+-- a number from the loading screen stays that long.
+local SAMPLE_EVERY, FPS_SETTLE, PING_SETTLE = 5, 10, 40 -- seconds
 
 local memory, memoryReadAt -- KB, and GetTime() of the last read
 local sampling -- whether the sampling chain is pending
-local quietUntil = 0 -- no readings before this GetTime(): a loading screen
+local fpsFrom, pingFrom = 0, 0 -- no readings before these GetTime()s: a loading screen
 local lastFPS, lastPing -- the previous reading, or nil if it was skipped
 
 local function Number(v)
@@ -104,7 +106,8 @@ end
 -- Highs and lows ------------------------------------------------------------------------------
 
 -- Keeps the lower of two readings in a row as a high and the higher of them as a low, so that
--- one hiccup doesn't set a record.
+-- one hiccup doesn't set an FPS record. Ping readings mostly repeat the game's last number, so
+-- this filters little there.
 local function Keep(records, kind, first, second)
   local high, low = kind .. "High", kind .. "Low"
   local lower, higher = math.min(first, second), math.max(first, second)
@@ -143,8 +146,11 @@ local function Sample()
     return
   end
   local fps, ping
-  if GetTime() >= quietUntil then
+  local now = GetTime()
+  if now >= fpsFrom then
     fps = Playing() and ns.FPS() or nil
+  end
+  if now >= pingFrom then
     ping = ns.Ping()
   end
   Record("fps", lastFPS, fps)
@@ -162,11 +168,11 @@ function ns.StartPerformanceSampling()
 end
 
 function ns.PerformanceLeavingWorld()
-  quietUntil, lastFPS, lastPing = math.huge, nil, nil
+  fpsFrom, pingFrom, lastFPS, lastPing = math.huge, math.huge, nil, nil
 end
 
 function ns.PerformanceEnteredWorld()
-  quietUntil = GetTime() + SETTLE
+  fpsFrom, pingFrom = GetTime() + FPS_SETTLE, GetTime() + PING_SETTLE
   ns.StartPerformanceSampling()
 end
 
