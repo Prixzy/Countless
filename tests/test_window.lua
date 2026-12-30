@@ -184,6 +184,27 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   local before = some
   ns.Add("jumps")
   t.eq(ns.ValueCounts(), before + 1, "a 0 that gets counted moves over")
+  local count, calls = ns.ValueCounts, 0
+  ns.ValueCounts = function()
+    calls = calls + 1
+    return count()
+  end
+  local realTime, later = GetTime, 1 -- only the window's clock moves: no session time passes
+  GetTime = function()
+    return realTime() + later
+  end
+  ns.RefreshWindow()
+  t.eq(calls, 0, "not counted again a second later")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(before), "the last number stays")
+  later = 11
+  ns.RefreshWindow()
+  t.eq(calls, 1, "counted again after 10 s")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(before + 1))
+  click(parts.categoryButtons[1])
+  click(parts.summaryButton)
+  t.eq(calls, 2, "and when the Dashboard is opened again")
+  GetTime = realTime
+  ns.ValueCounts = count
   ns.char.stats.jumps = nil
   local deaths = tile("Deaths")
   wow.tooltip = {}
@@ -731,6 +752,10 @@ t.test("hiding stats that are 0, on its own", function()
   t.eq(ns.IsZero(jumps, 2, false), false)
   t.eq(ns.IsZero(jumps, nil, true), false, "--")
   t.eq(ns.IsZero(spent, 0, false), true, "money")
+  t.eq(ns.IsZero(ns.METRIC_BY_ID.sessionTime, 0.4, false), true, "a time shown as 0s")
+  t.eq(ns.IsZero(ns.METRIC_BY_ID.sessionTime, 0.6, false), false)
+  t.eq(ns.IsZero({ format = "decimal" }, 0.04, false), true)
+  t.eq(ns.IsZero({ format = "decimal" }, 0.4, false), false)
   t.eq(ns.IsZero(ns.METRIC_BY_ID.zones, {}, false), true, "no names")
   t.eq(ns.IsZero(ns.METRIC_BY_ID.zones, { Elwynn = 1 }, false), false)
   t.eq(ns.IsZero(ns.METRIC_BY_ID.craftedItems, {}, false), false, "a top stat shows --")

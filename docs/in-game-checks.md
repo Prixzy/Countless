@@ -320,14 +320,14 @@ game" means an automated test proves it.
 | 164 | Inspecting with a box ticked (`/probe`): `/cl inspect` a player, open Character, then Social, Emotes. Expect: their stats show | open |
 | 165 | Settings page fits (`/probe`): `/cl`, the gear: all boxes are inside the window, nothing overlaps | open |
 | 166 | Performance button (`/probe`): open Countless. A red button at the bottom left with FPS, ping and MB, inside its edges, no category button behind it. Hover: labels for each | open |
-| 167 | Performance page (`/probe`): run around for half a minute, click the button: fifteen rows, no "--", lows not above highs. Pick another character: nothing on the page changes. Click the button again: Dashboard | open |
+| 167 | Performance page (`/probe`): run around for a full minute, click the button: fifteen rows, no "--", lows not above highs. Pick another character: nothing on the page changes. Click the button again: Dashboard | open |
 | 168 | Which ping is which (`/probe`): hover the game's own menu button (it may list home and world latency) and compare with the page, or `/run print(GetNetStats())`: third = home, fourth = world. Compare FPS with Ctrl+R. If the game shows neither, say so and the labels stay neutral | open |
 | 169 | Hide performance (`/probe`): under Settings tick it: the button goes, and searching "memory" finds nothing of Countless's own. Untick: it's back | open |
 | 170 | Performance on the Dashboard (`/probe`): right-click "Memory in use" on the page, open the Dashboard: a tile. Left-click it: the page opens | open |
 | 171 | Performance while inspecting (`/probe`): `/cl inspect` a player: the button still shows, and the page shows your numbers | open |
 | 172 | FPS lows in the background (`/probe`): note both lowest FPS, stand still, tab out for a minute, come back: "Lowest FPS this session" hasn't changed | open |
 | 173 | Highs and lows kept (`/probe`): `/reload`: session highs and lows stay. Log out and in: they start over, the all-time ones stay | open |
-| 174 | Hide stats that are 0 (`/probe`): tick it under Settings (the gear): all boxes stay inside the window, no row shows 0, rows with "--" stay, the Dashboard is unchanged. Untick: the 0s are back | open |
+| 174 | Hide stats that are 0 (`/probe`): tick it under Settings (the gear): all boxes stay inside the window, no stat row shows 0 (an opened Results row still lists numbers rolled 0 times), rows with "--" stay, the Dashboard is unchanged. Untick: the 0s are back | open |
 | 175 | Countless in numbers (`/probe`): four boxes on the Dashboard with readable labels, "From World of Warcraft" much higher than before. Hover "With a value": "Showing 0" and "Showing --", and the three add up to "Unique stats counted" | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests

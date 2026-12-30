@@ -165,10 +165,8 @@ function ns.IsZero(metric, value, noValue)
     end
     return true
   end
-  if metric.format == "distance" then
-    return (value or 0) < 0.5 -- shown rounded
-  end
-  return (value or 0) == 0
+  -- As shown, rounded: whole numbers, or one decimal.
+  return (value or 0) < (metric.format == "decimal" and 0.05 or 0.5)
 end
 
 -- The name with the biggest count (ties: the first key, as in the tooltip's list), or nil.
@@ -529,7 +527,8 @@ local function ClickGroup(metric, line)
     Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
       or "Hidden from its category in Settings")
   elseif line.isTile then
-    Text(group, GREEN, "Click to open its category")
+    Text(group, GREEN, metric.category == "Performance" and "Click to open the Performance page"
+      or "Click to open its category")
   elseif line.canExpand and metric.details then
     Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
   elseif line.canExpand then
@@ -1429,6 +1428,9 @@ local function CreateSummary()
   share:SetScript("OnLeave", HideTooltip)
   summary.share = share
   frame:Hide()
+  frame:SetScript("OnHide", function()
+    summary.values = nil -- counted anew the next time the Dashboard opens
+  end)
 end
 
 -- Shows or hides the teaser line and moves the tiles and counts to make room for it.
@@ -1487,9 +1489,14 @@ function RefreshSummary()
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
     tile.metric, tile.holder = metric, nil
+    -- A performance stat shows what its page shows: this computer's, whoever is picked.
+    local tileKey = key
+    if metric and metric.category == "Performance" then
+      tileKey = nil
+    end
     local value, holder, fromGame, name
     if metric then
-      value, holder, fromGame, name = ns.GetStat(key, metric.id)
+      value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
     local long = metric and (metric.format == "money" or metric.top or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
@@ -1498,7 +1505,7 @@ function RefreshSummary()
     end
     if metric then
       tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
-      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name))
+      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(tileKey, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
       tile:SetAlpha(1)
@@ -1518,7 +1525,12 @@ function RefreshSummary()
   summary.counts[1].value:SetText(ns.FormatNumber(total))
   summary.counts[2].value:SetText(ns.FormatNumber(own))
   summary.counts[3].value:SetText(ns.FormatNumber(fromGame))
-  local withValue, zeros, dashes = ns.ValueCounts()
+  -- Counting values reads every stat: when the Dashboard opens, then at most every 10 seconds.
+  local now = GetTime()
+  if not inspect and (not summary.values or now - summary.valuesAt >= 10) then
+    summary.values, summary.valuesAt = { ns.ValueCounts() }, now
+  end
+  local withValue, zeros, dashes = unpack(summary.values or { 0, 0, 0 })
   summary.counts[4].value:SetText(ns.FormatNumber(withValue))
   summary.counts[4].pairs = { { "Showing 0", ns.FormatNumber(zeros) }, { "Showing --", ns.FormatNumber(dashes) } }
   RefreshShare(key)
@@ -2272,6 +2284,7 @@ local function OnRemoveClick()
       label = label .. " (" .. char.ruleset .. ")"
     end
   end
+  summary.values = nil
   if ns.RemoveCharacter(key) then
     ns.Print("Removed " .. label .. ".")
   end
@@ -2647,6 +2660,7 @@ local function CreateWindow()
   window:Hide() -- before the scripts below: creating the window is not closing it
   menu:Hide()
   window:SetScript("OnShow", function()
+    summary.values = nil
     ns.ReadGameStats()
     -- Refresh now, then every second while open (session time and gold keep changing).
     refreshLoop = refreshLoop + 1

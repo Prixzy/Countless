@@ -11,13 +11,15 @@ character, or all of them, at the top, and a category on the left. Hover over a 
 since when it's been counted. Right-click a stat to put it on the Dashboard; a star marks the ones
 already there. The Dashboard also shows how much of your played time Countless was there for.
 `/cl help` lists the other commands.
+The button under the categories shows your FPS, ping and Countless's memory use. It opens a
+Performance page with their highs and lows, for this session and of all time on this computer.
 Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.
-The gear button beside the window's X opens "Settings": "Hide stats with no value", "Hide stats
-from WoW", "Hide stats from Countless", "Hide the minimap icon", and profiles. "From WoW" means
+The gear button beside the window's X opens "Settings": "Hide stats with no value", "Hide stats that are 0", "Hide stats
+from WoW", "Hide stats from Countless", "Hide performance", "Hide the minimap icon", and profiles. "From WoW" means
 the stats with the game's own number, also the ones Countless counts too, such as deaths. A
-profile is a named set of settings: the Dashboard picks and the three "Hide stats" boxes. Every character starts on "Default". Make one to give a character its own
+profile is a named set of settings: the Dashboard picks and the "Hide" boxes above the minimap one. Every character starts on "Default". Make one to give a character its own
 setup, or use one profile on several characters; the character you're logged in to decides which
 applies. The counted stats never depend on a profile.
 The "!" button beside the window's X opens "Coming next", the stats planned next. Missing a stat, or found a
