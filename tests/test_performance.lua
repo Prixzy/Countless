@@ -4,7 +4,7 @@ local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 local game = dofile("tests/support/game.lua")
 
-local cpu, mem = { [0] = 0.002, [4] = 9.5 }, { used = 812, updates = 0, combat = false }
+local cpu, mem = { [0] = 0.002, [4] = 9.5 }, { used = 812, updates = 0, combat = false, others = {} }
 local function install()
   C_AddOnProfiler = {
     IsEnabled = function() return true end,
@@ -14,7 +14,15 @@ local function install()
     end,
   }
   UpdateAddOnMemoryUsage = function() mem.updates = mem.updates + 1 end
-  GetAddOnMemoryUsage = function() return mem.used end
+  -- By name: Countless. By index: each of the addons, the first being Countless.
+  GetAddOnMemoryUsage = function(addon)
+    if type(addon) == "number" and addon > 1 then
+      return mem.others[addon - 1]
+    end
+    return mem.used
+  end
+  C_AddOns = C_AddOns or {}
+  C_AddOns.GetNumAddOns = function() return 1 + #mem.others end
 end
 function InCombatLockdown()
   return mem.combat
@@ -55,6 +63,26 @@ t.test("the live values and formats", function()
   t.eq(ns.FormatStat(memory, 1023.4), "1,023 KB")
   t.eq(ns.FormatStat(memory, 1023.7), "1.0 MB")
   t.eq(ns.FormatStat(memory, 3481.6), "3.4 MB")
+end)
+
+t.test("Countless's memory among all addons, from the same read", function()
+  mem.used, mem.others = 2048, { 122634, 340172 }
+  mem.updates = 0
+  ns.ReadMemory(true)
+  t.eq(mem.updates, 1, "no extra read")
+  t.eq(text("memoryShare", ns.charKey), "2.0 MB of 454 MB")
+  t.eq(text("memoryShare", nil), "2.0 MB of 454 MB")
+  mem.used, mem.others = 812, { 100 }
+  ns.ReadMemory(true)
+  t.eq(text("memoryShare", ns.charKey), "812 KB of 912 KB")
+  local secret = {}
+  issecretvalue = function(v) return v == secret end
+  mem.others = { secret }
+  ns.ReadMemory(true)
+  t.eq(dash("memoryShare", ns.charKey), true, "no total with one unreadable")
+  t.eq(text("memoryNow", ns.charKey), "812 KB")
+  issecretvalue, mem.others = nil, {}
+  ns.ReadMemory(true)
 end)
 
 t.test("memory is read at most every 30 s, and never in combat", function()
@@ -368,7 +396,7 @@ t.test("a click opens the page, another goes back", function()
   sample(100, 40)
   sample(100, 40)
   click(button)
-  t.eq(shown(), 15, "fifteen rows")
+  t.eq(shown(), 16, "sixteen rows")
   t.eq(row("FPS now").value:GetText(), "100")
   t.eq(row("Ping now, home").value:GetText(), "28 ms")
   t.eq(row("Highest world ping of all time").value:GetText(), "40 ms")
@@ -449,11 +477,11 @@ t.test("hidden: no button, page or search match, and nothing is read", function(
   CountlessDB.profiles.Default.hideWow = true
   CountlessDB.profiles.Default.hideOwn = false
   ns.RefreshWindow()
-  t.eq(shown(), 15, "the source boxes change nothing here")
+  t.eq(shown(), 16, "the source boxes change nothing here")
   CountlessDB.profiles.Default.hideWow, CountlessDB.profiles.Default.hideOwn = false, true
   CountlessDB.profiles.Default.hideEmpty = true
   ns.RefreshWindow()
-  t.eq(shown(), 15)
+  t.eq(shown(), 16)
   CountlessDB.profiles.Default.hideOwn, CountlessDB.profiles.Default.hideEmpty = false, false
   local page = parts.settings
   page.hidePerformanceCheck:SetChecked(true)

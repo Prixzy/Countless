@@ -89,6 +89,7 @@ a "Built" note is only there where it adds something.
 | Ping now (world, home); highest and lowest world ping, per session and of all time | `GetNetStats` | ✅ 🎮 | The same timer | Built. 🎮 which value is home and which world (check 168). |
 | CPU time per frame, highest CPU spike | `C_AddOnProfiler.GetAddOnMetric` (session average, peak) | ✅ | Window and logout | Built (Performance page, "Countless itself"). 🎮 that a profiler tick is a frame (check 151). |
 | Memory in use, most memory in use | `UpdateAddOnMemoryUsage` + `GetAddOnMemoryUsage` | ✅ 🎮 | At most every 30 s with the window open, and at logout | Built. 🎮 unit KB and cost (checks 153, 154). |
+| Memory among all addons ("2.0 MB of 454 MB") | `C_AddOns.GetNumAddOns` + `GetAddOnMemoryUsage` | ✅ 🎮 | Added up in the same read as Countless's memory | Built (Performance page, "Countless itself"). 🎮 matches the game's "AddOn Memory" (check 176). |
 
 ### Wealth
 

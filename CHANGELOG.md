@@ -15,7 +15,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - A PvP category, with honorable kills, duels (moved there from Combat) and battlegrounds.
 - A Hardcore page for Hardcore characters: this life, close calls, risky fights, falls, the Hardcore world and a Hall of the fallen with your characters that died. Self-Found is shown after the ruleset.
 - Counted on every character: falls and your longest fall (Travel); close calls with breath and fatigue, and what killed you when it was a fall, drowning or fatigue (Deaths); risky fights against elites and higher-level mobs, emergency buttons pressed and time flagged for PvP (Combat); time without dying and the most levels gained in one life (Deaths).
-- A button under the categories with your FPS, ping and Countless's memory use. It opens a Performance page with their highest and lowest, and the CPU time and memory Countless itself takes.
+- A button under the categories with your FPS, ping and Countless's memory use. It opens a Performance page with their highest and lowest, and the CPU time and memory Countless itself takes, with its memory next to what all your addons use together.
 - A Settings page, behind the gear beside the X: hide stats with no value, stats that are 0, stats from WoW or stats from Countless, hide performance or the minimap icon.
 - Profiles: named sets of settings and Dashboard picks, one per character or shared.
 - "With a value" under "Countless in numbers": how many stats show something.

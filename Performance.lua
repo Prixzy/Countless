@@ -14,6 +14,7 @@ local MEMORY_EVERY = 30
 local SAMPLE_EVERY, FPS_SETTLE, PING_SETTLE = 5, 10, 40 -- seconds
 
 local memory, memoryReadAt -- KB, and GetTime() of the last read
+local allMemory -- KB of all addons together, from the same read
 local sampling -- whether the sampling chain is pending
 -- No records before these GetTime()s: a loading screen.
 local fpsFrom, pingFrom = math.huge, math.huge
@@ -126,11 +127,32 @@ function ns.MemoryInUse()
   return memory
 end
 
+-- All addons' memory together as last read (ns.ReadMemory), or nil.
+function ns.MemoryOfAllAddons()
+  return allMemory
+end
+
+-- Adds up every addon's memory, as the game's own performance box does. nil if one can't be read.
+local function AllAddons()
+  if not (C_AddOns and C_AddOns.GetNumAddOns) then
+    return nil
+  end
+  local total = 0
+  for i = 1, C_AddOns.GetNumAddOns() do
+    local used = Number(GetAddOnMemoryUsage(i))
+    if not used then
+      return nil
+    end
+    total = total + used
+  end
+  return total
+end
+
 -- Reads the memory in use, at most every MEMORY_EVERY seconds unless forced, and never in combat:
 -- the last value stays. Saves the most seen as the character's record.
 function ns.ReadMemory(force)
   if ns.PerformanceHidden() then
-    memory, memoryReadAt = nil, nil -- not shown again until read anew
+    memory, memoryReadAt, allMemory = nil, nil, nil -- not shown again until read anew
     return
   end
   if not (UpdateAddOnMemoryUsage and GetAddOnMemoryUsage) or (InCombatLockdown and InCombatLockdown()) then
@@ -143,6 +165,7 @@ function ns.ReadMemory(force)
   memoryReadAt = now
   UpdateAddOnMemoryUsage()
   memory = Number(GetAddOnMemoryUsage(addonName))
+  allMemory = AllAddons()
   if memory then
     ns.SetMax("memoryPeak", memory)
   end
