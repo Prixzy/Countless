@@ -50,7 +50,9 @@ end
 
 -- Skills --------------------------------------------------------------------
 
--- "Your skill in %s has increased to %d." Weapon skills use the same string.
+-- "Your skill in %s has increased to %d." Weapon skills use the same string. The game hides the
+-- message in boss fights, so the last rank seen of each skill is saved (CountlessCharDB.skillRanks)
+-- and the next readable message counts the points in between.
 function ns.OnSkillMessage(message)
   message = Text(message)
   if not message then
@@ -59,8 +61,15 @@ function ns.OnSkillMessage(message)
   local pattern, order = ns.GlobalPattern("SKILL_RANK_UP", 2)
   local args = pattern and ns.MatchMessage(message, pattern, order)
   if args and args[1] then
-    ns.Add("skillUps")
-    ns.AddKeyed("skillNames", args[1])
+    local name, rank = args[1], tonumber(args[2])
+    local ranks = CountlessCharDB.skillRanks or {}
+    CountlessCharDB.skillRanks = ranks
+    local last = ranks[name]
+    -- A first message, or a skill that was unlearned (a lower rank), counts one.
+    local points = last and rank and rank > last and rank - last or 1
+    ranks[name] = rank
+    ns.Add("skillUps", points)
+    ns.AddKeyed("skillNames", name, points)
   end
 end
 

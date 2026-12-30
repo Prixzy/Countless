@@ -123,7 +123,7 @@ a "Built" note is only there where it adds something.
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while dead, without control, falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | Not counted by Countless: the window shows the game's statistic (349). The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Most flown routes, most visited flight masters | `TakeTaxiNode` hook + `TaxiNodeName` / `TaxiNodeGetType`, counted once `UnitOnTaxi` turns true | 🆕 / ✅ 🎮 | Rare | Planned after 1.0.0 (roadmap, "Flight routes and flight masters"). Two keyed stats, names in the client's language. |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
@@ -210,7 +210,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
+| ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret (boss fights): the points are added at that skill's next readable message, from the saved rank. |
 | Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
 | Most crafted item | `TRADE_SKILL_ITEM_CRAFTED_RESULT`: `data.itemID`, `data.quantity` | ✅ | Rare | Built: saved as `stats.craftedItems[item ID]`; the name from `C_Item.GetItemNameByID` when shown. |
 | Ore veins mined, herbs picked, creatures skinned | `UNIT_SPELLCAST_SUCCEEDED` (player) + `GetLootSourceInfo` | 🎮 | Rare | Built (`Tracker.lua`): one per vein, herb or corpse, by the loot source's GUID, so several swings count once. Every client language. Mining 3564 and skinning 8618 seen on Forever. |
@@ -234,7 +234,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
 | Whispers sent | `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM` | ✅ | Rare | Count only. Built in PR #15 (owner, 2026-12-19). |
 | Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
-| Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | Joined only: leaving isn't counted (roadmap, batch B). |
+| Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | Joined only, once someone else is in the group: leaving isn't counted (roadmap, batch B). |
 | Party invites received | `PARTY_INVITE_REQUEST` | ✅ | Rare | |
 | Trades (windows opened) | `TRADE_SHOW` | ✅ | Rare | |
 | Trades completed / cancelled | `UI_INFO_MESSAGE` equal to `ERR_TRADE_COMPLETE` = completed; `TRADE_CLOSED` with no such message within 1 s = cancelled | ✅ | Rare | Works in every client language (the game's own string). In game (2026-12-19): "Trade complete." comes as `UI_INFO_MESSAGE` after both `TRADE_CLOSED`s (check 60 OK). Built in PR #15 (owner, 2026-12-19). |

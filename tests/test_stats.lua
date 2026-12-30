@@ -233,6 +233,7 @@ t.test("rare events: one count each", function()
     TRADE_SHOW = "trades",
     RESURRECT_REQUEST = "resurrectOffers",
   }
+  GetNumGroupMembers = function() return 2 end -- someone else is in the group
   for event, id in pairs(events) do
     wow.fire(event)
     t.eq(stat(id), 1, id)

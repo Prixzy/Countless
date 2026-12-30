@@ -34,10 +34,10 @@ t.test("the pattern comes from the client's format string", function()
   t.eq(ns.RollPattern("%s rolls"), nil, "not four values")
 end)
 
-t.test("the player's rolls are saved, by first name or with the surname", function()
-  roll("Prixzy", 77, 1, 100)
+t.test("the player's rolls are saved, by first name and surname", function()
+  roll("Prixzy Ashveil", 77, 1, 100)
   roll("Prixzy Ashveil", 1, 1, 100)
-  roll("Prixzy", 100, 1, 100)
+  roll("Prixzy Ashveil", 100, 1, 100)
   roll("Prixzy-Forever", 50, 1, 100) -- the game never adds your own realm: someone else
   local r = rolls()["1-100"]
   t.eq(r.n, 3, "three rolls")
@@ -52,8 +52,8 @@ t.test("other players' rolls, other messages and secret messages are ignored", f
   roll("Prixzyy", 50, 1, 100)
   roll("Prixzy Other", 50, 1, 100)
   wow.fire("CHAT_MSG_SYSTEM", "You are now away.")
-  wow.fire("CHAT_MSG_SYSTEM", "Prixzy rolls 500 (1-100)") -- impossible
-  local message = "Prixzy rolls 50 (1-100)"
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil rolls 500 (1-100)") -- impossible
+  local message = "Prixzy Ashveil rolls 50 (1-100)"
   _G.issecretvalue = function(v)
     return v == message
   end
@@ -66,19 +66,19 @@ end)
 t.test("a positional format string (another language) works too", function()
   RANDOM_ROLL_RESULT = "%1$s würfelt. Ergebnis: %2$d (%3$d-%4$d)"
   ns.ResetRollPattern()
-  wow.fire("CHAT_MSG_SYSTEM", "Prixzy würfelt. Ergebnis: 42 (1-100)")
+  wow.fire("CHAT_MSG_SYSTEM", "Prixzy Ashveil würfelt. Ergebnis: 42 (1-100)")
   t.eq(rolls()["1-100"][42], 1, "counted")
   RANDOM_ROLL_RESULT = "%s rolls %d (%d-%d)"
   ns.ResetRollPattern()
 end)
 
 t.test("narrow ranges count each number; wide ranges keep a summary", function()
-  roll("Prixzy", 700, 1, 1000)
-  roll("Prixzy", 700, 1, 1000)
-  roll("Prixzy", 5, 5, 5)
-  roll("Prixzy", 1, 1, 100000)
-  roll("Prixzy", 100000, 1, 100000)
-  roll("Prixzy", 400, 1, 100000)
+  roll("Prixzy Ashveil", 700, 1, 1000)
+  roll("Prixzy Ashveil", 700, 1, 1000)
+  roll("Prixzy Ashveil", 5, 5, 5)
+  roll("Prixzy Ashveil", 1, 1, 100000)
+  roll("Prixzy Ashveil", 100000, 1, 100000)
+  roll("Prixzy Ashveil", 400, 1, 100000)
   t.eq(rolls()["1-1000"][700], 2, "1,000 numbers: per number")
   t.eq(rolls()["5-5"][5], 1, "one-number range")
   local wide = rolls()["1-100000"]
@@ -108,7 +108,7 @@ end)
 t.test("the number of ranges is capped; 1-100 stays", function()
   local cap = ns.ROLLS.MAX_RANGES
   for i = 1, cap + 5 do
-    roll("Prixzy", 2, 2, 2 + i)
+    roll("Prixzy Ashveil", 2, 2, 2 + i)
   end
   local count = 0
   for _ in pairs(rolls()) do

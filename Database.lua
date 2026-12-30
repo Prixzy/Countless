@@ -50,6 +50,8 @@
 --     corpse run, not a new entry
 --   playedAt = time() the /played total (game.sessionTime) was last brought up to date
 --   dead = true while a counted death isn't over, so the game sending it again doesn't count
+--   joiningGroup = true from GROUP_JOINED until someone else is in the group (Tracker.lua)
+--   skillRanks = { [skill name] = the last rank seen }, forgotten at each login (Messages.lua)
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 --   gathered = the last 20 each of veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
