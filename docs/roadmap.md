@@ -477,7 +477,7 @@ time; time without dying; the Hardcore page with the Hall of the fallen. Left ou
 Death (the result message is unknown until seen on the PTR or live) and the low-health warning
 (waits for the owner's test).
 
-Merged 2026-12-29 (#113-#116), not released. The low-health warning is what's left.
+Merged 2026-12-29 (#113-#116), in 1.1.0. The low-health warning is what's left.
 
 Known risk: if moving a dead character to another ruleset gives it a new GUID, its old and new
 entry both hold the game's lifetime numbers, and "All characters" counts them twice.
@@ -553,6 +553,11 @@ A page in the window, like the Dashboard (opened by the "!" button beside the X)
   list holds only stats, so neither has a button there.
 - Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
   `/countless help` pointing to the page.
+
+### 1.1.0
+
+Prepared 2026-12-30: everything merged since 1.0.0 (#108 onwards). Pushing the tag `v1.1.0` releases it.
+It isn't tagged before the important `/probe` checks have passed on that version.
 
 ### Before the first release (1.0.0)
 
