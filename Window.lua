@@ -777,9 +777,9 @@ local function SetStripe(stripe, light)
   stripe:Show()
 end
 
--- A line of grey text in the middle, when there are no rows to show.
+-- A line of pale text in the middle, when there are no rows to show.
 local function SetMessage(line, text)
-  SetHeader(line, GREY .. text .. "|r")
+  SetHeader(line, SOFT .. text .. "|r")
   ShowBanner(line, false)
   line.title:Show()
 end
@@ -1750,14 +1750,14 @@ local function CreateSettings()
     ns.RefreshWindow()
   end)
   settings.list = Below(list, 6)
-  Line("GameFontDisableSmall", "Click a profile to use it on this character.", 4)
+  Line("GameFontHighlightSmall", "Click a profile to use it on this character.", 4)
 
   local label = Line("GameFontNormal", "New profile:", 14)
   settings.nameBox = CreateNameBox(frame)
   settings.nameBox:SetPoint("LEFT", label, "RIGHT", 12, 0)
   settings.create = ns.CreateButton(frame, 80, "Create", CreateProfileFromBox)
   settings.create:SetPoint("LEFT", settings.nameBox, "RIGHT", 8, 0)
-  settings.message = Line("GameFontDisableSmall", NAME_HINT, 8)
+  settings.message = Line("GameFontHighlightSmall", NAME_HINT, 8)
   settings.delete = Below(ns.CreateButton(frame, 160, "Delete profile", OnDeleteClick), 8)
 
   Line("GameFontNormal", "Saved in this profile", 16)
@@ -1875,29 +1875,22 @@ local function CreateScroll(name, parent, width)
 end
 
 -- Texts stacked under each other from the top of parent, so none overlaps.
--- Add(fontObject, text, gap, x): x is the indent from the page's left margin.
--- Height() is what the texts and gaps take, from the top of parent. Each text is added to texts.
+-- Each text is added to texts.
 local function TextStack(parent, width, texts)
   local last
-  local lastX = 0 -- the last one's indent: each is placed relative to it
-  local height = 0
 
-  local function Add(fontObject, text, gap, x)
-    x = x or 0
+  local function Add(fontObject, text, gap)
     local fs = parent:CreateFontString(nil, "OVERLAY", fontObject)
     if last then
-      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x - lastX, -gap)
+      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
     else
-      gap = 8
-      fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -gap)
+      fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -8)
     end
-    fs:SetWidth(width - 24 - x)
+    fs:SetWidth(width - 24)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
-    local textHeight = fs:GetStringHeight()
-    height = height + gap + (textHeight and textHeight > 0 and textHeight or 14)
     texts[#texts + 1] = fs
-    last, lastX = fs, x
+    last = fs
     return fs
   end
 
@@ -1907,7 +1900,7 @@ local function TextStack(parent, width, texts)
     last = frame
   end
 
-  return Add, AddFrame, function() return height end
+  return Add, AddFrame
 end
 
 -- Same place and style as the summary. The planned stats scroll.
@@ -1984,7 +1977,7 @@ local function CreateFeedback()
     AddBox(box, 4)
     feedback.boxes[#feedback.boxes + 1] = box
   end
-  AddItem("GameFontDisableSmall", "Click an address, then press Ctrl+C to copy it.", 14)
+  AddItem("GameFontHighlightSmall", "Click an address, then press Ctrl+C to copy it.", 14)
 
   frame:Hide()
   frame:SetScript("OnHide", ClearFeedbackFocus) -- or the keyboard stays captured
@@ -2023,6 +2016,7 @@ local function CreateFrameButton(close, icon, name, info, onClick)
 end
 
 local function ShowComing()
+  menu:Hide()
   selectedCategory = COMING
   ns.ClearSearch()
   scrollFrame:SetVerticalScroll(0)
@@ -2031,6 +2025,7 @@ local function ShowComing()
 end
 
 local function ShowSettings()
+  menu:Hide()
   selectedCategory = SETTINGS
   settings.offset = 0
   DisarmDelete()
@@ -2057,6 +2052,7 @@ function ns.TogglePerformance()
 end
 
 local function ShowFeedback()
+  menu:Hide()
   selectedCategory = ns.FEEDBACK_PAGE
   ns.ClearSearch()
   ns.RefreshWindow()
