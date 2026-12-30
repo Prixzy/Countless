@@ -2,7 +2,7 @@
 --   lua5.1 tests/test_lowhealth.lua
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
-dofile("tests/support/game.lua")
+local game = dofile("tests/support/game.lua")
 
 -- A frame as the game's: hooks run when it shows and hides.
 local function hookable()
@@ -24,6 +24,9 @@ end
 
 LowHealthFrame = hookable()
 WorldMapFrame = hookable()
+function WorldMapFrame:IsMaximized()
+  return self.maximized
+end
 UIParent.HookScript = function(_, name, fn)
   if name == "OnShow" then
     UIParent.back = fn
@@ -124,23 +127,50 @@ t.test("healed while the interface was hidden: the next warning counts", functio
   heal()
 end)
 
-t.test("the red flash for combat with the world map up isn't low health", function()
+t.test("the red flash under a full-screen map isn't low health, also before lockdown", function()
   later(60)
   local before = count()
-  inCombat, WorldMapFrame.shown = true, true
-  warn()
+  WorldMapFrame.shown, WorldMapFrame.maximized = true, true
+  warn() -- at PLAYER_REGEN_DISABLED, InCombatLockdown() is still false
   t.eq(count(), before, "not counted")
   heal()
   WorldMapFrame.shown = false
   warn()
   t.eq(count(), before + 1, "a real one right after counts")
   heal()
+end)
+
+t.test("the small map doesn't hide a real warning", function()
   later(60)
-  inCombat, WorldMapFrame.shown = false, true
+  local before = count()
+  inCombat, WorldMapFrame.shown, WorldMapFrame.maximized = true, true, false
   warn()
-  t.eq(count(), before + 2, "map open out of combat")
+  t.eq(count(), before + 1, "counted")
   heal()
-  WorldMapFrame.shown = false
+  inCombat, WorldMapFrame.shown = false, false
+end)
+
+t.test("without IsMaximized any shown map is taken as full screen", function()
+  later(60)
+  local before, method = count(), WorldMapFrame.IsMaximized
+  WorldMapFrame.IsMaximized, WorldMapFrame.shown = nil, true
+  warn()
+  t.eq(count(), before, "not counted")
+  heal()
+  WorldMapFrame.IsMaximized, WorldMapFrame.shown = method, false
+end)
+
+t.test("a flash while dead or a ghost isn't counted", function()
+  later(60)
+  local before = count()
+  game.dead = true
+  warn()
+  t.eq(count(), before, "not counted")
+  heal()
+  game.dead = false
+  warn()
+  t.eq(count(), before + 1, "alive again")
+  heal()
 end)
 
 t.test("an unreadable IsShown is taken as gone", function()

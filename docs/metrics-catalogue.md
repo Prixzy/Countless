@@ -176,7 +176,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Boss encounters / boss kills | `ENCOUNTER_START`, `ENCOUNTER_END` (success flag) | ✅ | Rare | |
 | Fights against elites, mobs 3+ levels above, highest level mob | the target in combat: `UnitClassification`, `UnitLevel`, `UnitThreatSituation` | ✅ 🎮 | Rare | Built (`Dangers.lua`). Only mobs you target (check 145). |
 | Took more damage than your health, and lived; biggest beating | damage meter growth after the fight ÷ `UnitHealthMax` | ✅ 🎮 | Rare | Built. Healing isn't subtracted. Only fights outside a group (`IsInGroup`); a fight with a duel in it is skipped. Does the meter include absorbed damage? (check 146) |
-| Low health warnings | hooks on `LowHealthFrame`'s `OnShow`/`OnHide` | 🎮 | Rare | Built. The health it starts at is unknown. Nothing with the flash turned off (`doNotFlashLowHealthWarning`). A flash in combat with the world map up isn't counted (check 177) |
+| Low health warnings | hooks on `LowHealthFrame`'s `OnShow`/`OnHide` | 🎮 | Rare | Built. The health it starts at is unknown. Nothing with the flash turned off (`doNotFlashLowHealthWarning`). Not counted: a flash while the full-screen world map is up (also a real one), or while dead or a ghost (check 177) |
 | Emergency buttons | `UNIT_SPELLCAST_SUCCEEDED` in combat | ✅ 🎮 | Frequent | Built. 12 abilities by ID and the base spell's name (check 147). |
 | Time flagged for PvP | `UNIT_FACTION` + `UnitIsPVP` | ✅ | Rare | Built (check 148). |
 | Times crowd-controlled | `LOSS_OF_CONTROL_ADDED` | ✅ | Moderate | |

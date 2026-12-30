@@ -691,8 +691,9 @@ local function UpdateTimers()
   UpdateFlight()
 end
 
--- Low health warnings (Dangers.lua). The game flashes the same frame in combat with the world map
--- up (the screenEdgeFlash setting): a flash then can't be told apart, so it isn't counted.
+-- Low health warnings (Dangers.lua). The game also flashes this frame for combat under the
+-- full-screen world map (the screenEdgeFlash setting): a flash then can't be told apart, so it
+-- isn't counted. InCombatLockdown() is still false when that flash starts, so it isn't asked.
 local function HookLowHealth()
   local warning = LowHealthFrame
   if not (warning and warning.HookScript) then
@@ -701,9 +702,16 @@ local function HookLowHealth()
   local function Shown()
     return Flag(warning:IsShown())
   end
+  local function FullScreenMap()
+    local map = WorldMapFrame
+    if not (map and Flag(map:IsShown())) then
+      return false
+    end
+    return not map.IsMaximized or Flag(map:IsMaximized())
+  end
   warning:HookScript("OnShow", function()
-    local mapFlash = InCombatLockdown() and WorldMapFrame and Flag(WorldMapFrame:IsShown())
-    ns.LowHealthShown(GetTime(), mapFlash and true or false)
+    -- Dead or a ghost (1 health) isn't a close call either.
+    ns.LowHealthShown(GetTime(), FullScreenMap() or Flag(UnitIsDeadOrGhost("player")))
   end)
   warning:HookScript("OnHide", function()
     ns.LowHealthHidden(GetTime(), Shown())

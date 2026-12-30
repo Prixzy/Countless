@@ -156,8 +156,9 @@ death log's `cause`; the death the game resends at login isn't counted.
 **Low health warnings** (`Tracker.lua`, `Dangers.lua`): at `PLAYER_LOGIN`, `OnShow` and `OnHide` of
 the game's `LowHealthFrame` are hooked. A warning back within `ns.DANGER.LOW_HEALTH_AGAIN` (10 s)
 is the same one. An `OnHide` with the frame still shown means only the interface was hidden (Alt+Z,
-a cinematic); `UIParent`'s `OnShow` catches a warning that ended meanwhile. The game flashes the
-same frame in combat with the world map up, so a flash then isn't counted.
+a cinematic); `UIParent`'s `OnShow` catches a warning that ended meanwhile. The game also flashes
+the frame for combat under the full-screen world map, so nothing is counted while `WorldMapFrame`
+is shown and maximized (a real warning starting then is missed), nor while dead or a ghost.
 
 **Risky fights** (`Tracker.lua`): at `PLAYER_REGEN_DISABLED`, a second later and at
 `PLAYER_TARGET_CHANGED` in combat, the target counts if it isn't a player and
