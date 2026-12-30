@@ -53,8 +53,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 - `CountlessDB` (account): `schemaVersion`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`): both the same for every
-  character; `profiles[name] = { hideEmpty, summary, inspectSummary }` (the window hides stats with
-  no value; the Dashboard page's stat IDs; the same for inspected players; the picks are absent
+  character; `profiles[name] = { hideEmpty, hideWow, hideOwn, summary, inspectSummary }` (the window
+  hides stats with no value, and by where the number comes from; the Dashboard page's stat IDs; the same for inspected players; the picks are absent
   until changed), where "Default" always exists; `chars[GUID].profile` (missing or unknown:
   Default). A step that renames or removes a stat must go through every profile's picks.
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
@@ -345,7 +345,19 @@ banners and no category button is lit. Clicking a category clears it. The text i
 "Hide stats with no value" (the profile's `hideEmpty`, off by default) hides those rows, and the
 per-character rows without a value under an expanded stat. A section with nothing left
 loses its banner. With no rows at all, one grey line says why ("No stats match", "No
-matching stats have a value yet", "No stats with a value yet").
+matching stats have a value yet", "Matching stats are hidden in Settings", "No stats with a
+value yet").
+
+"Hide stats from WoW" and "Hide stats from Countless" (the profile's `hideWow` and `hideOwn`) hide
+by where the number comes from (`ns.SourceHidden`): WoW's is a metric with `gameOnly`, `game` or
+`gameSource`, also when Countless counts it too; the rest are Countless's. Ticking one unticks the
+other, and both set (an edited profile) counts as neither. They apply to the category pages, the
+Hardcore page and search, not to the Dashboard or "Countless in numbers", and never while
+inspecting. A category or Hardcore button with nothing left is greyed ("Its stats are hidden in
+Settings."). The Dashboard tile of a hidden stat says "Hidden from its category in Settings" and
+its left-click does nothing.
+
+`Window.lua`'s main chunk is at Lua 5.1's limit of 200 locals: add functions to `ns` there.
 
 ## Category list and character menu
 
@@ -360,10 +372,10 @@ viewed character is in sight.
 
 The third button beside the X (a gear, `Media/settings.tga`) opens it in the stats' place, like
 "Coming next". It is about the logged-in character, whoever the window shows: the profiles with who
-uses each (click one to use it; more than 12 scroll with the mouse wheel; a `|` is escaped), a name
+uses each (click one to use it; more than 10 scroll with the mouse wheel; a `|` is escaped), a name
 box filled with the character's name and "Create" (a copy of the profile in use; an empty, taken or
 over-long name says why), "Delete profile" (a second click within 5 seconds; grey for Default), "Hide
-stats with no value" (saved in the profile) and "Hide the minimap icon" (`settings.minimap.hide`,
+stats with no value", "Hide stats from WoW" and "Hide stats from Countless" (saved in the profile) and "Hide the minimap icon" (`settings.minimap.hide`,
 the same for every character, changed through `ns.SetMinimapButtonShown` like `/cl minimap`). The
 refresh never overwrites a name being typed; leaving the page or closing the window releases the
 keyboard and disarms Delete.
