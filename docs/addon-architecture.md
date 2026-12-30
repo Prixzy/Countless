@@ -365,6 +365,8 @@ ticks reads Countless's CPU and memory (`Performance.lua`, memory at most every 
 
 ## Known issues
 
+- A skill point the game hides is lost if that skill had no readable message since login, or if
+  you log out before its next one.
 - Every login prints the /played line in chat (the answer to Countless's request).
 - A `/reload` before that answer arrives asks again, so the line prints once more.
 - After a `/reload` as an unreleased corpse, if the character is resurrected and no event says

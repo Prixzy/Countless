@@ -829,15 +829,23 @@ function handlers.PLAYER_XP_UPDATE(unit)
     ResetXP()
     return
   end
+  -- Nothing gained yet: the maximum may already be the next level's, so keep the old one.
+  if xp == lastXP then
+    return
+  end
   local xpMax = UnitXPMax("player")
   -- A level-up: the XP dropped, or a gain bigger than the level bar left it higher than before
   -- under a new maximum.
   local newBar = ns.IsReadable(xpMax) and ns.IsReadable(lastXPMax) and lastXPMax and lastXPMax > 0
     and xpMax ~= lastXPMax
-  if xp < lastXP or (newBar and xp > lastXP) then
+  if xp < lastXP or newBar then
     -- The rest of the old level, plus what's into the new one.
     ns.Add("xp", math.max(0, (lastXPMax or lastXP) - lastXP) + xp)
-  elseif xp > lastXP then
+    -- The same maximum as before may still be the old level's: don't keep it.
+    if not newBar then
+      xpMax = nil
+    end
+  else
     ns.Add("xp", xp - lastXP)
   end
   lastXP, lastXPMax = xp, xpMax

@@ -29,7 +29,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 ### Fixed
 
 - "Groups joined" no longer counts an invite of yours that was declined.
-- Skill-ups the game hides, as in boss fights, are added at that skill's next message.
+- Skill-ups the game hides, as in boss fights, are usually added at that skill's next message.
 - A spirit release after a `/reload` as a corpse counts.
 - Pressing jump while lying dead or stunned no longer counts as a jump.
 - "XP gained" counts all of a gain that's bigger than a full level bar.

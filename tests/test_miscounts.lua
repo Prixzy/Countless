@@ -198,10 +198,10 @@ local function xp(level, value, max)
 end
 
 t.test("a gain bigger than a full level bar counts in full", function()
-  xp(1, 100, 400)
+  xp(1, 101, 400) -- not the XP at login, or the event is skipped
   local before = stat("xp")
-  xp(2, 200, 900)
-  t.eq(stat("xp"), before + 500, "300 left of level 1, 200 into level 2")
+  xp(2, 201, 900)
+  t.eq(stat("xp"), before + 500, "299 left of level 1, 201 into level 2")
 end)
 
 t.test("a new XP maximum with the old XP isn't a gain", function()
@@ -209,6 +209,22 @@ t.test("a new XP maximum with the old XP isn't a gain", function()
   local before = stat("xp")
   xp(3, 800, 1400)
   t.eq(stat("xp"), before, "nothing yet")
+end)
+
+t.test("an old XP maximum at a level-up doesn't count the old level again", function()
+  xp(3, 390, 400)
+  local before = stat("xp")
+  xp(4, 20, 400) -- 10 left of the old level, 20 into the new
+  xp(4, 70, 900)
+  t.eq(stat("xp"), before + 80, "30, then 50")
+end)
+
+t.test("a new XP maximum ahead of the XP doesn't count twice", function()
+  xp(4, 800, 900)
+  local before = stat("xp")
+  xp(5, 800, 1400)
+  xp(5, 50, 1400)
+  t.eq(stat("xp"), before + 150, "100 left of the old level, 50 into the new")
 end)
 
 t.test("an XP maximum of 0 at login counts nothing extra", function()

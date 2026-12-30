@@ -41,7 +41,7 @@ ns.ABOUT = {
 
   -- Skills
   skillUps = { "Times a profession or weapon skill went up. Open the row to see each skill.",
-    "Points the game hides, as in boss fights, are added at that skill's next message." },
+    "Points the game hides, as in boss fights, are usually added at that skill's next message." },
   spellsLearned = { "Spells and abilities learned." },
   itemsCrafted = { "Items made with a profession.", "Counts the number you get: a stack of 5 is 5." },
   craftedItems = { "The item you've made the most of. Open the row to see every item.",
