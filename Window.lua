@@ -28,10 +28,8 @@ local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
 local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
--- The buttons beside the X ("Settings", "Coming next" and "Feedback"): an icon, widening on hover to show
--- the button's name.
+-- The buttons beside the X ("Settings", "Coming next" and "Feedback"): an icon, with a tooltip.
 local FRAME_BUTTON_WIDTH, FRAME_BUTTON_ICON = 24, 14
-local FRAME_BUTTON_GAP, FRAME_BUTTON_PADDING = 5, 10 -- icon to name; after the name
 local FEEDBACK_ICON = "Interface\\AddOns\\Countless\\Media\\feedback"
 local FEEDBACK_WIDTH = 385 -- the feedback popup
 local SETTINGS_ICON = "Interface\\AddOns\\Countless\\Media\\settings"
@@ -1984,25 +1982,9 @@ end
 
 -- Frame buttons ----------------------------------------------------------------------------
 
-local function CollapseFrameButton(button)
-  button.label:Hide()
-  button:SetWidth(FRAME_BUTTON_WIDTH)
-end
-
--- Widens the button (to the left: it hangs by its right edge) to show its name. All widen to
--- the longest name's width, so the one the mouse moves onto next is always under it.
-local function ExpandFrameButton(button)
-  local widest = 0
-  for _, other in ipairs(frameButtons) do
-    widest = math.max(widest, other.label:GetStringWidth() or 0)
-  end
-  button:SetWidth(FRAME_BUTTON_WIDTH + FRAME_BUTTON_GAP + widest + FRAME_BUTTON_PADDING)
-  button.label:Show()
-end
-
 -- A button in the top frame, left of the X and of the frame buttons made before it: its icon (a
--- texture path, or else a text), and its name on hover.
-local function CreateFrameButton(close, icon, name, onClick)
+-- texture path, or else a text). Hovering it says its name and what it's for.
+local function CreateFrameButton(close, icon, name, info, onClick)
   local button = ns.CreateButton(window, FRAME_BUTTON_WIDTH, "", onClick)
   local inset = (FRAME_BUTTON_WIDTH - FRAME_BUTTON_ICON) / 2
   if icon:find("^Interface") then
@@ -2015,15 +1997,15 @@ local function CreateFrameButton(close, icon, name, onClick)
     button.icon:SetText(icon)
   end
   button.icon:SetPoint("LEFT", button, "LEFT", inset, 0)
-  button.label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  button.label:SetPoint("LEFT", button.icon, "RIGHT", FRAME_BUTTON_GAP, 0)
-  button.label:SetText(name)
-  button.label:Hide()
-  button:SetScript("OnEnter", ExpandFrameButton)
-  button:SetScript("OnLeave", CollapseFrameButton)
+  button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(name, 1, 1, 1)
+    GameTooltip:AddLine(info, 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", HideTooltip)
   local right = frameButtons[#frameButtons]
-  -- No space between the buttons (0): in a gap, the widened button collapses before the mouse is
-  -- on the next one, which jumps away. The game's X has empty space around it: overlap it a little.
+  -- The game's X has empty space around it: overlap it a little.
   local offset = right and 0 or (ns.Template("UIPanelCloseButton") and 2 or -2)
   button:SetPoint("RIGHT", right or close, "LEFT", offset, 0)
   frameButtons[#frameButtons + 1] = button
@@ -2066,9 +2048,12 @@ end
 
 -- "Settings", "Coming next" and "Feedback", left of the X.
 local function CreateFrameButtons(close)
-  feedbackButton = CreateFrameButton(close, FEEDBACK_ICON, "Feedback", ToggleFeedback)
-  comingButton = CreateFrameButton(close, "!", "Coming next", ShowComing)
-  settingsButton = CreateFrameButton(close, SETTINGS_ICON, "Settings", ShowSettings)
+  feedbackButton = CreateFrameButton(close, FEEDBACK_ICON, "Feedback",
+    "Where to report a bug or ask for a stat.", ToggleFeedback)
+  comingButton = CreateFrameButton(close, "!", "Coming next",
+    "The stats planned next.", ShowComing)
+  settingsButton = CreateFrameButton(close, SETTINGS_ICON, "Settings",
+    "Profiles, what to hide, and the minimap icon.", ShowSettings)
 end
 
 -- Character menu ---------------------------------------------------------------------------
@@ -2681,9 +2666,6 @@ local function CreateWindow()
     feedback.frame:Hide()
     ClearFeedbackFocus() -- or the keyboard stays captured
     LeaveSettings()
-    for _, button in ipairs(frameButtons) do
-      CollapseFrameButton(button) -- OnLeave may not fire
-    end
     -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
     if not window:IsShown() then
       EndInspect()
