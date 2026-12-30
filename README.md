@@ -12,7 +12,7 @@ since when it's been counted. Right-click a stat to put it on the Dashboard; a s
 already there. The Dashboard also shows how much of your played time Countless was there for.
 `/cl help` lists the other commands.
 The button under the categories shows your FPS, ping and Countless's memory use. It opens a
-Performance page with their highs and lows, for this session and of all time on this computer.
+Performance page with the highest FPS and the highest and lowest ping, for this session and of all time on this computer.
 Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.
