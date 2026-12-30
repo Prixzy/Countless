@@ -328,6 +328,7 @@ game" means an automated test proves it.
 | 172 | FPS lows in the background (`/probe`): note both lowest FPS, stand still, tab out for a minute, come back: "Lowest FPS this session" hasn't changed | open |
 | 173 | Highs and lows kept (`/probe`): `/reload`: session highs and lows stay. Log out and in: they start over, the all-time ones stay | open |
 | 174 | Hide stats that are 0 (`/probe`): tick it under Settings (the gear): all boxes stay inside the window, no stat row shows 0 (an opened Results row still lists numbers rolled 0 times), rows with "--" stay, the Dashboard is unchanged. Untick: the 0s are back | open |
+| 175 | Countless in numbers (`/probe`): four boxes on the Dashboard with readable labels, "From World of Warcraft" much higher than before. Hover "With a value": "Showing 0" and "Showing --", and the three add up to "Unique stats counted" | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

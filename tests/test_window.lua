@@ -172,6 +172,40 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   wow.tooltip = {}
   counts[3]:GetScript("OnEnter")(counts[3])
   t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
+  local some, zeros, dashes = ns.ValueCounts()
+  t.eq(some + zeros + dashes, total, "value, 0 and -- make up the total")
+  t.eq(some > 0 and zeros > 0 and dashes > 0, true, "each has some")
+  t.eq(counts[4].label:GetText(), "With a value")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(some), "with a value shown")
+  wow.tooltip = {}
+  counts[4]:GetScript("OnEnter")(counts[4])
+  t.eq(tooltipHas("Showing 0 | " .. ns.FormatNumber(zeros)), true, "zeros on hover")
+  t.eq(tooltipHas("Showing -- | " .. ns.FormatNumber(dashes)), true, "dashes on hover")
+  local before = some
+  ns.Add("jumps")
+  t.eq(ns.ValueCounts(), before + 1, "a 0 that gets counted moves over")
+  local count, calls = ns.ValueCounts, 0
+  ns.ValueCounts = function()
+    calls = calls + 1
+    return count()
+  end
+  local realTime, later = GetTime, 1 -- only the window's clock moves: no session time passes
+  GetTime = function()
+    return realTime() + later
+  end
+  ns.RefreshWindow()
+  t.eq(calls, 0, "not counted again a second later")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(before), "the last number stays")
+  later = 11
+  ns.RefreshWindow()
+  t.eq(calls, 1, "counted again after 10 s")
+  t.eq(counts[4].value:GetText(), ns.FormatNumber(before + 1))
+  click(parts.categoryButtons[1])
+  click(parts.summaryButton)
+  t.eq(calls, 2, "and when the Dashboard is opened again")
+  GetTime = realTime
+  ns.ValueCounts = count
+  ns.char.stats.jumps = nil
   local deaths = tile("Deaths")
   wow.tooltip = {}
   deaths:GetScript("OnEnter")(deaths)
