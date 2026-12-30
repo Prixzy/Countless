@@ -41,7 +41,8 @@
 --       time the stat has been counted for (ns.GetCoverage). Metrics that started with
 --       sessionTime get 0; ones added later before sinceTime existed have none (no coverage).
 --     Every character lives here, so the window can show any character or all of them.
---   profiles may also hold hidePerformance = true (no performance button or page, nothing read).
+--   profiles may also hold hideZero = true (the window hides rows that show 0), and
+--     hidePerformance = true (no performance button or page, nothing read).
 --   performance = { fpsHigh, fpsLow, pingHigh, pingLow }: this computer's all-time highs and lows
 --     (Performance.lua); created when first measured.
 -- Per character (CountlessCharDB): tracking state that only matters while this character

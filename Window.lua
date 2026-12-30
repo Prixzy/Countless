@@ -165,10 +165,8 @@ function ns.IsZero(metric, value, noValue)
     end
     return true
   end
-  if metric.format == "distance" then
-    return (value or 0) < 0.5 -- shown rounded
-  end
-  return (value or 0) == 0
+  -- As shown, rounded: whole numbers, or one decimal.
+  return (value or 0) < (metric.format == "decimal" and 0.05 or 0.5)
 end
 
 -- The name with the biggest count (ties: the first key, as in the tooltip's list), or nil.
