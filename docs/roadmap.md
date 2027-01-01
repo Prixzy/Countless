@@ -687,6 +687,18 @@ Count PvP fights and player kills per area, Gadgetzan being one example.
 - Open: what counts as a "fight" (duels, fights with enemy players, or both).
 - Open: whether kills can be counted outdoors at all (check 192).
 
+### Rolled highest, but didn't get it (owner, 2027-01-01; idea for later, not built)
+
+How often you had the highest roll and the item still went to someone else, as with a +1 rule or a
+tank taking it first. Lost rolls don't list these, since nobody beat you.
+
+- Only for `/roll` with a loot master using Gargul (PR #142, not merged yet). The game's own group
+  rolls normally give the item to the highest roll.
+- `chatRollLog` (PR #142) keeps the last 100 items with every roll and the name awarded, so recent
+  ones could be worked out afterwards. Roughly: it doesn't keep soft reserves or tie rerolls.
+  Check what it keeps before building.
+- Gargul's messages are read in English only. Say so in the tooltip and README.
+
 ### Not planned yet
 
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
