@@ -369,8 +369,9 @@ local function Close(item)
       reroll = reroll and old.tie.players[key] and true or false
     end
     if reroll then
+      old.tie.rolled = {} -- the official round replaces earlier rerolls
       for _, key in ipairs(item.order) do
-        old.tie.rolled[key] = old.tie.rolled[key] or item.rolls[key].roll
+        old.tie.rolled[key] = item.rolls[key].roll
       end
       closed[old.id] = old
       old.over = nil
