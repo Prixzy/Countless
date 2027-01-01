@@ -236,9 +236,9 @@ ns.METRICS = {
   -- Duels won and solo kills (Pvp.lua): { duel = n, kill = n }, shown added up.
   M("wins1v1", "PvP", "1v1 wins", "1v1 wins", "keyed"),
   M("wins1v1Healthy", "PvP", "1v1 wins", "1v1 wins without low health", "keyed"),
-  M("wins1v1Quarter", "PvP", "1v1 wins", "1v1 wins taking up to 25% damage", "keyed"),
-  M("wins1v1Half", "PvP", "1v1 wins", "1v1 wins taking up to 50% damage", "keyed"),
-  M("wins1v1Most", "PvP", "1v1 wins", "1v1 wins taking up to 75% damage", "keyed"),
+  M("wins1v1Quarter", "PvP", "1v1 wins", "1v1 wins, damage up to 25% of health", "keyed"),
+  M("wins1v1Half", "PvP", "1v1 wins", "1v1 wins, damage up to 50% of health", "keyed"),
+  M("wins1v1Most", "PvP", "1v1 wins", "1v1 wins, damage up to 75% of health", "keyed"),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
   G("honorKills", "PvP", "Honor and duels", "Honorable kills", "sum"),
   M("duels", "PvP", "Honor and duels", "Duels", "sum"),
