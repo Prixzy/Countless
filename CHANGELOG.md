@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### New
 
+- Most cast spell (Combat): the spell or ability you've cast the most, and every one with its count. Ranks are added up, and effects that go off by themselves aren't counted. Counted from this version on.
 - Cursed or Blessed (Rolls): how often you win the rolls others also made, next to the fair share. The number is how many of 100 players with the same rolls you'd be luckier than.
 - Lost rolls (Rolls): the epics you lost a roll for, every item you lost, and who beats you most. Open a row for each item with its last losses, or each player with how you did against them. Only from this version on.
 - `/roll` for a loot master who uses the Gargul addon: lost rolls in their own list (lost only if whoever got the item rolled higher than you), and counted in Cursed or Blessed. Gargul's chat messages must be in English, and nothing is counted while the game hides chat.

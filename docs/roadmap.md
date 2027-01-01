@@ -68,6 +68,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-25 | **Guild page** (owner): compare stats with any guild member, and a guild summary (start) page with a leaderboard. Guildmates' stats are saved as copies, so it works while they're offline; a setting turns sharing off. Planned for after 1.0.0, not built. Plan: "Guild page" under Next. |
 | 2026-12-25 | **Fair comparing** (owner): the share of played time a stat was counted for, and a "per hour played" switch, on the guild page and between your own characters. Inspect compare only has the game's lifetime numbers and no /played, so neither applies there. After 1.0.0, not built. Plan: "Fair comparing" under Next. |
 | 2027-01-01 | **Player kill stats** (owner): kills by level (replaces "Levels of killed players" of 2026-12-25), untouched kills, streaks, and 1v1 wins by how much damage they cost. |
+| 2027-01-02 | **Most cast spell** (owner): casts per spell in Combat, ranks added up, only what the player cast. Effects that go off by themselves (procs) are saved from the start but not shown, so they can become a stat later. Merged only once the game shows that procs send no `UNIT_SPELLCAST_SENT`. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Dashboard's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
@@ -706,6 +707,8 @@ tank taking it first. Lost rolls don't list these, since nobody beat you.
 
 ### Not planned yet
 
+- Showing the effects that go off by themselves (`stats.spellEffects`, saved since Most cast
+  spell). Look at real data first: the list also holds hidden game spells.
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
   counted, since in water the key swims up. Revisit: find a way to tell a press at the surface
   from swimming up (`IsSubmerged()`, ✅ in the Forever reference, may be false at the surface; 🎮).
