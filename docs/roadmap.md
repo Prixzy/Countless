@@ -620,7 +620,7 @@ Two more stats about flight paths. Not built.
 
 Built: player kills by class and level, solo kills and streaks (`Pvp.lua`); untouched kills and
 duels, and 1v1 wins (solo kills and duels won) by how much damage they cost. Replaces the
-"Levels of killed players" idea of 2026-12-25. 🎮 checks 190-196, above all 192: a real enemy
+"Levels of killed players" idea of 2026-12-25. 🎮 checks 190-195, above all 192: a real enemy
 player kill.
 
 Not built, not approved: names and rivals, deaths to players, battleground bests, highest PvP
