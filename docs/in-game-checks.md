@@ -169,8 +169,10 @@ Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Res
 also for checks first listed in a PR description (71–74 come from PR #30, 75–78 from PR #31; 62–68 come from PRs #15, #21, #22, #23,
 merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 Since 2026-12-22 most of them are recorded while playing instead of judged by hand, and some share
-a `/probe` row: 72 is in 71, 84 and 92 are in 91, the mount part of 86 is in 62. "Not needed in
-game" means an automated test proves it.
+a `/probe` row: 72 is in 71, 84 and 92 are in 91, the mount part of 86 is in 62. The mount parts
+of 62, 86 and 100 are the one row "Riding" (2027-01-01), 183 and 204 are "No number lost in a
+/reload", and 190, 191 and 195 are "Duels with a friend". "Not needed in game" means an automated
+test proves it.
 
 | # | Check | Result |
 |---|---|---|
