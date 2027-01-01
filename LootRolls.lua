@@ -219,7 +219,8 @@ end
 -- Saves one contest of the player's. c = { source, kind, size = rollers, highest = you rolled
 -- highest, lost, time, link, mine, theirs, theirGuid, others = { { guid, name, class, roll, lostTo } } }.
 -- `lost` is false without `highest` when you got the item anyway, or it went to someone below you.
--- are the numbers listed with a lost item instead of mine and theirs (a tie's rerolls).
+-- shownMine and shownTheirs, if set, are the numbers listed with a lost item instead of mine and
+-- theirs (a tie's rerolls).
 function ns.RecordContest(stats, c)
   local names = SOURCES[c.source]
   local contests = Table(stats, names.contests)
