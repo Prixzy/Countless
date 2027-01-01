@@ -1267,7 +1267,6 @@ local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
 local SHARE_HEIGHT = 30 -- the box under the counts (room for two lines of text): the share of played time counted
 local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
-local LUCK_SHIFT = 32 -- and for the Cursed or Blessed box (6 of it is the gap above)
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
 local function FontObject(...)
@@ -1381,22 +1380,6 @@ local function CreateSummary()
   summary.tagline = tagline
   summary.shift = 0
 
-  -- "Plutonius is Cursed", under the tagline. In a box: purple can't be read straight on the
-  -- window's background. It opens and explains itself like a tile.
-  local luck = Box(frame)
-  luck:SetSize(width - TILE_GAP * 2, LUCK_SHIFT - 6)
-  luck:SetPoint("TOP", tagline, "BOTTOM", 0, -6)
-  luck.text = luck.label
-  luck.text:SetFontObject("GameFontNormalLarge")
-  luck.text:SetPoint("CENTER", luck, "CENTER", 0, 0)
-  luck.metric, luck.isTile = ns.METRIC_BY_ID.luck, true
-  luck:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  luck:SetScript("OnClick", OnTileClick)
-  luck:SetScript("OnEnter", ShowTileTooltip)
-  luck:SetScript("OnLeave", HideTooltip)
-  luck:Hide()
-  summary.luck = luck
-
   -- The Hardcore teaser, under the tagline; the tiles move down while it shows.
   local teaser = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   teaser:SetPoint("TOP", tagline, "BOTTOM", 0, -4)
@@ -1478,12 +1461,9 @@ local function CreateSummary()
   end)
 end
 
--- Shows or hides the luck and teaser lines and moves the tiles and counts to make room for them.
-local function SetSummaryLines(luck, text)
-  local shift = (luck and LUCK_SHIFT or 0) + (text and TEASER_SHIFT or 0)
-  summary.luck.text:SetText(luck or "")
-  summary.luck:SetShown(luck ~= nil)
-  summary.teaser:SetPoint("TOP", luck and summary.luck or summary.tagline, "BOTTOM", 0, -4)
+-- Shows or hides the teaser line and moves the tiles and counts to make room for it.
+local function SetSummaryTeaser(text)
+  local shift = text and TEASER_SHIFT or 0
   summary.teaser:SetText(text or "")
   summary.teaser:SetShown(text ~= nil)
   if shift == summary.shift then
@@ -1499,22 +1479,6 @@ local function SetSummaryLines(luck, text)
   end
   local share = summary.share
   share:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", share.x, share.y - shift)
-end
-
--- "Plutonius is Cursed" for whoever is shown, "You are Cursed" for all characters. nil before the
--- first contest and while inspecting (there's nothing to know about another player's rolls).
-local function LuckLine(key, inspecting)
-  local luck = not inspecting and ns.Luck(key)
-  if not luck then
-    return nil
-  end
-  local who = "You are "
-  if key then
-    local char = ns.LookupChar(key)
-    who = (char and char.name or tostring(key)) .. " is "
-  end
-  -- Gold, or a purple light enough to read on the box.
-  return (luck.blessed and "|cffffd100" or "|cffc97bff") .. who .. (luck.blessed and "Blessed" or "Cursed") .. "|r"
 end
 
 -- "Countless was there for 62% of my played time". Hidden until /played is known, and while
@@ -1543,8 +1507,7 @@ function RefreshSummary()
   -- The heading is about whoever is shown. The Hardcore teaser speaks to you: not while inspecting.
   local who = inspect and CharacterName(ns.COMPARED_KEY, true) or "I"
   summary.tagline:SetText("How many times did " .. who .. "...?")
-  SetSummaryLines(LuckLine(key, inspect),
-    not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
+  SetSummaryTeaser(not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
   for _, id in ipairs(ns.SummaryIDs(inspect)) do
     local metric = ns.METRIC_BY_ID[id]
     if metric and (not inspect or ns.IsInspectable(metric)) and #metrics < SUMMARY_MAX then

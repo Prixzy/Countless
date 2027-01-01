@@ -335,7 +335,7 @@ game" means an automated test proves it.
 | 179 | A lost roll (`/probe`): in a group, lose a roll to someone who made the same choice. `/cl`, Rolls, Lost rolls: "Loot rolls lost" +1, opening it shows the item, and "Beats you most" names them. No Lua error | open |
 | 180 | A won roll (`/probe`): win a roll that someone else made the same choice on. "Loot rolls lost" doesn't change; if you'd lost that item before, its row now reads one more roll | open |
 | 181 | Greed beaten by Need (`/probe`): pick Greed when someone picks Need. "Loot rolls lost" stays the same | open |
-| 182 | Cursed or Blessed (`/probe`): after a roll someone else also made, `/cl`, Dashboard: a box under the tagline says your character is Cursed or Blessed, easy to read, and Rolls, Luck agrees. Open "Cursed or Blessed" there: "5 rolling" is how many of you made that choice. Nothing overlaps | open |
+| 182 | Cursed or Blessed (`/probe`): after a roll someone else also made, `/cl`, Rolls, Luck: it says Cursed or Blessed with a number. Open it: "5 rolling" is how many of you made that choice | open |
 | 183 | Lost rolls after `/reload` (`/probe`): note the numbers and rows under Lost rolls, `/reload`: all the same | open |
 | 190 | Duel won untouched (`/probe`): over 30 s after a fight, low-health flash on: duel a friend who doesn't hit back, win, wait for combat to end. `/cl`, PvP: Duels won untouched +1, 1v1 wins and its damage rows +1, Players killed unchanged | open |
 | 191 | Duel after taking hits (`/probe`), over 30 s after any fight: let them hit you once, then win. Untouched unchanged, Longest duel win streak grows, the 1v1 damage rows fit what you took | open |
