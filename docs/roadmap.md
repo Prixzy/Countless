@@ -680,6 +680,17 @@ How far you've travelled as a ghost, for example on the run back to your corpse.
 - 🎮 Before building: what a corpse's loot gives with auto loot, when taking several corpses at
   once, and after skinning.
 
+### PvP by area (owner, 2027-01-01; idea for later, not built)
+
+Count PvP fights and player kills per area, Gadgetzan being one example.
+
+- Deaths already save zone and subzone (`ns.PlaceName`); kills and duels would save the same
+  when they happen, since a place can't be rebuilt later.
+- Area names come in the client's language, so tell players: after changing language, the same
+  area is listed twice.
+- Open: what counts as a "fight" (duels, fights with enemy players, or both).
+- Open: whether kills can be counted outdoors at all (check 192).
+
 ### Not planned yet
 
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
