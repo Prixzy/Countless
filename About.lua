@@ -133,20 +133,25 @@ ns.ABOUT = {
   lootRoll100 = { "Times you rolled a 100 on group loot, transmog rolls included." },
   lootRollAverage = { "The average of your group loot rolls, transmog rolls included." },
   luck = { "How many of 100 players with your rolls you'd be luckier than. Under 50 is Cursed, over 50 Blessed.",
-    "Counts rolls someone else made the same choice on: 1 in 5 with five of you. An even 50 goes to the "
-    .. "latest roll." },
+    "Counts rolls others made too, Need and Greed or /roll with Gargul: 1 in 5 with five. A 50 goes to the "
+    .. "latest." },
   lootFairShare = { "How many of those rolls you'd have won with normal luck.",
     "1 in 5 with five of you, 1 in 2 with two, added up." },
-  lootContestsWon = { "Rolls you won where someone else made the same choice.",
+  lootContestsWon = { "Rolls you won, or rolled highest on /roll, against others.",
     "Items nobody else wanted don't count." },
   lootEpicsLost = { "Epic and legendary items you lost the roll for. Open the row to see each item.",
-    "Lost: someone made the same choice as you and rolled higher. Master loot with /roll in chat "
-    .. "isn't counted." },
+    "Lost: someone made the same choice as you and rolled higher. Only the game's Need and Greed rolls." },
   lootRollsLost = { "Group loot rolls you lost, whatever the item. Open the row to see each item.",
     "Lost: someone made the same choice as you and rolled higher. A Greed beaten by a Need isn't "
     .. "counted." },
   lootBeatsMost = { "The player who has won the most rolls against you. Open the row to see everyone.",
     "Only rolls where you both made the same choice." },
+  chatEpicsLost = { "Epic and legendary items you lost on /roll. Open the row to see each item.",
+    "Needs a loot master using Gargul with English chat. Not counted while the game hides chat." },
+  chatRollsLost = { "Items you lost on /roll, whatever the quality. Open the row to see each item.",
+    "Lost: a higher roll than yours got it. Needs a loot master using Gargul with English chat." },
+  chatBeatsMost = { "The player who has won the most /roll items against you. Open the row to see everyone.",
+    "Only rolls with the same range as yours, in items called with Gargul." },
   rollsAll = { "How many times you've rolled: /roll and group loot together." },
 
   -- Travel

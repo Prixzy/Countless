@@ -23,6 +23,9 @@
 --     kind of choice, which isn't a lost roll.
 --   lootRivals = { [GUID] = { name, class, met, higher, lostTo, wonFrom, last } }: met is the
 --     contests you both rolled in, higher those where your number was the higher one.
+-- chatContests, chatItems and chatRivals are the same for /roll with Gargul (GargulRolls.lua). There
+-- a contest can also be { rolled, highest, neither }: you weren't highest, but didn't lose it either
+-- (you got the item, or it went to someone who rolled no higher than you).
 local _, ns = ...
 
 ns.LOOT_ROLLS = {
@@ -184,15 +187,118 @@ local function Table(parent, key)
 end
 
 -- The saved record of a drop's item (new if needed), or nil if the link can't be read.
-local function ItemRecord(stats, link, now)
+local function ItemRecord(stats, key, link, now)
   local id, name, quality = ReadItem(link)
   if not id then
     return nil
   end
-  local items = Table(stats, "lootItems")
+  local items = Table(stats, key)
   local item = Table(items, id)
   item.name, item.quality, item.last = name or item.name, quality or item.quality, now
   return item
+end
+
+-- The saved tables of each source of contests: the loot history (Need, Greed and Transmog) and /roll
+-- for a loot master with Gargul (GargulRolls.lua).
+local SOURCES = {
+  loot = { contests = "lootContests", items = "lootItems", rivals = "lootRivals" },
+  chat = { contests = "chatContests", items = "chatItems", rivals = "chatRivals" },
+}
+
+-- Saves a roll that a higher choice (or range) beat: not a lost roll.
+function ns.RecordOutranked(stats, source, link, now)
+  local names = SOURCES[source]
+  local item = ItemRecord(stats, names.items, link, now)
+  if item then
+    item.outranked = (item.outranked or 0) + 1
+    Trim(stats[names.items], ns.LOOT_ROLLS.ITEMS, WorseItem)
+    ns.ForgetLostRolls()
+  end
+end
+
+-- Saves one contest of the player's. c = { source, kind, size = rollers, highest = you rolled
+-- highest, lost, time, link, mine, theirs, theirGuid, others = { { guid, name, class, roll, lostTo } } }.
+-- `lost` is false without `highest` when you got the item anyway, or it went to someone below you.
+-- shownMine and shownTheirs, if set, are the numbers listed with a lost item instead of mine and
+-- theirs (a tie's rerolls).
+function ns.RecordContest(stats, c)
+  local names = SOURCES[c.source]
+  local contests = Table(stats, names.contests)
+  local count = Table(Table(contests, c.kind), c.size)
+  count[1] = (count[1] or 0) + 1
+  count[2] = (count[2] or 0) + (c.highest and 1 or 0)
+  if not (c.highest or c.lost) then
+    count[3] = (count[3] or 0) + 1
+  end
+  if c.time >= (contests.lastTime or 0) then -- an item saved late isn't the latest roll
+    contests.lastWon, contests.lastTime = c.highest, c.time
+  end
+
+  local item = ItemRecord(stats, names.items, c.link, c.time)
+  if item then
+    if c.lost then
+      item.lost = (item.lost or 0) + 1
+      local recent = Table(item, "recent")
+      table.insert(recent, 1,
+        { time = c.time, mine = c.shownMine or c.mine, theirs = c.shownTheirs or c.theirs, guid = c.theirGuid })
+      recent[ns.LOOT_ROLLS.RECENT + 1] = nil
+    else
+      item.won = (item.won or 0) + 1
+    end
+    Trim(stats[names.items], ns.LOOT_ROLLS.ITEMS, WorseItem)
+  end
+
+  for _, other in ipairs(c.others) do
+    local guid, name = other.guid, other.name
+    if guid and name then
+      local rivals = Table(stats, names.rivals)
+      local rival = rivals[guid]
+      if not rival then
+        rival = { met = 0, higher = 0, lostTo = 0, wonFrom = 0 }
+        rivals[guid] = rival
+      end
+      rival.name, rival.class, rival.last = name, other.class or rival.class, c.time
+      rival.met = rival.met + 1
+      if c.mine > other.roll then
+        rival.higher = rival.higher + 1
+      end
+      if c.highest then
+        rival.wonFrom = rival.wonFrom + 1
+      elseif other.lostTo then
+        rival.lostTo = rival.lostTo + 1
+      end
+    end
+  end
+  if stats[names.rivals] then
+    Trim(stats[names.rivals], ns.LOOT_ROLLS.RIVALS, WorseRival)
+  end
+  ns.ForgetLostRolls()
+end
+
+-- Takes back the loss of a saved contest: you got the item after all (a second copy of it).
+function ns.UndoLoss(stats, c)
+  local names = SOURCES[c.source]
+  local count = Table(Table(Table(stats, names.contests), c.kind), c.size)
+  count[3] = (count[3] or 0) + 1
+  local id = ReadItem(c.link)
+  local item = id and Table(stats, names.items)[id]
+  if item then
+    item.lost, item.won = math.max(0, (item.lost or 0) - 1), (item.won or 0) + 1
+    local mine = c.shownMine or c.mine
+    for i, loss in ipairs(item.recent or {}) do
+      if loss.time == c.time and loss.mine == mine then
+        table.remove(item.recent, i)
+        break
+      end
+    end
+  end
+  for _, other in ipairs(c.others) do
+    local rival = other.lostTo and other.guid and Table(stats, names.rivals)[other.guid]
+    if rival then
+      rival.lostTo = math.max(0, rival.lostTo - 1)
+    end
+  end
+  ns.ForgetLostRolls()
 end
 
 -- Saves who you rolled against on a finished drop. Your own entry `own` has a readable state; `roll`
@@ -204,21 +310,15 @@ local function SaveContest(info, own, kind, roll, outranked)
     return
   end
   local now = time()
-  local stats = char.stats
   if outranked then
-    local item = ItemRecord(stats, info.itemHyperlink, now)
-    if item then
-      item.outranked = (item.outranked or 0) + 1
-      Trim(stats.lootItems, ns.LOOT_ROLLS.ITEMS, WorseItem)
-      ns.ForgetLostRolls()
-    end
+    ns.RecordOutranked(char.stats, "loot", info.itemHyperlink, now)
     return
   end
   local state, winning = Number(winner.state), Number(winner.roll)
   if state ~= own.state or not roll then
     return
   end
-  local rollers = {}
+  local size, others = 0, {}
   for _, entry in ipairs(info.rollInfos) do
     local number = Number(entry.roll)
     if Number(entry.state) == state and number then
@@ -230,60 +330,22 @@ local function SaveContest(info, own, kind, roll, outranked)
           return
         end
       else
-        rollers[#rollers + 1] = { entry = entry, roll = number, won = isWinner }
+        size = size + 1
+        if entry ~= own then
+          others[#others + 1] = { guid = Text(entry.playerGUID), name = Text(entry.playerName),
+            class = Text(entry.playerClass), roll = number, lostTo = isWinner }
+        end
       end
     end
   end
-  if #rollers < 2 then
+  if size < 2 then
     return -- nobody to beat
   end
   local won = own.isWinner == true
-
-  local contests = Table(stats, "lootContests")
-  local count = Table(Table(contests, kind), #rollers)
-  count[1] = (count[1] or 0) + 1
-  count[2] = (count[2] or 0) + (won and 1 or 0)
-  contests.lastWon, contests.lastTime = won, now
-
-  local item = ItemRecord(stats, info.itemHyperlink, now)
-  if item then
-    if won then
-      item.won = (item.won or 0) + 1
-    else
-      item.lost = (item.lost or 0) + 1
-      local recent = Table(item, "recent")
-      table.insert(recent, 1, { time = now, mine = roll, theirs = winning, guid = Text(winner.playerGUID) })
-      recent[ns.LOOT_ROLLS.RECENT + 1] = nil
-    end
-    Trim(stats.lootItems, ns.LOOT_ROLLS.ITEMS, WorseItem)
-  end
-
-  for _, other in ipairs(rollers) do
-    local entry = other.entry
-    local guid, name = Text(entry.playerGUID), Text(entry.playerName)
-    if entry ~= own and guid and name then
-      local rivals = Table(stats, "lootRivals")
-      local rival = rivals[guid]
-      if not rival then
-        rival = { met = 0, higher = 0, lostTo = 0, wonFrom = 0 }
-        rivals[guid] = rival
-      end
-      rival.name, rival.class, rival.last = name, Text(entry.playerClass) or rival.class, now
-      rival.met = rival.met + 1
-      if roll > other.roll then
-        rival.higher = rival.higher + 1
-      end
-      if won then
-        rival.wonFrom = rival.wonFrom + 1
-      elseif other.won then
-        rival.lostTo = rival.lostTo + 1
-      end
-    end
-  end
-  if stats.lootRivals then
-    Trim(stats.lootRivals, ns.LOOT_ROLLS.RIVALS, WorseRival)
-  end
-  ns.ForgetLostRolls()
+  ns.RecordContest(char.stats, {
+    source = "loot", kind = kind, size = size, highest = won, lost = not won, time = now,
+    link = info.itemHyperlink, mine = roll, theirs = winning, theirGuid = Text(winner.playerGUID), others = others,
+  })
 end
 
 -- A drop's loot history changed. Nothing happens until the drop is finished and everything
@@ -451,13 +513,15 @@ end
 
 -- Lost rolls, for the window ---------------------------------------------------
 
--- What one character, or all characters added up (charKey nil), rolled against others:
+-- What one character, or all characters added up (charKey nil), rolled against others, on one
+-- source ("loot", the default, or "chat"):
 -- { items = { [itemID] = item }, rivals = { [GUID] = rival }, as saved (see the top of the file),
 -- contests = { [rollers] = { rolled, won } } (Need, Greed and Transmog together: only the number of
 -- rollers sets the odds), lastWon, lastTime }.
 -- Cached until the saved data changes: don't change the tables.
-function ns.GetLostRolls(charKey)
-  local cacheKey = charKey or "all"
+function ns.GetLostRolls(charKey, source)
+  local names = SOURCES[source or "loot"]
+  local cacheKey = (charKey or "all") .. " " .. (source or "loot")
   if lostCache[cacheKey] then
     return lostCache[cacheKey]
   end
@@ -468,7 +532,7 @@ function ns.GetLostRolls(charKey)
     if not stats then
       return
     end
-    local saved = type(stats.lootContests) == "table" and stats.lootContests or {}
+    local saved = type(stats[names.contests]) == "table" and stats[names.contests] or {}
     for _, kind in ipairs(ns.LOOT_ROLL_KINDS) do
       for rollers, count in pairs(type(saved[kind]) == "table" and saved[kind] or {}) do
         local into = contests[rollers]
@@ -477,12 +541,13 @@ function ns.GetLostRolls(charKey)
           contests[rollers] = into
         end
         into[1], into[2] = into[1] + count[1], into[2] + count[2]
+        into[3] = (into[3] or 0) + (count[3] or 0)
       end
     end
     if (saved.lastTime or 0) > lastTime then
       lastTime, lastWon = saved.lastTime, saved.lastWon
     end
-    for id, item in pairs(type(stats.lootItems) == "table" and stats.lootItems or {}) do
+    for id, item in pairs(type(stats[names.items]) == "table" and stats[names.items] or {}) do
       local into = items[id]
       if not into then
         into = { lost = 0, won = 0, outranked = 0, last = 0, recent = {} }
@@ -499,7 +564,7 @@ function ns.GetLostRolls(charKey)
         into.recent[#into.recent + 1] = loss
       end
     end
-    for guid, rival in pairs(type(stats.lootRivals) == "table" and stats.lootRivals or {}) do
+    for guid, rival in pairs(type(stats[names.rivals]) == "table" and stats[names.rivals] or {}) do
       local into = rivals[guid]
       if not into then
         into = { met = 0, higher = 0, lostTo = 0, wonFrom = 0, last = 0 }
@@ -535,25 +600,25 @@ end
 
 -- Lost rolls in all, or only for items of at least a quality. nil if there are none. All of them
 -- come from the contests: the items miss those with an unreadable link and those dropped at the limit.
-function ns.LostRollCount(charKey, minQuality)
+function ns.LostRollCount(charKey, minQuality, source)
   local n = 0
   if minQuality then
-    for _, item in pairs(ns.GetLostRolls(charKey).items) do
+    for _, item in pairs(ns.GetLostRolls(charKey, source).items) do
       if item.quality >= minQuality then
         n = n + item.lost
       end
     end
   else
-    for _, count in pairs(ns.GetLostRolls(charKey).contests) do
-      n = n + count[1] - count[2]
+    for _, count in pairs(ns.GetLostRolls(charKey, source).contests) do
+      n = n + count[1] - count[2] - (count[3] or 0)
     end
   end
   return n > 0 and n or nil
 end
 
 -- A player's name in their class colour, by GUID.
-function ns.RivalName(guid)
-  local rival = ns.GetLostRolls(nil).rivals[guid]
+function ns.RivalName(guid, source)
+  local rival = ns.GetLostRolls(nil, source).rivals[guid]
   if not rival then
     return "someone"
   end
@@ -562,9 +627,9 @@ end
 
 -- One row per item with a lost roll, epics and legendaries first, then the most lost. The tooltip
 -- has the last losses: when, your number, the winning one and who got it.
-function ns.LostItemRows(charKey, minQuality)
+function ns.LostItemRows(charKey, minQuality, source)
   local list = {}
-  for id, item in pairs(ns.GetLostRolls(charKey).items) do
+  for id, item in pairs(ns.GetLostRolls(charKey, source).items) do
     if item.lost > 0 and (item.quality or 0) >= (minQuality or 0) then
       local label = item.name or ns.ItemLabel(id)
       list[#list + 1] = { item = item, label = label, epic = item.quality >= ns.LOOT_ROLLS.EPIC }
@@ -583,12 +648,13 @@ function ns.LostItemRows(charKey, minQuality)
   for i, entry in ipairs(list) do
     local item, tooltip = entry.item, {}
     for _, loss in ipairs(item.recent) do
-      local who = loss.guid and ns.RivalName(loss.guid) or "someone"
+      local who = loss.guid and ns.RivalName(loss.guid, source) or "someone"
       tooltip[#tooltip + 1] = { ns.FormatDate(loss.time),
         "you " .. loss.mine .. ", " .. who .. (loss.theirs and " " .. loss.theirs or "") }
     end
     if item.outranked > 0 then
-      tooltip[#tooltip + 1] = { "Beaten by a higher choice (not counted as lost)", ns.FormatNumber(item.outranked) }
+      tooltip[#tooltip + 1] = { source == "chat" and "Beaten by a 1-100 roll (not counted as lost)"
+        or "Beaten by a higher choice (not counted as lost)", ns.FormatNumber(item.outranked) }
     end
     rows[i] = {
       label = entry.label,
@@ -600,9 +666,9 @@ function ns.LostItemRows(charKey, minQuality)
 end
 
 -- The players you've lost rolls to, as { [GUID] = times }. nil if nobody.
-function ns.BeatenBy(charKey)
+function ns.BeatenBy(charKey, source)
   local by = {}
-  for guid, rival in pairs(ns.GetLostRolls(charKey).rivals) do
+  for guid, rival in pairs(ns.GetLostRolls(charKey, source).rivals) do
     if rival.lostTo > 0 then
       by[guid] = rival.lostTo
     end
@@ -612,10 +678,11 @@ end
 
 -- One row per player who beat you, most often first (ties by GUID, so the first row is the player
 -- the stat itself names); the tooltip says how you did against them.
-function ns.RivalRows(charKey)
+function ns.RivalRows(charKey, source)
   local list = {}
-  local rivals = ns.GetLostRolls(charKey).rivals
-  for guid in pairs(ns.BeatenBy(charKey) or {}) do
+  local rivals = ns.GetLostRolls(charKey, source).rivals
+  local elsewhere = ns.GetLostRolls(charKey, source == "chat" and "loot" or "chat").rivals
+  for guid in pairs(ns.BeatenBy(charKey, source) or {}) do
     list[#list + 1] = guid
   end
   table.sort(list, function(a, b)
@@ -627,6 +694,7 @@ function ns.RivalRows(charKey)
   local rows = {}
   for i, guid in ipairs(list) do
     local rival = rivals[guid]
+    local other = elsewhere[guid]
     rows[i] = {
       label = ns.ClassColored(rival.name, rival.class),
       value = "lost to " .. ns.FormatNumber(rival.lostTo) .. (rival.lostTo == 1 and " time" or " times"),
@@ -636,6 +704,10 @@ function ns.RivalRows(charKey)
         { "They rolled higher or the same", ns.FormatNumber(rival.met - rival.higher) },
       },
     }
+    if other and other.lostTo > 0 then
+      table.insert(rows[i].tooltip, { "Lost to them, Need/Greed and /roll together",
+        ns.FormatNumber(rival.lostTo + other.lostTo) })
+    end
   end
   return rows
 end
@@ -682,33 +754,54 @@ local function Luckier(contests, rolls, fair, wins)
   return share
 end
 
--- The luck of one character, or all characters (charKey nil), from the contests:
+-- The contests of both sources by number of rollers, and whether the latest roll of either was won.
+local function AllContests(charKey)
+  local contests, lastWon, lastTime = {}, false, 0
+  for source in pairs(SOURCES) do
+    local lost = ns.GetLostRolls(charKey, source)
+    for rollers, count in pairs(lost.contests) do
+      local into = contests[rollers]
+      if not into then
+        into = { 0, 0 }
+        contests[rollers] = into
+      end
+      into[1], into[2] = into[1] + count[1], into[2] + count[2]
+    end
+    if lost.lastTime > lastTime then
+      lastTime, lastWon = lost.lastTime, lost.lastWon
+    end
+  end
+  return contests, lastWon
+end
+
+-- The luck of one character, or all characters (charKey nil), from the contests of both sources:
 -- { number = 0-100 (how many of 100 players with exactly your rolls you'd be luckier than),
 -- blessed, rolls, wins, fair = wins you'd have with normal luck, contests }. nil before the first
 -- contest. Exactly 50 goes to whoever won the latest roll.
 function ns.Luck(charKey)
-  local lost = ns.GetLostRolls(charKey)
-  if lost.luck ~= nil then
-    return lost.luck or nil
+  local cache = ns.GetLostRolls(charKey)
+  if cache.luck ~= nil then
+    return cache.luck or nil
   end
+  local contests, lastWon = AllContests(charKey)
   local rolls, wins, fair = 0, 0, 0
-  for rollers, count in pairs(lost.contests) do
+  for rollers, count in pairs(contests) do
     rolls, wins, fair = rolls + count[1], wins + count[2], fair + count[1] / rollers
   end
   if rolls == 0 then
-    lost.luck = false
+    cache.luck = false
     return nil
   end
-  local number = math.floor(Luckier(lost.contests, rolls, fair, wins) * 100 + 0.5)
-  local blessed = number > 50 or (number == 50 and lost.lastWon == true)
-  lost.luck = { number = number, blessed = blessed, rolls = rolls, wins = wins, fair = fair,
-    contests = lost.contests }
-  return lost.luck
+  local number = math.floor(Luckier(contests, rolls, fair, wins) * 100 + 0.5)
+  local blessed = number > 50 or (number == 50 and lastWon == true)
+  cache.luck = { number = number, blessed = blessed, rolls = rolls, wins = wins, fair = fair,
+    contests = contests }
+  return cache.luck
 end
 
 -- One row per number of rollers: "5 rolling: won 2 of 20, fair share 4.0".
 function ns.LuckRows(charKey)
-  local contests = ns.GetLostRolls(charKey).contests
+  local contests = AllContests(charKey)
   local sizes = {}
   for rollers in pairs(contests) do
     sizes[#sizes + 1] = rollers

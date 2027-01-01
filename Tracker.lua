@@ -861,6 +861,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
 end
 
 function handlers.PLAYER_LOGOUT()
+  ns.SaveGargulRolls()
   ns.FlushSession()
   ns.ReadGameStats()
   -- The profiler starts over after this, so the session's spike would be lost.
@@ -1410,8 +1411,20 @@ end
 -- /roll results (Rolls.lua): the player's own roll messages.
 function handlers.CHAT_MSG_SYSTEM(message)
   ns.OnSystemMessage(message)
+  ns.OnGargulRoll(message) -- everyone's, while Gargul has an item up (GargulRolls.lua)
   ns.OnDuelMessage(message) -- duels you're in (Messages.lua)
 end
+
+-- Gargul's messages about a roll (GargulRolls.lua). The 12th argument is the sender's GUID. Only
+-- sent while in a group, and anything not from Gargul is dropped after one plain search.
+local function GroupMessage(message, ...)
+  ns.OnGargulMessage(message, (select(11, ...)))
+end
+handlers.CHAT_MSG_PARTY = GroupMessage
+handlers.CHAT_MSG_PARTY_LEADER = GroupMessage
+handlers.CHAT_MSG_RAID = GroupMessage
+handlers.CHAT_MSG_RAID_LEADER = GroupMessage
+handlers.CHAT_MSG_RAID_WARNING = GroupMessage
 
 -- Counted only; the message is never read or stored.
 function handlers.CHAT_MSG_WHISPER()

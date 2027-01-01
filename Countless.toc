@@ -25,6 +25,7 @@ Circles.lua
 Patterns.lua
 Rolls.lua
 LootRolls.lua
+GargulRolls.lua
 Messages.lua
 Pvp.lua
 Deaths.lua
