@@ -927,6 +927,7 @@ function handlers.PLAYER_REGEN_DISABLED()
   local health = UnitHealthMax and UnitHealthMax("player")
   ns.BeatingStart(not Grouped() and Readable(health) or nil)
   ns.RiskyReset()
+  ns.PvpFightStart()
   LookAtTarget()
   local mine = fight
   C_Timer.After(1, function()
@@ -1009,6 +1010,35 @@ function handlers.MIRROR_TIMER_STOP(name)
   end
 end
 
+-- A killing blow. It fires for every mob the group kills too, so nothing is done or made before the
+-- target is known to be a player. The GUIDs are secret while the game hides who units are.
+function handlers.PARTY_KILL(attacker, target)
+  if not (ns.IsReadable(attacker) and ns.IsReadable(target) and type(target) == "string"
+    and target:find("^Player%-")) then
+    return
+  end
+  local own = UnitGUID("player")
+  if target == own then
+    return
+  end
+  if attacker ~= own then
+    local pet = UnitGUID("pet")
+    if not (ns.IsReadable(pet) and attacker == pet) then
+      return
+    end
+  end
+  local class, victim
+  if GetPlayerInfoByGUID then
+    local ok, _, token, _, _, _, _, _, level = pcall(GetPlayerInfoByGUID, target)
+    if ok then
+      class = ns.IsReadable(token) and type(token) == "string" and token ~= "" and token or nil
+      victim = ns.IsReadable(level) and type(level) == "number" and level > 0 and level or nil
+    end
+  end
+  local level = UnitLevel("player")
+  ns.PlayerKilled(class, victim, Readable(level), not Grouped())
+end
+
 -- A Hardcore death somewhere: counted only, the name is never saved.
 function handlers.HARDCORE_DEATHS()
   ns.Add("hardcoreDeaths")
@@ -1041,6 +1071,7 @@ function handlers.PLAYER_DEAD()
   died = true
   ns.FlushSession() -- the life that just ended includes the time up to now
   ns.LifeEnds()
+  ns.PvpDeath()
   ns.Add("deaths")
   -- A fall that ended with this death is counted first, so the cause knows about it.
   local falling = IsFalling()

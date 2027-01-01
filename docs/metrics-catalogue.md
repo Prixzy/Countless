@@ -191,6 +191,8 @@ Basin, Alterac Valley, Darkspear Islands: placed by `MoreStats.lua`).
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | Honorable kills | `PLAYER_PVP_KILLS_CHANGED`, `GetPVPLifetimeStats` | ✅ | Rare | Lifetime numbers from the game. |
+| Players killed (by class), solo kills, kill streaks, most kills in one fight | `PARTY_KILL` (you or your pet as attacker, a `Player-` target), `GetPlayerInfoByGUID` | ✅ 🎮 | Frequent (returns at once for mobs) | Built (`Pvp.lua`). Check 192 needs a real enemy player kill: the GUIDs are secret while unit identity is restricted. |
+| Kills by level, biggest level gap beaten | Same, victim and own level saved raw | 🎮 | Rare | Built. |
 | Duels fought / won / lost | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. Lost is fought minus won, never saved. |
 
 ### Deaths

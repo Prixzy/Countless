@@ -66,7 +66,6 @@ ns.COMING = {
     items = {
       "Mobs left with loot",
       "Which monster or player killed you",
-      "The levels of the players you've killed",
       "Duels to the Death, fought and won",
       "T-bags",
     },
