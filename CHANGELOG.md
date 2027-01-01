@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### New
 
+- Lost rolls (Rolls): the epics you lost a roll for, every item you lost, and who beats you most. Open a row for each item with its last losses, or each player with how you did against them. Only the game's own Need and Greed rolls count, and only from this version on.
 - Low health warnings (Combat, and the Hardcore page): how often the game's red low-health warning came up. Nothing is counted if the low-health flash is turned off in the game's settings.
 
 ## [1.1.0] - 2026-12-30

@@ -332,6 +332,10 @@ game" means an automated test proves it.
 | 176 | Memory among all addons (`/probe`): `/cl`, click the FPS button, "Countless itself". "Memory among all addons" reads like "2.0 MB of 454 MB": the first number matches "Memory in use", the second is about "AddOn Memory" when you hover the game's menu button. Right-click the row and open the Dashboard: the tile shows the text whole | OK (2026-12-30, KitProbe, on 61bb56b; no Lua errors) |
 | 177 | Low health warnings (`/probe`): fight until the screen edges flash red, then win or run. `/cl`, Combat, Close calls: Low health warnings +1. Recorded by KitProbe when the number grows | open |
 | 178 | Low health warnings, hidden interface and world map | dropped 2026-12-30, never run: the Alt+Z half couldn't fail (back within 10 s is one warning anyway) and the map half missed a map already open. KitProbe now logs each time the warning shows and hides (`lowhealth` rows) |
+| 179 | A lost roll (`/probe`): in a group, lose a roll to someone who made the same choice. `/cl`, Rolls, Lost rolls: "Loot rolls lost" +1, opening it shows the item, and "Beats you most" names them. No Lua error | open |
+| 180 | A won roll (`/probe`): win a roll that someone else made the same choice on. "Loot rolls lost" doesn't change; if you'd lost that item before, its row now reads one more roll | open |
+| 181 | Greed beaten by Need (`/probe`): pick Greed when someone picks Need. "Loot rolls lost" stays the same | open |
+| 183 | Lost rolls after `/reload` (`/probe`): note the numbers and rows under Lost rolls, `/reload`: all the same | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

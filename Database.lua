@@ -374,5 +374,6 @@ function ns.RemoveCharacter(key)
     return false
   end
   CountlessDB.chars[key] = nil
+  ns.ForgetLostRolls()
   return true
 end
