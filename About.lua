@@ -172,7 +172,7 @@ ns.ABOUT = {
   distanceInVehicles = { "How far you've travelled in vehicles.", HIDDEN_POSITION },
   distanceFlown = { "How far you've flown on flight paths.", "Boats and zeppelins aren't counted." },
   steps = { "An estimate: one step for every 2.4 yards on foot.", "The game has no step counter." },
-  jumps = { "Jumps from the ground.", "Pressing jump in the air, in water, in a vehicle or lying dead doesn't count." },
+  jumps = { "Jumps from the ground.", "Jump presses in the air, in water, in a vehicle, stunned or dead don't count." },
   circlesRun = { "Full circles you've run, back to where you started.",
     "Each circle within 30 seconds. Not counted in dungeons." },
   circlesInARow = { "The most circles you've run without stopping." },

@@ -1685,8 +1685,21 @@ end
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press
 -- counts only as a jump from the ground: not in the air (IsFalling), in water, flying (a guard: Forever has
 -- no flying mounts), on a flight path or in a vehicle, where the key means something else. Holding the key counts once
--- per press the game reports. Lying dead or without control (a stun) the character doesn't move
--- either; a ghost can jump. No allocation.
+-- per press the game reports. Lying dead or without control the character doesn't move either; a ghost
+-- can jump. In a stun the game still says you have full control (check 157), and a silence is a
+-- "loss of control" effect too but doesn't stop a jump. So while any effect is active, a press counts
+-- only if the character has left the ground 0.2 s later.
+
+-- True while an effect is active, or when that can't be told.
+local function UnderEffect()
+  local read = C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataCountByUnit
+  if not read then
+    return false
+  end
+  local count = read("player")
+  return not ns.IsReadable(count) or count > 0
+end
+
 local function OnJump()
   local control = HasFullControl and HasFullControl()
   if ns.IsReadable(control) and control == false then
@@ -1702,7 +1715,10 @@ local function OnJump()
   then
     return
   end
-  ns.Add("jumps")
+  local underEffect = UnderEffect()
+  if not underEffect then
+    ns.Add("jumps")
+  end
   -- A press counts only on the ground: a fall that was still going on has ended, even if no look
   -- saw the landing.
   local pressed = GetTime()
@@ -1711,6 +1727,12 @@ local function OnJump()
   lastPress = pressed
   C_Timer.After(0.2, function()
     if lastPress == pressed then
+      if underEffect then
+        local falling = IsFalling()
+        if ns.IsReadable(falling) and falling == true then
+          ns.Add("jumps")
+        end
+      end
       CheckFall(pressed)
     end
   end)

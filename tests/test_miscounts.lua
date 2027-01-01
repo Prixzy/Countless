@@ -177,7 +177,7 @@ t.test("a login as a corpse counts no release", function()
   revive()
 end)
 
-t.test("jump presses while dead or stunned don't count; a ghost's do", function()
+t.test("jump presses while lying dead or without control don't count; a ghost's do", function()
   local before = stat("jumps")
   game.dead, corpse = true, true
   wow.callHooks("JumpOrAscendStart")
@@ -190,6 +190,69 @@ t.test("jump presses while dead or stunned don't count; a ghost's do", function(
   wow.callHooks("JumpOrAscendStart")
   t.eq(stat("jumps"), before + 1, "a ghost jumps")
   game.dead, game.ghost = false, false
+end)
+
+-- A stun on Forever (check 157): the game still says you have full control. Only the count of active
+-- effects says something is going on, and a silenced player can still jump.
+local effects = 0
+C_LossOfControl = {
+  GetActiveLossOfControlDataCountByUnit = function()
+    return effects
+  end,
+}
+-- A press under `count` effects. `leaves`: the character is in the air when the addon looks.
+local function press(count, leaves)
+  effects = count
+  wow.callHooks("JumpOrAscendStart")
+  game.falling = leaves
+  C_Timer.RunPending()
+  game.falling, effects = false, 0
+end
+
+t.test("a press with no effect counts at once", function()
+  local before = stat("jumps")
+  wow.callHooks("JumpOrAscendStart")
+  t.eq(stat("jumps"), before + 1, "no wait")
+  C_Timer.RunPending()
+  t.eq(stat("jumps"), before + 1, "and only once")
+end)
+
+t.test("a press while stunned doesn't count", function()
+  local before = stat("jumps")
+  press(1, false)
+  t.eq(stat("jumps"), before, "the character didn't leave the ground")
+end)
+
+t.test("a jump while silenced counts, once it has left the ground", function()
+  local before = stat("jumps")
+  press(1, true)
+  t.eq(stat("jumps"), before + 1, "counted")
+end)
+
+t.test("a stunned press and a real jump right after count once", function()
+  local before = stat("jumps")
+  effects = 1
+  wow.callHooks("JumpOrAscendStart")
+  effects = 0
+  wow.clock = wow.clock + 0.1
+  wow.callHooks("JumpOrAscendStart")
+  game.falling = true
+  C_Timer.RunPending()
+  game.falling = false
+  t.eq(stat("jumps"), before + 1, "only the real one")
+end)
+
+t.test("an effect count the addon may not read is like an active effect", function()
+  local secret = {}
+  issecretvalue = function(v)
+    return v == secret
+  end
+  local before = stat("jumps")
+  press(secret, false)
+  t.eq(stat("jumps"), before, "on the ground")
+  press(secret, true)
+  issecretvalue = nil
+  t.eq(stat("jumps"), before + 1, "in the air")
 end)
 
 local function xp(level, value, max)
