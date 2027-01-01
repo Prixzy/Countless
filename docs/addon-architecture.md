@@ -304,7 +304,8 @@ current at logout; `CountlessCharDB.playedAt` records when, so after a `/reload`
 total carries on without asking again (only if it was saved during this login). Characters
 that haven't logged in since show Countless's own count.
 
-The answer prints the /played line in chat once per login. Muting the chat frames for it
+The answer may print the /played line in chat once per login; none was seen in game (check 35,
+2026-12-27), and that is fine. Muting the chat frames for it
 (unregistering `TIME_PLAYED_MSG` on them, then registering it again) left a typed /played
 printing nothing in game (Forever 1.60.1), so the chat frames are left alone.
 
@@ -417,7 +418,7 @@ performance button. Nothing in
 
 - A skill point the game hides is lost if that skill had no readable message since login, or if
   you log out before its next one.
-- Every login prints the /played line in chat (the answer to Countless's request).
+- A login may print the /played line in chat (the answer to Countless's request).
 - A `/reload` before that answer arrives asks again, so the line prints once more.
 - After a `/reload` as an unreleased corpse, if the character is resurrected and no event says
   so, the next death isn't counted (the first `PLAYER_DEAD` after that reload is taken for the
