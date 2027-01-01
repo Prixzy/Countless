@@ -26,6 +26,7 @@ Patterns.lua
 Rolls.lua
 LootRolls.lua
 Messages.lua
+Pvp.lua
 Deaths.lua
 Dangers.lua
 Money.lua

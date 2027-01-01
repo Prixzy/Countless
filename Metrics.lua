@@ -224,6 +224,14 @@ ns.METRICS = {
   Named(G("continentMost", "Combat", "Kills", "Continent with the most killing blows", "max", nil, 1489)),
   G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
+  -- Pvp.lua: your killing blows on enemy players.
+  M("playerKills", "PvP", "Player kills", "Players killed", "sum"),
+  M("soloKills", "PvP", "Player kills", "Solo kills", "sum"),
+  M("killStreak", "PvP", "Player kills", "Kills since your last death", "none"),
+  M("bestKillStreak", "PvP", "Player kills", "Longest kill streak", "max"),
+  M("mostKillsFight", "PvP", "Player kills", "Most kills in one fight", "max"),
+  M("killLevels", "PvP", "Player kills", "Kills by level", "sum"), -- from stats.playerKillLevels
+  M("levelGap", "PvP", "Player kills", "Biggest level gap beaten", "max"),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
   G("honorKills", "PvP", "Honor and duels", "Honorable kills", "sum"),
   M("duels", "PvP", "Honor and duels", "Duels", "sum"),
@@ -555,6 +563,28 @@ ns.METRIC_BY_ID.repLost.language = "names"
 ns.METRIC_BY_ID.repLost.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repLostBy")
 end
+-- Player kills (Pvp.lua).
+ns.METRIC_BY_ID.playerKills.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "playerKillClasses", ns.ClassName)
+end
+for _, id in ipairs({ "killStreak", "killLevels", "levelGap" }) do
+  ns.METRIC_BY_ID[id].countedAs = "playerKills" -- worked out, so since the kills are counted
+end
+ns.METRIC_BY_ID.killStreak.holds = true
+ns.METRIC_BY_ID.killStreak.compute = function(_, charKey)
+  return ns.KillStreak(charKey)
+end
+ns.METRIC_BY_ID.killLevels.compute = function(_, charKey)
+  return ns.KillsByLevel(charKey)
+end
+ns.METRIC_BY_ID.killLevels.details = function(_, charKey)
+  return ns.KillLevelRows(charKey)
+end
+ns.METRIC_BY_ID.levelGap.holds, ns.METRIC_BY_ID.levelGap.noZero = true, true
+ns.METRIC_BY_ID.levelGap.compute = function(_, charKey)
+  return ns.BiggestLevelGap(charKey)
+end
+
 -- Mail and durability (Mail.lua, Durability.lua).
 ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
   return ns.MailRecipientName(key)
