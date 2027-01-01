@@ -100,6 +100,46 @@ t.test("failed casts don't pile up: 20 are remembered", function()
   t.eq(count("spellCasts", "680"), 0, "the oldest is gone")
 end)
 
+t.test("a cast still counts after 19 others were sent", function()
+  reset()
+  local first = guid()
+  sent(680, first)
+  for _ = 1, 19 do
+    sent(20271, guid())
+  end
+  succeeded(680, first)
+  t.eq(count("spellCasts", "680"), 1)
+end)
+
+t.test("names are asked once per spell; a name that comes later replaces the ID", function()
+  reset()
+  stats().spellCasts = { ["680"] = 1, ["555"] = 2, ["556"] = 1 }
+  NAMES[556] = "" -- no name yet, as an empty string
+  local value = ns.GetStat(KEY, "spellCasts")
+  t.eq(value["Spell 555"], 2)
+  t.eq(value["Spell 556"], 1, "an empty name isn't one")
+  NAMES[555], NAMES[556] = "Smite", "Renew"
+  value = ns.GetStat(KEY, "spellCasts")
+  t.eq(value.Smite, 2)
+  t.eq(value["Spell 555"], nil)
+  local before = nameCalls
+  ns.GetStat(KEY, "spellCasts")
+  metric.details(nil, KEY)
+  t.eq(nameCalls, before, "no new calls")
+end)
+
+t.test("an Opening cast is recognised by a name that comes later", function()
+  game.lootSlots = nil
+  sent(6000, guid(), "Battered Chest")
+  local before = nameCalls
+  NAMES[6000] = "Opening"
+  sent(6000, guid(), "Battered Chest")
+  t.eq(nameCalls > before, true, "asked again while there was no name")
+  before = nameCalls
+  sent(6000, guid(), "Battered Chest")
+  t.eq(nameCalls, before, "kept once given")
+end)
+
 t.test("secret spell ID or castGUID: only Spells cast grows", function()
   reset()
   local hidden = {}

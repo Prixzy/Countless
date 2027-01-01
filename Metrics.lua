@@ -432,15 +432,12 @@ function ns.PerformancePage()
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
--- Damage and healing: the game's damage meter, the player's own entry.
 -- { [name] = casts } for a character or all: ranks share a name. The game names them when shown.
 local function CastsByName(charKey)
   local names = {}
   for _, char in pairs(charKey and { ns.LookupChar(charKey) } or CountlessDB.chars) do
     for key, casts in pairs(char.stats and char.stats.spellCasts or {}) do
-      local spellID = tonumber(key)
-      local name = spellID and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
-      name = ns.IsReadable(name) and name or "Spell " .. key
+      local name = ns.SpellName(key)
       names[name] = (names[name] or 0) + casts
     end
   end
@@ -458,6 +455,7 @@ end
 ns.METRIC_BY_ID.spellCasts.details = function(_, charKey)
   return ns.TotalRows(CastsByName(charKey))
 end
+-- Damage and healing: the game's damage meter, the player's own entry.
 ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
   return ns.SpellName(key)
 end
