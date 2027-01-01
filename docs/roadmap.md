@@ -96,6 +96,9 @@ ive rolled 77. The more metrics, the better."
    statistic now (`GameStats.lua`, IDs 333 and 349); no batch counts them in Countless itself.
    Flights could be counted now (check 8 answered 2026-12-19); gold looted waits on check 3.
    Enough as they are, or add to batch A?
+7. **Does damage a shield absorbs count as damage taken** in the damage meter? It decides what the
+   tooltip of Duels won untouched says (was check 194). The duel proof in KitProbe will log what
+   is needed.
 
 ## Next
 
