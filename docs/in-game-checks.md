@@ -335,6 +335,7 @@ game" means an automated test proves it.
 | 179 | A lost roll (`/probe`): in a group, lose a roll to someone who made the same choice. `/cl`, Rolls, Lost rolls: "Loot rolls lost" +1, opening it shows the item, and "Beats you most" names them. No Lua error | open |
 | 180 | A won roll (`/probe`): win a roll that someone else made the same choice on. "Loot rolls lost" doesn't change; if you'd lost that item before, its row now reads one more roll | open |
 | 181 | Greed beaten by Need (`/probe`): pick Greed when someone picks Need. "Loot rolls lost" stays the same | open |
+| 182 | Cursed or Blessed (`/probe`): after a roll someone else also made, `/cl`, Dashboard: a line under the tagline says your character is Cursed or Blessed, and Rolls, Luck agrees. Nothing overlaps | open |
 | 183 | Lost rolls after `/reload` (`/probe`): note the numbers and rows under Lost rolls, `/reload`: all the same | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests

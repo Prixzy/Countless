@@ -152,7 +152,8 @@ end
 -- Whether a stat's row shows 0 ("Hide stats that are 0"). "--", "per character" and a "top" stat's
 -- name aren't 0.
 function ns.IsZero(metric, value, noValue)
-  if noValue or metric.top or (value == nil and (metric.gameOnly or metric.kind == "none")) then
+  if noValue or metric.top or metric.format == "luck" -- "Cursed (0)" is not a zero
+    or (value == nil and (metric.gameOnly or metric.kind == "none")) then
     return false
   end
   if type(value) == "table" then
@@ -216,6 +217,8 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     text = ns.FormatDuration(value)
   elseif metric.format == "distance" then
     text = ns.FormatNumber(math.floor(value + 0.5)) .. " yd"
+  elseif metric.format == "luck" then
+    text = (value > 50 and "Blessed" or "Cursed") .. " (" .. math.floor(value + 0.5) .. ")"
   elseif metric.format == "ms" then
     if value > 0 and value < 0.0005 then
       text = "<0.001 ms"
@@ -438,6 +441,16 @@ local function TitleGroup(metric, line, inspecting)
   return group
 end
 
+-- How much a worked-out number is worth (metric.basis), under the title.
+local function BasisGroup(metric, key)
+  local group = {}
+  local text = metric.basis and metric.basis(key)
+  if text then
+    Text(group, GREY_RGB, text, true)
+  end
+  return group
+end
+
 -- The biggest names of a "keyed" stat.
 local function ListGroup(metric, key)
   local group = {}
@@ -579,6 +592,7 @@ local function ShowStatTooltip(line)
   if line.charKey then
     ShowGroups(line, {
       TitleGroup(metric, line),
+      BasisGroup(metric, key),
       ListGroup(metric, key),
       NumbersGroup(metric, key),
     })
@@ -592,6 +606,7 @@ local function ShowStatTooltip(line)
   else
     ShowGroups(line, {
       TitleGroup(metric, line),
+      BasisGroup(metric, key),
       ListGroup(metric, key),
       NumbersGroup(metric, key),
       NoteGroup(metric),
@@ -1252,6 +1267,8 @@ local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
 local SHARE_HEIGHT = 30 -- the box under the counts (room for two lines of text): the share of played time counted
 local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
+local LUCK_SHIFT = 20 -- and for the Cursed or Blessed line
+local CURSED, BLESSED = "|cffa335ee", "|cffffd100" -- purple and gold
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
 local function FontObject(...)
@@ -1365,6 +1382,13 @@ local function CreateSummary()
   summary.tagline = tagline
   summary.shift = 0
 
+  -- "Plutonius is Cursed", under the tagline.
+  local luck = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  luck:SetPoint("TOP", tagline, "BOTTOM", 0, -4)
+  luck:SetText("")
+  luck:Hide()
+  summary.luck = luck
+
   -- The Hardcore teaser, under the tagline; the tiles move down while it shows.
   local teaser = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   teaser:SetPoint("TOP", tagline, "BOTTOM", 0, -4)
@@ -1446,9 +1470,12 @@ local function CreateSummary()
   end)
 end
 
--- Shows or hides the teaser line and moves the tiles and counts to make room for it.
-local function SetSummaryTeaser(text)
-  local shift = text and TEASER_SHIFT or 0
+-- Shows or hides the luck and teaser lines and moves the tiles and counts to make room for them.
+local function SetSummaryLines(luck, text)
+  local shift = (luck and LUCK_SHIFT or 0) + (text and TEASER_SHIFT or 0)
+  summary.luck:SetText(luck or "")
+  summary.luck:SetShown(luck ~= nil)
+  summary.teaser:SetPoint("TOP", luck and summary.luck or summary.tagline, "BOTTOM", 0, -4)
   summary.teaser:SetText(text or "")
   summary.teaser:SetShown(text ~= nil)
   if shift == summary.shift then
@@ -1464,6 +1491,21 @@ local function SetSummaryTeaser(text)
   end
   local share = summary.share
   share:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", share.x, share.y - shift)
+end
+
+-- "Plutonius is Cursed" for whoever is shown, "You are Cursed" for all characters. nil before the
+-- first contest and while inspecting (there's nothing to know about another player's rolls).
+local function LuckLine(key, inspecting)
+  local luck = not inspecting and ns.Luck(key)
+  if not luck then
+    return nil
+  end
+  local who = "You are "
+  if key then
+    local char = ns.LookupChar(key)
+    who = (char and char.name or tostring(key)) .. " is "
+  end
+  return (luck.blessed and BLESSED or CURSED) .. who .. (luck.blessed and "Blessed" or "Cursed") .. "|r"
 end
 
 -- "Countless was there for 62% of my played time". Hidden until /played is known, and while
@@ -1492,7 +1534,8 @@ function RefreshSummary()
   -- The heading is about whoever is shown. The Hardcore teaser speaks to you: not while inspecting.
   local who = inspect and CharacterName(ns.COMPARED_KEY, true) or "I"
   summary.tagline:SetText("How many times did " .. who .. "...?")
-  SetSummaryTeaser(not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
+  SetSummaryLines(LuckLine(key, inspect),
+    not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
   for _, id in ipairs(ns.SummaryIDs(inspect)) do
     local metric = ns.METRIC_BY_ID[id]
     if metric and (not inspect or ns.IsInspectable(metric)) and #metrics < SUMMARY_MAX then

@@ -1101,6 +1101,27 @@ t.test("the summary shows the Hardcore teaser and moves the tiles down for it", 
   t.eq(summary.shift > 0, true, "and back before launch")
 end)
 
+t.test("the Dashboard says Cursed or Blessed, above the teaser, and moves the tiles down for it", function()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  local summary = parts.summary
+  ns.RefreshWindow()
+  t.eq(summary.luck:IsShown(), false, "no line before the first contest")
+  local before = summary.shift
+  ns.char.stats.lootContests = { need = { [5] = { 20, 2 } }, lastWon = false, lastTime = 1 }
+  ns.ForgetLostRolls()
+  ns.RefreshWindow()
+  t.eq(summary.luck:IsShown(), true, "shown")
+  t.eq(summary.luck:GetText():find("is Cursed", 1, true) ~= nil or
+    summary.luck:GetText():find("are Cursed", 1, true) ~= nil, true, summary.luck:GetText())
+  t.eq(summary.shift, before + 20, "tiles make room, teaser too")
+  ns.char.stats.lootContests = nil
+  ns.ForgetLostRolls()
+  ns.RefreshWindow()
+  t.eq(summary.luck:IsShown(), false, "gone again")
+  t.eq(summary.shift, before, "and the tiles are back")
+end)
+
 t.test("a closed row with its own rows doesn't build them", function()
   local metric = ns.METRIC_BY_ID.skillUps
   local original, built = metric.details, 0

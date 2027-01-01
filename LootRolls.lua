@@ -30,6 +30,7 @@ ns.LOOT_ROLLS = {
   ITEMS = 500, -- items kept per character
   RIVALS = 500, -- other players kept per character
   RECENT = 5, -- losses kept per item
+  EXACT = 300, -- contests up to which the luck odds are worked out exactly
   EPIC = 4, -- Enum.ItemQuality: Epic; Legendary is above it
 }
 
@@ -450,8 +451,10 @@ end
 
 -- Lost rolls, for the window ---------------------------------------------------
 
--- What one character, or all characters added up (charKey nil), lost and to whom:
--- { items = { [itemID] = item }, rivals = { [GUID] = rival } }, as saved (see the top of the file).
+-- What one character, or all characters added up (charKey nil), rolled against others:
+-- { items = { [itemID] = item }, rivals = { [GUID] = rival }, as saved (see the top of the file),
+-- contests = { [rollers] = { rolled, won } } (Need, Greed and Transmog together: only the number of
+-- rollers sets the odds), lastWon, lastTime }.
 -- Cached until the saved data changes: don't change the tables.
 function ns.GetLostRolls(charKey)
   local cacheKey = charKey or "all"
@@ -459,10 +462,25 @@ function ns.GetLostRolls(charKey)
     return lostCache[cacheKey]
   end
   local items, rivals = {}, {}
+  local contests, lastWon, lastTime = {}, false, 0
   local function Take(char)
     local stats = type(char) == "table" and type(char.stats) == "table" and char.stats
     if not stats then
       return
+    end
+    local saved = type(stats.lootContests) == "table" and stats.lootContests or {}
+    for _, kind in ipairs(ns.LOOT_ROLL_KINDS) do
+      for rollers, count in pairs(type(saved[kind]) == "table" and saved[kind] or {}) do
+        local into = contests[rollers]
+        if not into then
+          into = { 0, 0 }
+          contests[rollers] = into
+        end
+        into[1], into[2] = into[1] + count[1], into[2] + count[2]
+      end
+    end
+    if (saved.lastTime or 0) > lastTime then
+      lastTime, lastWon = saved.lastTime, saved.lastWon
     end
     for id, item in pairs(type(stats.lootItems) == "table" and stats.lootItems or {}) do
       local into = items[id]
@@ -510,7 +528,8 @@ function ns.GetLostRolls(charKey)
       item.recent[i] = nil
     end
   end
-  lostCache[cacheKey] = { items = items, rivals = rivals }
+  lostCache[cacheKey] = { items = items, rivals = rivals, contests = contests, lastWon = lastWon,
+    lastTime = lastTime }
   return lostCache[cacheKey]
 end
 
@@ -608,6 +627,92 @@ function ns.RivalRows(charKey)
         { "You rolled higher", ns.FormatNumber(rival.higher) },
         { "They rolled higher or the same", ns.FormatNumber(rival.met - rival.higher) },
       },
+    }
+  end
+  return rows
+end
+
+-- Luck ---------------------------------------------------------------------------
+
+-- The error function, to about 1e-7 (Abramowitz and Stegun 7.1.26).
+local function Erf(x)
+  local sign = x < 0 and -1 or 1
+  x = math.abs(x)
+  local t = 1 / (1 + 0.3275911 * x)
+  local poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+  return sign * (1 - poly * math.exp(-x * x))
+end
+
+-- The share (0 to 1) of players with exactly these contests who'd have won fewer times than `wins`,
+-- plus half of those who'd have won as often. Each contest is won 1 time in its number of rollers.
+local function Luckier(contests, rolls, fair, wins)
+  if rolls > ns.LOOT_ROLLS.EXACT then
+    -- A normal curve: as good as exact at this size, and cheap.
+    local variance = 0
+    for rollers, count in pairs(contests) do
+      variance = variance + count[1] * (1 / rollers) * (1 - 1 / rollers)
+    end
+    return 0.5 * (1 + Erf((wins - fair) / math.sqrt(2 * variance)))
+  end
+  local chance = { [0] = 1 } -- of winning exactly n times
+  local done = 0
+  for rollers, count in pairs(contests) do
+    local p = 1 / rollers
+    for _ = 1, count[1] do
+      done = done + 1
+      chance[done] = 0
+      for n = done, 1, -1 do
+        chance[n] = chance[n] * (1 - p) + chance[n - 1] * p
+      end
+      chance[0] = chance[0] * (1 - p)
+    end
+  end
+  local share = chance[wins] / 2
+  for n = 0, wins - 1 do
+    share = share + chance[n]
+  end
+  return share
+end
+
+-- The luck of one character, or all characters (charKey nil), from the contests:
+-- { number = 0-100 (how many of 100 players with exactly your rolls you'd be luckier than),
+-- blessed, rolls, wins, fair = wins you'd have with normal luck, contests }. nil before the first
+-- contest. Exactly 50 goes to whoever won the latest roll.
+function ns.Luck(charKey)
+  local lost = ns.GetLostRolls(charKey)
+  if lost.luck ~= nil then
+    return lost.luck or nil
+  end
+  local rolls, wins, fair = 0, 0, 0
+  for rollers, count in pairs(lost.contests) do
+    rolls, wins, fair = rolls + count[1], wins + count[2], fair + count[1] / rollers
+  end
+  if rolls == 0 then
+    lost.luck = false
+    return nil
+  end
+  local number = math.floor(Luckier(lost.contests, rolls, fair, wins) * 100 + 0.5)
+  local blessed = number > 50 or (number == 50 and lost.lastWon == true)
+  lost.luck = { number = number, blessed = blessed, rolls = rolls, wins = wins, fair = fair,
+    contests = lost.contests }
+  return lost.luck
+end
+
+-- One row per number of rollers: "5 rolling: won 2 of 20, fair share 4.0".
+function ns.LuckRows(charKey)
+  local contests = ns.GetLostRolls(charKey).contests
+  local sizes = {}
+  for rollers in pairs(contests) do
+    sizes[#sizes + 1] = rollers
+  end
+  table.sort(sizes)
+  local rows = {}
+  for i, rollers in ipairs(sizes) do
+    local count = contests[rollers]
+    rows[i] = {
+      label = rollers .. " rolling",
+      value = "won " .. ns.FormatNumber(count[2]) .. " of " .. ns.FormatNumber(count[1]) .. ", fair share "
+        .. string.format("%.1f", count[1] / rollers),
     }
   end
   return rows

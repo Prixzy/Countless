@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### New
 
+- Cursed or Blessed (Rolls, and a line on the Dashboard): how often you win the rolls others also made, next to the fair share. The number is how many of 100 players with the same rolls you'd be luckier than.
 - Lost rolls (Rolls): the epics you lost a roll for, every item you lost, and who beats you most. Open a row for each item with its last losses, or each player with how you did against them. Only the game's own Need and Greed rolls count, and only from this version on.
 - Low health warnings (Combat, and the Hardcore page): how often the game's red low-health warning came up. Nothing is counted if the low-health flash is turned off in the game's settings.
 
