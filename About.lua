@@ -207,7 +207,7 @@ ns.ABOUT = {
   levelGap = { "The most levels above you that a player you killed was." },
   untouchedKills = { "Players killed in a fight where you took no damage at all.",
     "Counted after the fight. Damage from up to 30 seconds before it counts too." },
-  wins1v1 = { "Duels won, and players killed one at a time while you weren't in a group.",
+  wins1v1 = { "Duels won, and players killed one at a time while ungrouped. Not in a fight you died in.",
     "Whether other enemies were also hitting you can't be known." },
   wins1v1Healthy = { "1v1 wins where the red low-health warning (35% health or less) never came up.",
     "Not counted with the game's low-health flash off, the interface hidden or the world map over the screen." },

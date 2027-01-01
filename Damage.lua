@@ -290,6 +290,7 @@ function ns.ReadDamageMeter()
   if restarted then
     meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
     CountlessCharDB.meter = meter
+    ns.PvpMeterReset()
   end
   local sessions = meter.sessions
   local unseen = {}

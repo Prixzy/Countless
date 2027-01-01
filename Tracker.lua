@@ -1001,6 +1001,7 @@ end
 -- The player cleared the meter: what was counted for its sessions no longer applies.
 function handlers.DAMAGE_METER_RESET()
   ns.ForgetMeter()
+  ns.PvpMeterReset()
 end
 
 local function CountBreathLow()
@@ -1076,7 +1077,7 @@ function handlers.PARTY_KILL(attacker, target)
     end
   end
   local level = UnitLevel("player")
-  ns.PlayerKilled(class, victim, Readable(level), not Grouped())
+  ns.PlayerKilled(class, victim, Readable(level), not Grouped(), GetTime())
 end
 
 -- A Hardcore death somewhere: counted only, the name is never saved.

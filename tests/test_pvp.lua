@@ -107,6 +107,7 @@ t.test("your pet's killing blow counts; a group mate's, a mob's and secret ones 
 end)
 
 t.test("in a group it isn't solo; two kills in one fight; an unknown level", function()
+  wow.clock = (wow.clock or 0) + 10
   grouped = true
   fight("Player-1-SKULL", "Player-1-NOINFO")
   grouped = false
@@ -237,7 +238,7 @@ t.test("a win counts as healthy only if a warning would have been seen and none 
     wow.fire("PLAYER_DEAD")
   end })
   t.eq(wins("wins1v1Healthy"), 1, "died")
-  t.eq(wins("wins1v1"), 8, "every one a win")
+  t.eq(wins("wins1v1"), 7, "every one a win but the one you died in")
 end)
 
 t.test("a duel won untouched", function()
@@ -326,6 +327,99 @@ t.test("a new fight before the judging drops the record", function()
   C_Timer.RunPending()
   t.eq(wins("wins1v1"), 0, "dropped")
   t.eq(stat("duelStreak"), 1, "the streak counts at once")
+end)
+
+t.test("damage doesn't add up along a chain of fights", function()
+  reset()
+  for _ = 1, 8 do
+    duel({ after = 20, taken = 100 })
+  end
+  duel({ after = 20, kills = { "Player-1-ROGUE" } })
+  t.eq(wins("wins1v1Quarter", "kill"), 1, "only the last one's 100 is within 30 s")
+  t.eq(stat("untouchedKills"), 0, "but it isn't clean")
+end)
+
+t.test("an old warning and an old dropped fight run out too", function()
+  reset()
+  duel({ during = function()
+    LowHealthFrame:run("OnShow")
+    LowHealthFrame:run("OnHide")
+  end })
+  for _ = 1, 3 do
+    duel({ after = 20 })
+  end
+  duel({ after = 20, won = true })
+  t.eq(wins("wins1v1Healthy"), 1, "warning gone")
+  wow.fire("PLAYER_REGEN_DISABLED")
+  wow.fire("PLAYER_REGEN_ENABLED")
+  duel({ after = 1, won = true })
+  t.eq(stat("duelsWonUntouched"), 1, "right after a dropped fight: unknown")
+  duel({ after = 20 })
+  duel({ after = 20, won = true })
+  t.eq(stat("duelsWonUntouched"), 2, "40 s after it")
+end)
+
+t.test("resetting the meter in a fight counts nothing about damage", function()
+  reset()
+  duel({ kills = { "Player-1-ROGUE" }, during = function()
+    sessions = {}
+    wow.fire("DAMAGE_METER_RESET")
+  end })
+  t.eq(stat("untouchedKills"), 0, "not untouched")
+  t.eq(wins("wins1v1Most", "kill"), 0, "no share")
+  t.eq(wins("wins1v1", "kill"), 1, "still a win")
+end)
+
+t.test("a one-shot just before combat starts is that fight's", function()
+  reset()
+  clock = clock + 100
+  wow.clock = clock
+  wow.fire("PARTY_KILL", ME, "Player-1-ROGUE")
+  duel({ after = 0.2 })
+  t.eq(wins("wins1v1", "kill"), 1, "a win")
+  t.eq(stat("untouchedKills"), 1, "untouched")
+  clock = clock + 100
+  wow.clock = clock
+  wow.fire("PARTY_KILL", ME, "Player-1-ROGUE")
+  duel({ after = 5 })
+  t.eq(wins("wins1v1", "kill"), 1, "too early for the fight")
+end)
+
+t.test("a one-shot right after another kill's fight doesn't make two in one fight", function()
+  reset()
+  ns.char.stats.mostKillsFight = nil
+  clock = clock + 100
+  wow.clock = clock
+  wow.fire("PLAYER_REGEN_DISABLED")
+  wow.fire("PARTY_KILL", ME, "Player-1-ROGUE")
+  wow.fire("PLAYER_REGEN_ENABLED")
+  wow.fire("PARTY_KILL", ME, "Player-1-MAGE")
+  duel({ after = 0.2 })
+  t.eq(stat("mostKillsFight"), 1, "one each")
+end)
+
+t.test("dying in the fight is no 1v1 win", function()
+  reset()
+  duel({ kills = { "Player-1-ROGUE" }, taken = 700, during = function()
+    wow.fire("PLAYER_DEAD")
+  end })
+  t.eq(wins("wins1v1", "kill"), 0, "no win")
+  t.eq(stat("untouchedKills"), 0, "nor untouched")
+end)
+
+t.test("damage taken that can't be read counts nothing, even with damage done readable", function()
+  reset()
+  local real = C_DamageMeter.GetCombatSessionFromID
+  C_DamageMeter.GetCombatSessionFromID = function(id, typeNumber)
+    if typeNumber == 7 then
+      return { combatSources = { { isLocalPlayer = true, totalAmount = SECRET } } }
+    end
+    return real(id, typeNumber)
+  end
+  duel({ won = true })
+  C_DamageMeter.GetCombatSessionFromID = real
+  t.eq(stat("duelsWonUntouched"), 0, "not untouched")
+  t.eq(wins("wins1v1Most"), 0, "no share")
 end)
 
 t.done()

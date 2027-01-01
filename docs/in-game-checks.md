@@ -332,12 +332,12 @@ game" means an automated test proves it.
 | 176 | Memory among all addons (`/probe`): `/cl`, click the FPS button, "Countless itself". "Memory among all addons" reads like "2.0 MB of 454 MB": the first number matches "Memory in use", the second is about "AddOn Memory" when you hover the game's menu button. Right-click the row and open the Dashboard: the tile shows the text whole | OK (2026-12-30, KitProbe, on 61bb56b; no Lua errors) |
 | 177 | Low health warnings (`/probe`): fight until the screen edges flash red, then win or run. `/cl`, Combat, Close calls: Low health warnings +1. Recorded by KitProbe when the number grows | open |
 | 178 | Low health warnings, hidden interface and world map | dropped 2026-12-30, never run: the Alt+Z half couldn't fail (back within 10 s is one warning anyway) and the map half missed a map already open. KitProbe now logs each time the warning shows and hides (`lowhealth` rows) |
-| 190 | Duel won untouched (`/probe`): duel a friend who doesn't hit back, win, wait for combat to end. `/cl`, PvP: Duels won untouched +1, 1v1 wins and its damage rows +1, Players killed unchanged | open |
+| 190 | Duel won untouched (`/probe`): over 30 s after a fight, low-health flash on: duel a friend who doesn't hit back, win, wait for combat to end. `/cl`, PvP: Duels won untouched +1, 1v1 wins and its damage rows +1, Players killed unchanged | open |
 | 191 | Duel after taking hits (`/probe`), over 30 s after any fight: let them hit you once, then win. Untouched unchanged, Longest duel win streak grows, the 1v1 damage rows fit what you took | open |
-| 192 | Killing an enemy player outdoors, not in a group (`/probe`), **before a release**: Players killed and Solo kills +1, class and level right, Untouched kills +1 only if nothing hit you. Die: Kills since your last death is 0, the longest stays | open |
+| 192 | Killing an enemy player outdoors, not in a group (`/probe`), **before a release**: Players killed and Solo kills +1, class and level right, 1v1 wins +1 if they were the only player you killed, Untouched kills +1 only if nothing hit you. Die: Kills since your last death is 0, the longest stays | open |
 | 193 | Killing a mob (`/probe`): Players killed and Solo kills don't change | open |
-| 194 | Duel behind an absorb shield (`/probe`): take hits only on the shield, then win. Shows whether the damage meter counts absorbed damage as taken; the tooltip follows | open |
-| 195 | Duel won after dropping low (`/probe`), low-health flash on: drop until the edges flash red, then win. 1v1 wins +1, 1v1 wins without low health unchanged | open |
+| 194 | Duel behind an absorb shield (`/probe`), over 30 s after a fight: take hits only on the shield, then win. Shows whether the damage meter counts absorbed damage as taken; the tooltip follows | open |
+| 195 | Duel won after dropping low (`/probe`), over 30 s after a fight, low-health flash on: drop until the edges flash red, then win. 1v1 wins +1, 1v1 wins without low health unchanged | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
