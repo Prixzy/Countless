@@ -31,7 +31,8 @@ These shape what can be counted at all.
 1. **The combat log is closed to addons.** Registering `COMBAT_LOG_EVENT_UNFILTERED` or
    `COMBAT_LOG_EVENT` raises `ADDON_ACTION_FORBIDDEN` (reference: `restrictions.md`). Combat
    numbers come from the game's own damage meter instead (`C_DamageMeter`, see "Combat").
-   What it doesn't cover (crits, dodges, killing blows) can't be counted.
+   What it doesn't cover (crits, dodges) can't be counted. Your killing blows come from the
+   `PARTY_KILL` event instead (`Pvp.lua`, players only).
 2. **Secret values.** In combat many getters return values addons can't read (unit stats,
    spell cooldowns, `GetUnitSpeed`); `UnitHealth` and `UnitPower` are **always** secret. Some
    event arguments are secret too: the probe saw secret messages in `CHAT_MSG_SYSTEM`,
@@ -51,8 +52,7 @@ numbers for free, including from **before** it was installed (deaths, gold loote
 ...), and only has to count what Blizzard doesn't.
 
 Checked in game (build 71427): yes, partly. `GetStatistic` gave a value for **52 of 197**
-stats on one character: kills and killing blows (which addons can't count: the combat log is
-closed), deaths, quests completed and abandoned, flights, hearthstone uses, most gold owned,
+stats on one character: kills and killing blows (before Countless was installed too), deaths, quests completed and abandoned, flights, hearthstone uses, most gold owned,
 gold looted and from quests and vendors, food and potions, dungeons entered, boss kills,
 profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 
@@ -191,6 +191,11 @@ Basin, Alterac Valley, Darkspear Islands: placed by `MoreStats.lua`).
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | Honorable kills | `PLAYER_PVP_KILLS_CHANGED`, `GetPVPLifetimeStats` | ✅ | Rare | Lifetime numbers from the game. |
+| Players killed (by class), solo kills, kill streaks, most kills in one fight | `PARTY_KILL` (you or your pet as attacker, a `Player-` target), `GetPlayerInfoByGUID` | ✅ 🎮 | Frequent (returns at once for mobs) | Built (`Pvp.lua`). Check 192 needs a real enemy player kill: the GUIDs are secret while unit identity is restricted. |
+| Kills by level, biggest level gap beaten | Same, victim and own level saved raw | 🎮 | Rare | Built. |
+| Untouched kills and duels, 1v1 wins by damage taken (25/50/75%) | Damage meter growth after the fight, `UnitHealthMax` | ✅ 🎮 | Rare | Built (`Pvp.lua`). Damage taken, not lowest health: healing isn't subtracted. |
+| 1v1 wins without low health | Hook on `LowHealthFrame` (35% or less, from Blizzard's UI code) | 🎮 | Rare | Built. Not counted when a warning couldn't be seen. |
+| Longest duel win streak | Winner text | ✅ | Rare | Built. |
 | Duels fought / won / lost | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. Lost is fought minus won, never saved. |
 
 ### Deaths

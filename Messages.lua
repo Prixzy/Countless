@@ -121,6 +121,7 @@ function ns.OnDuelMessage(message)
     if won then
       ns.Add("duelsWon")
     end
+    ns.PvpDuel(won) -- Pvp.lua: streaks, and the fight the duel was
   end
 end
 

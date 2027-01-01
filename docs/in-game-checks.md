@@ -336,6 +336,12 @@ game" means an automated test proves it.
 | 180 | A won roll (`/probe`): win a roll that someone else made the same choice on. "Loot rolls lost" doesn't change; if you'd lost that item before, its row now reads one more roll | open |
 | 181 | Greed beaten by Need (`/probe`): pick Greed when someone picks Need. "Loot rolls lost" stays the same | open |
 | 183 | Lost rolls after `/reload` (`/probe`): note the numbers and rows under Lost rolls, `/reload`: all the same | open |
+| 190 | Duel won untouched (`/probe`): over 30 s after a fight, low-health flash on: duel a friend who doesn't hit back, win, wait for combat to end. `/cl`, PvP: Duels won untouched +1, 1v1 wins and its damage rows +1, Players killed unchanged | open |
+| 191 | Duel after taking hits (`/probe`), over 30 s after any fight: let them hit you once, then win. Untouched unchanged, Longest duel win streak grows, the 1v1 damage rows fit what you took | open |
+| 192 | Killing an enemy player outdoors, not in a group (`/probe`), **before a release**: Players killed and Solo kills +1, class and level right, 1v1 wins +1 if they were the only player you killed, Untouched kills +1 only if nothing hit you. Die: Kills since your last death is 0, the longest stays | open |
+| 193 | Killing a mob (`/probe`): Players killed and Solo kills don't change | open |
+| 194 | Duel behind an absorb shield (`/probe`), over 30 s after a fight: take hits only on the shield, then win. Shows whether the damage meter counts absorbed damage as taken; the tooltip follows | open |
+| 195 | Duel won after dropping low (`/probe`), over 30 s after a fight, low-health flash on: drop until the edges flash red, then win. 1v1 wins +1, 1v1 wins without low health unchanged | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
