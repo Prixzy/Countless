@@ -398,6 +398,23 @@ t.test("at most 500 items and rivals: the least useful go first", function()
   t.eq(rival("New").lostTo, 1, "the new rival stays")
   contest(RING, me(0, 40, false), { player("New", 0, 87, true) })
   t.eq(item(300), nil, "a lower quality item goes before the epics")
+  t.eq(stat("lootRollsLost", KEY), 2, "both losses still count, the dropped item's too")
+end)
+
+t.test("a loss with an unreadable link still counts", function()
+  fresh()
+  contest(nil, me(0, 40, false), { player("Bob", 0, 87, true) })
+  t.eq(stat("lootRollsLost", KEY), 1, "counted")
+  t.eq(#ns.METRIC_BY_ID.lootRollsLost.details(nil, KEY), 0, "without a row")
+end)
+
+t.test("a tie for who beats you most: the stat and the first row name the same player", function()
+  fresh()
+  contest(BLADE, me(0, 40, false), { player("1", 0, 87, true, { playerName = "Zed", playerClass = "NONE" }) })
+  contest(BLADE, me(0, 40, false), { player("2", 0, 87, true, { playerName = "Abe", playerClass = "NONE" }) })
+  local metric = ns.METRIC_BY_ID.lootBeatsMost
+  local first = metric.details(nil, KEY)[1].label
+  t.eq(ns.FormatStat(metric, stat("lootBeatsMost", KEY)), first .. " (1)", "the same one")
 end)
 
 t.test("the stats: epics, all items, who beats you most, and their rows", function()
@@ -431,7 +448,8 @@ t.test("all characters are added up, and a removed one is gone", function()
   fresh()
   contest(BLADE, me(0, 40, false), { player("Bob", 0, 87, true) })
   CountlessDB.chars["Player-8-0000000E"] = { name = "Other", realm = "Forever", class = "MAGE", since = {},
-    sinceTime = {}, stats = { lootItems = { [100] = { name = "Blade of Examples", quality = 4, lost = 2, last = 1 } },
+    sinceTime = {}, stats = { lootContests = { need = { [2] = { 2, 0 } } },
+      lootItems = { [100] = { name = "Blade of Examples", quality = 4, lost = 2, last = 1 } },
       lootRivals = { ["Player-2-Bob"] = { name = "Bob", met = 2, higher = 0, lostTo = 2, wonFrom = 0, last = 1 } } } }
   ns.ForgetLostRolls()
   t.eq(stat("lootRollsLost", nil), 3, "added up")

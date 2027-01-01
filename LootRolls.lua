@@ -450,19 +450,31 @@ end
 
 -- Lost rolls, for the window ---------------------------------------------------
 
--- What one character, or all characters added up (charKey nil), lost and to whom:
--- { items = { [itemID] = item }, rivals = { [GUID] = rival } }, as saved (see the top of the file).
+-- What one character, or all characters added up (charKey nil), rolled against others:
+-- { items = { [itemID] = item }, rivals = { [GUID] = rival }, as saved (see the top of the file),
+-- contests = { [rollers] = { rolled, won } } (Need, Greed and Transmog together) }.
 -- Cached until the saved data changes: don't change the tables.
 function ns.GetLostRolls(charKey)
   local cacheKey = charKey or "all"
   if lostCache[cacheKey] then
     return lostCache[cacheKey]
   end
-  local items, rivals = {}, {}
+  local items, rivals, contests = {}, {}, {}
   local function Take(char)
     local stats = type(char) == "table" and type(char.stats) == "table" and char.stats
     if not stats then
       return
+    end
+    local saved = type(stats.lootContests) == "table" and stats.lootContests or {}
+    for _, kind in ipairs(ns.LOOT_ROLL_KINDS) do
+      for rollers, count in pairs(type(saved[kind]) == "table" and saved[kind] or {}) do
+        local into = contests[rollers]
+        if not into then
+          into = { 0, 0 }
+          contests[rollers] = into
+        end
+        into[1], into[2] = into[1] + count[1], into[2] + count[2]
+      end
     end
     for id, item in pairs(type(stats.lootItems) == "table" and stats.lootItems or {}) do
       local into = items[id]
@@ -510,16 +522,23 @@ function ns.GetLostRolls(charKey)
       item.recent[i] = nil
     end
   end
-  lostCache[cacheKey] = { items = items, rivals = rivals }
+  lostCache[cacheKey] = { items = items, rivals = rivals, contests = contests }
   return lostCache[cacheKey]
 end
 
--- Lost rolls in all, or only for items of at least a quality. nil if there are none.
+-- Lost rolls in all, or only for items of at least a quality. nil if there are none. All of them
+-- come from the contests: the items miss those with an unreadable link and those dropped at the limit.
 function ns.LostRollCount(charKey, minQuality)
   local n = 0
-  for _, item in pairs(ns.GetLostRolls(charKey).items) do
-    if (item.quality or 0) >= (minQuality or 0) then
-      n = n + item.lost
+  if minQuality then
+    for _, item in pairs(ns.GetLostRolls(charKey).items) do
+      if item.quality >= minQuality then
+        n = n + item.lost
+      end
+    end
+  else
+    for _, count in pairs(ns.GetLostRolls(charKey).contests) do
+      n = n + count[1] - count[2]
     end
   end
   return n > 0 and n or nil
@@ -584,22 +603,23 @@ function ns.BeatenBy(charKey)
   return next(by) and by or nil
 end
 
--- One row per player who beat you, most often first; the tooltip says how you did against them.
+-- One row per player who beat you, most often first (ties by GUID, so the first row is the player
+-- the stat itself names); the tooltip says how you did against them.
 function ns.RivalRows(charKey)
   local list = {}
-  for _, rival in pairs(ns.GetLostRolls(charKey).rivals) do
-    if rival.lostTo > 0 then
-      list[#list + 1] = rival
-    end
+  local rivals = ns.GetLostRolls(charKey).rivals
+  for guid in pairs(ns.BeatenBy(charKey) or {}) do
+    list[#list + 1] = guid
   end
   table.sort(list, function(a, b)
-    if a.lostTo ~= b.lostTo then
-      return a.lostTo > b.lostTo
+    if rivals[a].lostTo ~= rivals[b].lostTo then
+      return rivals[a].lostTo > rivals[b].lostTo
     end
-    return a.name < b.name
+    return a < b
   end)
   local rows = {}
-  for i, rival in ipairs(list) do
+  for i, guid in ipairs(list) do
+    local rival = rivals[guid]
     rows[i] = {
       label = ns.ClassColored(rival.name, rival.class),
       value = "lost to " .. ns.FormatNumber(rival.lostTo) .. (rival.lostTo == 1 and " time" or " times"),

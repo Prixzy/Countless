@@ -679,7 +679,8 @@ for id, compute in pairs(LOOT_COMPUTE) do
 end
 ns.METRIC_BY_ID.lootRollAverage.noZero = true
 -- Lost rolls (LootRolls.lua): which items, and to whom.
-for id, quality in pairs({ lootEpicsLost = 4, lootRollsLost = 0 }) do -- 4: Epic and up
+for _, id in ipairs({ "lootEpicsLost", "lootRollsLost" }) do
+  local quality = id == "lootEpicsLost" and 4 or nil -- 4: Epic and up; nil: every item
   local metric = ns.METRIC_BY_ID[id]
   metric.language = "names" -- item names, saved in the client's language
   metric.compute = function(_, charKey)
