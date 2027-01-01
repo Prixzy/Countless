@@ -2,6 +2,10 @@
 
 How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100.
 
+**Loot rolls:** group loot rolls (Need and Greed) are counted in every client language. `/roll` for a loot
+master counts only when they use the Gargul addon with its chat messages in English (the default), and not
+while the game hides chat from addons.
+
 For WoW Forever (Interface 16001).
 
 ## Usage

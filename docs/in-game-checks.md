@@ -343,6 +343,11 @@ game" means an automated test proves it.
 | 193 | Killing a mob (`/probe`): Players killed and Solo kills don't change | open |
 | 194 | Duel behind an absorb shield (`/probe`), over 30 s after a fight: take hits only on the shield, then win. Shows whether the damage meter counts absorbed damage as taken; the tooltip follows | open |
 | 195 | Duel won after dropping low (`/probe`), over 30 s after a fight, low-health flash on: drop until the edges flash red, then win. 1v1 wins +1, 1v1 wins without low health unchanged | open |
+| 200 | Gargul roll lost (`/probe`): in a party with a friend, Gargul on your side, start a roll for any item, both `/roll`, you lower, award it to them. `/cl`, Rolls, "Lost rolls: /roll" shows the item and their name | open |
+| 201 | Gargul roll won (`/probe`): the same, you higher, award it to yourself. "Rolls you won against others" +1 | open |
+| 202 | Gargul main and off spec (`/probe`): one of you `/roll`, the other `/roll 99`. Nothing is counted as lost | open |
+| 203 | Gargul reroll (`/probe`): after "Stop your rolls!" on a tie, both `/roll` again, then award. The reroll decides. A tie can't be forced, so it may stay open | open |
+| 204 | Gargul numbers after `/reload` (`/probe`): all the same | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

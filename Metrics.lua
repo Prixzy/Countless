@@ -169,10 +169,14 @@ ns.METRICS = {
   M("lootFairShare", "Rolls", "Luck", "Rolls you should have won", "average", "decimal"),
   M("lootContestsWon", "Rolls", "Luck", "Rolls you won against others", "sum"),
   -- Who you lost those rolls to (LootRolls.lua); worked out when shown (compute).
-  M("lootEpicsLost", "Rolls", "Lost rolls", "Epics lost", "sum"),
-  M("lootRollsLost", "Rolls", "Lost rolls", "Loot rolls lost", "sum"),
+  M("lootEpicsLost", "Rolls", "Lost rolls: Need and Greed", "Epics lost", "sum"),
+  M("lootRollsLost", "Rolls", "Lost rolls: Need and Greed", "Loot rolls lost", "sum"),
   -- { [GUID] = times lost to }, shown as the biggest one (metric.top), opening to all of them.
-  M("lootBeatsMost", "Rolls", "Lost rolls", "Beats you most", "keyed"),
+  M("lootBeatsMost", "Rolls", "Lost rolls: Need and Greed", "Beats you most", "keyed"),
+  -- The same for /roll with a loot master who uses Gargul (GargulRolls.lua).
+  M("chatEpicsLost", "Rolls", "Lost rolls: /roll", "Epics lost (/roll)", "sum"),
+  M("chatRollsLost", "Rolls", "Lost rolls: /roll", "Rolls lost (/roll)", "sum"),
+  M("chatBeatsMost", "Rolls", "Lost rolls: /roll", "Beats you most (/roll)", "keyed"),
   M("rollsAll", "Rolls", "All rolls", "All rolls", "sum"),
 
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
@@ -762,29 +766,34 @@ ns.METRIC_BY_ID.lootContestsWon.compute = function(_, charKey)
   return luck and luck.wins
 end
 
--- Lost rolls (LootRolls.lua): which items, and to whom.
-for _, id in ipairs({ "lootEpicsLost", "lootRollsLost" }) do
-  local quality = id == "lootEpicsLost" and 4 or nil -- 4: Epic and up; nil: every item
-  local metric = ns.METRIC_BY_ID[id]
-  metric.language = "names" -- item names, saved in the client's language
-  metric.compute = function(_, charKey)
-    return ns.LostRollCount(charKey, quality)
+-- Lost rolls (LootRolls.lua): which items, and to whom, on group loot and on /roll with Gargul.
+local function LostMetrics(source, epicsID, allID, beatsID)
+  for _, id in ipairs({ epicsID, allID }) do
+    local quality = id == epicsID and 4 or nil -- 4: Epic and up; nil: every item
+    local metric = ns.METRIC_BY_ID[id]
+    metric.language = "names" -- item names, saved in the client's language
+    metric.compute = function(_, charKey)
+      return ns.LostRollCount(charKey, quality, source)
+    end
+    metric.details = function(_, charKey)
+      return ns.LostItemRows(charKey, quality, source)
+    end
   end
-  metric.details = function(_, charKey)
-    return ns.LostItemRows(charKey, quality)
+  local beats = ns.METRIC_BY_ID[beatsID]
+  beats.top = true
+  beats.noZero = true -- "--" until someone does
+  beats.nameFormat = function(guid)
+    return ns.RivalName(guid, source)
+  end
+  beats.compute = function(_, charKey)
+    return ns.BeatenBy(charKey, source)
+  end
+  beats.details = function(_, charKey)
+    return ns.RivalRows(charKey, source)
   end
 end
-ns.METRIC_BY_ID.lootBeatsMost.top = true
-ns.METRIC_BY_ID.lootBeatsMost.noZero = true -- "--" until someone does
-ns.METRIC_BY_ID.lootBeatsMost.nameFormat = function(guid)
-  return ns.RivalName(guid)
-end
-ns.METRIC_BY_ID.lootBeatsMost.compute = function(_, charKey)
-  return ns.BeatenBy(charKey)
-end
-ns.METRIC_BY_ID.lootBeatsMost.details = function(_, charKey)
-  return ns.RivalRows(charKey)
-end
+LostMetrics("loot", "lootEpicsLost", "lootRollsLost", "lootBeatsMost")
+LostMetrics("chat", "chatEpicsLost", "chatRollsLost", "chatBeatsMost")
 
 -- Need and Greed open to groups of ten: "Rolled 1-10: won 1 of 4".
 ns.METRIC_BY_ID.lootRollNeed.details = function(_, charKey)

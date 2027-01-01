@@ -60,6 +60,7 @@ local function IsPlayer(name)
   return name == first .. " " .. surname
 end
 
+ns.MatchRoll = Match -- GargulRolls.lua reads everyone's rolls
 ns.IsPlayerName = IsPlayer -- Messages.lua reads duel winners and losers
 
 -- Drops the least-used range other than "1-100" when a new one would go over MAX_RANGES.
