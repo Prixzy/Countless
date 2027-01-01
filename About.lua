@@ -149,7 +149,7 @@ ns.ABOUT = {
   chatEpicsLost = { "Epic and legendary items you lost on /roll. Open the row to see each item.",
     "Needs a loot master using Gargul with English chat. Not counted while the game hides chat." },
   chatRollsLost = { "Items you lost on /roll, whatever the quality. Open the row to see each item.",
-    "Needs a loot master using Gargul with English chat. Off spec beaten by main spec isn't lost." },
+    "Lost: a higher roll than yours got it. Needs a loot master using Gargul with English chat." },
   chatBeatsMost = { "The player who has won the most /roll items against you. Open the row to see everyone.",
     "Only rolls with the same range as yours, in items called with Gargul." },
   rollsAll = { "How many times you've rolled: /roll and group loot together." },

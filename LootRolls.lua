@@ -24,7 +24,8 @@
 --   lootRivals = { [GUID] = { name, class, met, higher, lostTo, wonFrom, last } }: met is the
 --     contests you both rolled in, higher those where your number was the higher one.
 -- chatContests, chatItems and chatRivals are the same for /roll with Gargul (GargulRolls.lua). There
--- a contest can also be { rolled, highest, got anyway }: you weren't highest but got the item.
+-- a contest can also be { rolled, highest, neither }: you weren't highest, but didn't lose it either
+-- (you got the item, or it went to someone who rolled no higher than you).
 local _, ns = ...
 
 ns.LOOT_ROLLS = {
@@ -217,7 +218,7 @@ end
 
 -- Saves one contest of the player's. c = { source, kind, size = rollers, highest = you rolled
 -- highest, lost, time, link, mine, theirs, theirGuid, others = { { guid, name, class, roll, lostTo } } }.
--- `lost` is false without `highest` when you got the item anyway. shownMine and shownTheirs, if set,
+-- `lost` is false without `highest` when you got the item anyway, or it went to someone below you.
 -- are the numbers listed with a lost item instead of mine and theirs (a tie's rerolls).
 function ns.RecordContest(stats, c)
   local names = SOURCES[c.source]

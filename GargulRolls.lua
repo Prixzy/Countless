@@ -201,24 +201,23 @@ local function Save(item, awardee)
     end
     highest = item.tieWinner == myKey
   end
-  local lost = not highest and not got
+  -- Lost: you weren't highest, and whoever got the item beat you. An item that went to someone below
+  -- you isn't lost, whoever rolled highest. Without an award message the rolls alone decide.
   local to -- who a lost roll went to
+  if not highest and not got then
+    local tied = me.roll == top
+    for _, other in ipairs(others) do
+      if awardee then
+        if other.key == gotKey and (other.roll > me.roll or tied and other.key == item.tieWinner) then
+          to = other
+        end
+      elseif not to and (tied and other.key == item.tieWinner or not tied and other.roll == top) then
+        to = other
+      end
+    end
+  end
+  local lost = to ~= nil
   if lost then
-    for _, other in ipairs(others) do
-      if item.tieWinner == other.key and me.roll == top then
-        to = other
-      end
-    end
-    for _, other in ipairs(others) do
-      if not to and other.key == gotKey and other.roll > me.roll then
-        to = other
-      end
-    end
-    for _, other in ipairs(others) do
-      if not to and other.roll == top then
-        to = other
-      end
-    end
     to.lostTo = true
   end
   local c = {

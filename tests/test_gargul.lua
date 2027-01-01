@@ -273,6 +273,19 @@ t.test("a tie with no reroll isn't counted", function()
   t.eq(ns.char.stats.chatContests, nil, "not counted")
 end)
 
+t.test("the item goes to someone below you: not lost, whoever rolled highest", function()
+  reset()
+  round({ { ME, 50 }, { "Alice Oak", 100 }, { "Bob Stone", 30 } }, "Bob Stone")
+  t.eq(stat("chatRollsLost"), nil, "not lost")
+  t.eq(stat("chatBeatsMost"), nil, "nobody beat you")
+  t.eq(contest(3)[3], 1, "neither won nor lost")
+  t.eq(ns.Luck(KEY).wins, 0, "not highest")
+  reset()
+  round({ { ME, 50 }, { "Alice Oak", 100 }, { "Bob Stone", 90 } }, "Bob Stone")
+  t.eq(stat("chatBeatsMost")["Player-2-Bob"], 1, "lost to who got it")
+  t.eq(stat("chatBeatsMost")["Player-2-Alice"], nil, "not to the higher roll")
+end)
+
 t.test("two copies from one roll: your own award turns the loss into a got", function()
   reset()
   round({ { ME, 80 }, { "Alice Oak", 95 } }, "Alice Oak")
@@ -464,7 +477,7 @@ t.test("a roll from outside the group is ignored; first names only when unique",
   t.eq(ns.char.stats.chatRivals, nil, "no GUID, no rival")
   reset()
   group[4] = { "Alice", "Vale", "Player-2-Alice2" }
-  round({ { ME, 40 }, { "Alice Oak", 90 }, { "Alice Vale", 1 } }, "Alice")
+  round({ { ME, 40 }, { "Alice Oak", 90 }, { "Alice Vale", 1 } }, "Alice Oak")
   t.eq(stat("chatBeatsMost")["Player-2-Alice"], 1, "the full name tells them apart")
 end)
 
