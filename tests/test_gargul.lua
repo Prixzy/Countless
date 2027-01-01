@@ -335,10 +335,14 @@ t.test("in a raid only the leader, assistants and the loot master are believed",
   end
 end)
 
-t.test("an unknown roller counts but isn't a rival; first names only when unique", function()
+t.test("a roll from outside the group is ignored; first names only when unique", function()
   reset()
+  round({ { ME, 40 }, { "Alice Oak", 10 }, { "Zed Gone", 90 } }, ME)
+  t.eq(contest(2)[2], 1, "the stranger isn't compared")
+  reset()
+  group[5] = { nil, nil, "Player-2-New" }
   round({ { ME, 40 }, { "Zed Gone", 90 } }, "Zed Gone")
-  t.eq(stat("chatRollsLost"), 1, "counted")
+  t.eq(stat("chatRollsLost"), 1, "a name that can't be read yet: counted")
   t.eq(ns.char.stats.chatRivals, nil, "no GUID, no rival")
   reset()
   group[4] = { "Alice", "Vale", "Player-2-Alice2" }
@@ -350,6 +354,7 @@ t.test("40 rollers", function()
   reset()
   local rolls = { { ME, 2 } }
   for i = 1, 39 do
+    group[i + 1] = { "R" .. i, "", "Player-3-" .. i }
     rolls[#rolls + 1] = { "R" .. i, 3 }
   end
   round(rolls, "R1")

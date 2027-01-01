@@ -76,12 +76,14 @@ local function Allowed(guid)
 end
 
 -- GUID and class of the group member a roll message names: the full name, or a first name only one
--- member has. Nothing if none.
+-- member has. Nothing if that can't be told. The third result is true for a stranger: every member's
+-- name could be read and none of them is this one (Gargul ignores those rolls too).
 local function Member(name)
-  local wanted, found, firsts = Norm(name), nil, 0
+  local wanted, found, firsts, allRead = Norm(name), nil, 0, true
   for _, unit in ipairs((Units())) do
     local first, surname = UnitName(unit)
     first, surname = Readable(first), Readable(surname)
+    allRead = allRead and first ~= nil
     if first then
       local full = surname and surname ~= "" and (first .. " " .. surname) or first
       if Norm(full) == wanted then
@@ -94,7 +96,7 @@ local function Member(name)
     end
   end
   if firsts ~= 1 then
-    return nil
+    return nil, nil, firsts == 0 and allRead
   end
   local class = select(2, UnitClass(found))
   return Readable(UnitGUID(found)), Readable(class)
@@ -440,7 +442,10 @@ function ns.OnGargulRoll(message)
     if Locked() then
       open = nil
     elseif not open.rolls[key] then -- only the first roll counts
-      local guid, class = Member(name)
+      local guid, class, stranger = Member(name)
+      if stranger then
+        return
+      end
       open.rolls[key] = { name = name, roll = roll, low = low, high = high, guid = guid, class = class }
       open.order[#open.order + 1] = key
     end
