@@ -217,7 +217,8 @@ end
 
 -- Saves one contest of the player's. c = { source, kind, size = rollers, highest = you rolled
 -- highest, lost, time, link, mine, theirs, theirGuid, others = { { guid, name, class, roll, lostTo } } }.
--- `lost` is false without `highest` when you got the item anyway.
+-- `lost` is false without `highest` when you got the item anyway. shownMine and shownTheirs, if set,
+-- are the numbers listed with a lost item instead of mine and theirs (a tie's rerolls).
 function ns.RecordContest(stats, c)
   local names = SOURCES[c.source]
   local contests = Table(stats, names.contests)
@@ -227,14 +228,17 @@ function ns.RecordContest(stats, c)
   if not (c.highest or c.lost) then
     count[3] = (count[3] or 0) + 1
   end
-  contests.lastWon, contests.lastTime = c.highest, c.time
+  if c.time >= (contests.lastTime or 0) then -- an item saved late isn't the latest roll
+    contests.lastWon, contests.lastTime = c.highest, c.time
+  end
 
   local item = ItemRecord(stats, names.items, c.link, c.time)
   if item then
     if c.lost then
       item.lost = (item.lost or 0) + 1
       local recent = Table(item, "recent")
-      table.insert(recent, 1, { time = c.time, mine = c.mine, theirs = c.theirs, guid = c.theirGuid })
+      table.insert(recent, 1,
+        { time = c.time, mine = c.shownMine or c.mine, theirs = c.shownTheirs or c.theirs, guid = c.theirGuid })
       recent[ns.LOOT_ROLLS.RECENT + 1] = nil
     else
       item.won = (item.won or 0) + 1
@@ -265,6 +269,32 @@ function ns.RecordContest(stats, c)
   end
   if stats[names.rivals] then
     Trim(stats[names.rivals], ns.LOOT_ROLLS.RIVALS, WorseRival)
+  end
+  ns.ForgetLostRolls()
+end
+
+-- Takes back the loss of a saved contest: you got the item after all (a second copy of it).
+function ns.UndoLoss(stats, c)
+  local names = SOURCES[c.source]
+  local count = Table(Table(Table(stats, names.contests), c.kind), c.size)
+  count[3] = (count[3] or 0) + 1
+  local id = ReadItem(c.link)
+  local item = id and Table(stats, names.items)[id]
+  if item then
+    item.lost, item.won = math.max(0, (item.lost or 0) - 1), (item.won or 0) + 1
+    local mine = c.shownMine or c.mine
+    for i, loss in ipairs(item.recent or {}) do
+      if loss.time == c.time and loss.mine == mine then
+        table.remove(item.recent, i)
+        break
+      end
+    end
+  end
+  for _, other in ipairs(c.others) do
+    local rival = other.lostTo and other.guid and Table(stats, names.rivals)[other.guid]
+    if rival then
+      rival.lostTo = math.max(0, rival.lostTo - 1)
+    end
   end
   ns.ForgetLostRolls()
 end

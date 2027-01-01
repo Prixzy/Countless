@@ -22,6 +22,7 @@ local G = ns.GARGUL
 
 local open -- the item being rolled for
 local closed = {} -- [itemID] = item waiting for its award
+local awarded = {} -- [itemID] = { item, c, at }: a loss saved at an award, for a second copy
 
 -- A name as compared: without a realm, lower case.
 local function Norm(name)
@@ -76,27 +77,37 @@ local function Allowed(guid)
 end
 
 -- GUID and class of the group member a roll message names: the full name, or a first name only one
--- member has. Nothing if that can't be told. The third result is true for a stranger: every member's
--- name could be read and none of them is this one (Gargul ignores those rolls too).
+-- member has; else the one member with that first name whose surname isn't known. Nothing if that
+-- can't be told. The third result is true for a stranger: every member's name could be read and none
+-- can be this one (Gargul ignores those rolls too).
 local function Member(name)
-  local wanted, found, firsts, allRead = Norm(name), nil, 0, true
+  local wanted, found, firsts, maybe, maybes, allRead = Norm(name), nil, 0, nil, 0, true
   for _, unit in ipairs((Units())) do
     local first, surname = UnitName(unit)
     first, surname = Readable(first), Readable(surname)
+    if first == (UNKNOWNOBJECT or "Unknown") then
+      first = nil -- not loaded yet
+    end
     allRead = allRead and first ~= nil
     if first then
-      local full = surname and surname ~= "" and (first .. " " .. surname) or first
+      local named = surname and surname ~= ""
+      local full = named and (first .. " " .. surname) or first
       if Norm(full) == wanted then
         found, firsts = unit, 1
         break
       end
       if first:lower() == wanted then
         found, firsts = unit, firsts + 1
+      elseif not named and wanted:match("^(%S+) ") == first:lower() then
+        maybe, maybes = unit, maybes + 1
       end
     end
   end
+  if firsts == 0 and maybes == 1 then
+    found, firsts = maybe, 1
+  end
   if firsts ~= 1 then
-    return nil, nil, firsts == 0 and allRead
+    return nil, nil, firsts == 0 and maybes == 0 and allRead
   end
   local class = select(2, UnitClass(found))
   return Readable(UnitGUID(found)), Readable(class)
@@ -142,6 +153,7 @@ local function Log(stats, item, awardee)
 end
 
 -- Works out a closed item and saves it. `awardee`: who the award message named, if one came.
+-- Returns the saved contest and your key in the item when it was saved as lost.
 local function Save(item, awardee)
   local char = ns.char
   if not char or #item.order == 0 then
@@ -209,11 +221,21 @@ local function Save(item, awardee)
     end
     to.lostTo = true
   end
-  ns.RecordContest(stats, {
+  local c = {
     source = "chat", kind = range == G.MS and "need" or "other", size = #others + 1, highest = highest,
     lost = lost, time = item.time, link = item.link, mine = me.roll, theirs = to and to.roll,
     theirGuid = to and to.guid, others = others,
-  })
+  }
+  -- A tie: the rerolls decided, so those are the numbers to show.
+  local decider = me.roll == top and item.decider
+  if lost and decider and decider[myKey] and decider[to.key] then
+    c.shownMine, c.shownTheirs = decider[myKey], decider[to.key]
+  end
+  ns.RecordContest(stats, c)
+  if lost then
+    item.me = myKey
+    return c
+  end
 end
 
 local function Finish(item, awardee)
@@ -226,13 +248,14 @@ local function Finish(item, awardee)
       top, n = math.max(top, roll), n + 1
     end
     if n >= 2 and key and tie.rolled[key] == top then
-      item.tieWinner = key
+      item.tieWinner, item.decider = key, tie.rolled
     end
   end
   if closed[item.id] == item then
     closed[item.id] = nil
   end
-  Save(item, awardee)
+  local c = Save(item, awardee)
+  awarded[item.id] = c and awardee and { item = item, c = c, at = GetTime() } or nil
 end
 
 -- Saves a closed item without an award after KEEP seconds, counted from now.
@@ -269,11 +292,22 @@ local function SettleTie(item)
     return
   end
   if next(keys, first) == nil then
-    item.tieWinner, item.tie = first, nil
+    item.tieWinner, item.decider, item.tie = first, tie.rolled, nil
   else
     item.tie = { players = keys, rolled = {}, range = tie.range }
     Expire(item) -- tied again: the same wait again
   end
+end
+
+-- Settles the tie once every tied player has rerolled.
+local function SettleIfAll(item)
+  for player in pairs(item.tie.players) do
+    if not item.tie.rolled[player] then
+      return false
+    end
+  end
+  SettleTie(item)
+  return true
 end
 
 -- Keeps a closed item until its award, and notes a tie for the highest roll that you are in: others'
@@ -303,6 +337,17 @@ local function Keep(item)
     end
   end
   Expire(item)
+  local tie = item.tie
+  if tie then
+    -- Rerolls made before the round closed, if the tie they answered still stands.
+    for key in pairs(tie.players) do
+      local extra = item.extra[key]
+      if extra and extra.range == tie.range and extra.top == item.rolls[key].roll then
+        tie.rolled[key] = extra.roll
+      end
+    end
+    SettleIfAll(item)
+  end
 end
 
 local function Close(item)
@@ -312,23 +357,26 @@ local function Close(item)
   if Locked() then
     return -- rolls may be missing
   end
-  local old = item.rerollOf
-  if old then
+  local old = item.previous
+  if old and #item.order == 0 then
+    closed[old.id] = old -- nobody rolled: the round before it still counts
+    Expire(old)
+    return
+  end
+  if old and old.tie then
     -- A new round only tied players rolled in is their reroll; anyone else in it makes it a new roll.
-    local rolled, reroll = {}, #item.order > 0
+    local reroll = true
     for _, key in ipairs(item.order) do
-      if old.tie.players[key] then
-        rolled[key] = item.rolls[key].roll
-      else
-        reroll = false
-      end
+      reroll = reroll and old.tie.players[key] and true or false
     end
     if reroll then
-      old.tie.rolled = rolled
-      SettleTie(old)
+      for _, key in ipairs(item.order) do
+        old.tie.rolled[key] = old.tie.rolled[key] or item.rolls[key].roll
+      end
       closed[old.id] = old
       old.over = nil
       Expire(old)
+      SettleIfAll(old)
       return
     end
   end
@@ -353,16 +401,16 @@ local function Start(seconds, link)
   if open and open.id ~= id then
     Close(open) -- no stop message came
   end
-  local old = closed[id] or (open and open.rerollOf) -- a round still open is dropped
+  local old = closed[id] or (open and open.previous) -- a round still open is dropped
   open = nil
-  closed[id] = nil -- a new round replaces the old one
-  if Locked() then
-    return
-  end
+  closed[id], awarded[id] = nil, nil -- a new round replaces the old one
   for _, item in pairs(closed) do
     item.over = true -- another item is up: rolls from now on are for it, not a reroll of this one
   end
-  open = { id = id, link = link, time = time(), rolls = {}, order = {}, rerollOf = old and old.tie and old }
+  if Locked() then
+    return
+  end
+  open = { id = id, link = link, time = time(), rolls = {}, order = {}, extra = {}, previous = old }
   CloseAfter(open, seconds + G.AFTER_TIME)
 end
 
@@ -374,6 +422,13 @@ local function Award(link, name)
   local item = closed[id]
   if item then
     Finish(item, name)
+    return
+  end
+  -- A second copy from the same roll, now yours: the loss saved for the first one wasn't one.
+  local last = awarded[id]
+  if last and GetTime() - last.at <= G.KEEP and (IsMe(name) or RollerNamed(last.item, name) == last.item.me) then
+    ns.UndoLoss(ns.char.stats, last.c)
+    awarded[id] = nil
   end
 end
 
@@ -424,6 +479,28 @@ function ns.OnGargulMessage(message, guid)
   end
 end
 
+-- A second roll from a player who is tied for the highest right now: kept as their reroll, should
+-- the tie still stand when the round closes.
+local function Extra(item, key, roll, low, high)
+  local first = item.rolls[key]
+  if item.extra[key] then
+    return
+  end
+  local tied = 0
+  for other, r in pairs(item.rolls) do
+    if r.low == first.low and r.high == first.high and IsReserved(item, other) then
+      if r.roll > first.roll then
+        return
+      elseif r.roll == first.roll then
+        tied = tied + 1
+      end
+    end
+  end
+  if tied > 1 then
+    item.extra[key] = { roll = roll, range = low .. "-" .. high, top = first.roll }
+  end
+end
+
 -- A system message: someone's roll, if an item or a tie is waiting for one.
 function ns.OnGargulRoll(message)
   if not ns.IsReadable(message) or type(message) ~= "string" then
@@ -448,6 +525,8 @@ function ns.OnGargulRoll(message)
       end
       open.rolls[key] = { name = name, roll = roll, low = low, high = high, guid = guid, class = class }
       open.order[#open.order + 1] = key
+    else
+      Extra(open, key, roll, low, high)
     end
     return
   end
@@ -455,12 +534,7 @@ function ns.OnGargulRoll(message)
     local tie = item.tie
     if tie and not item.over and tie.players[key] and not tie.rolled[key] and tie.range == low .. "-" .. high then
       tie.rolled[key] = roll
-      for player in pairs(tie.players) do
-        if not tie.rolled[player] then
-          return
-        end
-      end
-      SettleTie(item)
+      SettleIfAll(item)
       return
     end
   end
@@ -479,5 +553,5 @@ end
 
 -- Forgets what is open or waiting (tests).
 function ns.ForgetGargulRolls()
-  open, closed = nil, {}
+  open, closed, awarded = nil, {}, {}
 end
