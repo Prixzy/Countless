@@ -132,6 +132,21 @@ ns.ABOUT = {
   lootRoll1 = { "Times you rolled a 1 on group loot, transmog rolls included." },
   lootRoll100 = { "Times you rolled a 100 on group loot, transmog rolls included." },
   lootRollAverage = { "The average of your group loot rolls, transmog rolls included." },
+  luck = { "How many of 100 players with your rolls you'd be luckier than. Under 50 is Cursed, over 50 Blessed.",
+    "Counts rolls someone else made the same choice on: 1 in 5 with five of you. An even 50 goes to the "
+    .. "latest roll." },
+  lootFairShare = { "How many of those rolls you'd have won with normal luck.",
+    "1 in 5 with five of you, 1 in 2 with two, added up." },
+  lootContestsWon = { "Rolls you won where someone else made the same choice.",
+    "Items nobody else wanted don't count." },
+  lootEpicsLost = { "Epic and legendary items you lost the roll for. Open the row to see each item.",
+    "Lost: someone made the same choice as you and rolled higher. Master loot with /roll in chat "
+    .. "isn't counted." },
+  lootRollsLost = { "Group loot rolls you lost, whatever the item. Open the row to see each item.",
+    "Lost: someone made the same choice as you and rolled higher. A Greed beaten by a Need isn't "
+    .. "counted." },
+  lootBeatsMost = { "The player who has won the most rolls against you. Open the row to see everyone.",
+    "Only rolls where you both made the same choice." },
   rollsAll = { "How many times you've rolled: /roll and group loot together." },
 
   -- Travel

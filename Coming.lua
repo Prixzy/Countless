@@ -64,6 +64,7 @@ ns.COMING = {
   {
     title = "Combat and loot",
     items = {
+      "Your odds of winning while a loot roll is open",
       "Mobs left with loot",
       "Which monster or player killed you",
       "PvP fights and player kills by area, such as Gadgetzan",

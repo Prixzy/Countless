@@ -152,7 +152,8 @@ end
 -- Whether a stat's row shows 0 ("Hide stats that are 0"). "--", "per character" and a "top" stat's
 -- name aren't 0.
 function ns.IsZero(metric, value, noValue)
-  if noValue or metric.top or (value == nil and (metric.gameOnly or metric.kind == "none")) then
+  if noValue or metric.top or metric.format == "luck" -- "Cursed (0)" is not a zero
+    or (value == nil and (metric.gameOnly or metric.kind == "none")) then
     return false
   end
   if type(value) == "table" then
@@ -216,6 +217,8 @@ function ns.FormatStat(metric, value, holder, noValue, gameName)
     text = ns.FormatDuration(value)
   elseif metric.format == "distance" then
     text = ns.FormatNumber(math.floor(value + 0.5)) .. " yd"
+  elseif metric.format == "luck" then
+    text = (value > 50 and "Blessed" or "Cursed") .. " (" .. math.floor(value + 0.5) .. ")"
   elseif metric.format == "ms" then
     if value > 0 and value < 0.0005 then
       text = "<0.001 ms"
@@ -438,6 +441,16 @@ local function TitleGroup(metric, line, inspecting)
   return group
 end
 
+-- How much a worked-out number is worth (metric.basis), under the title.
+local function BasisGroup(metric, key)
+  local group = {}
+  local text = metric.basis and metric.basis(key)
+  if text then
+    Text(group, GREY_RGB, text, true)
+  end
+  return group
+end
+
 -- The biggest names of a "keyed" stat.
 local function ListGroup(metric, key)
   local group = {}
@@ -579,6 +592,7 @@ local function ShowStatTooltip(line)
   if line.charKey then
     ShowGroups(line, {
       TitleGroup(metric, line),
+      BasisGroup(metric, key),
       ListGroup(metric, key),
       NumbersGroup(metric, key),
     })
@@ -592,6 +606,7 @@ local function ShowStatTooltip(line)
   else
     ShowGroups(line, {
       TitleGroup(metric, line),
+      BasisGroup(metric, key),
       ListGroup(metric, key),
       NumbersGroup(metric, key),
       NoteGroup(metric),
@@ -1512,7 +1527,7 @@ function RefreshSummary()
       value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
     local long = metric and (metric.format == "money" or metric.format == "memoryOfAll" or metric.top
-      or metric.kind == "none" or name) -- coins, words
+      or metric.format == "luck" or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
