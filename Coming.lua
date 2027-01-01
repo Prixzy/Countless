@@ -67,7 +67,6 @@ ns.COMING = {
       "Your odds of winning while a loot roll is open",
       "Mobs left with loot",
       "Which monster or player killed you",
-      "The levels of the players you've killed",
       "Duels to the Death, fought and won",
       "T-bags",
     },

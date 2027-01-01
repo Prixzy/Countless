@@ -164,6 +164,7 @@ local function ReadSession(sessionID, counted, baseline)
           if metric == "damageTaken" then
             ns.BeatingDamage(added) -- Dangers.lua
           end
+          ns.PvpDamage(metric, added) -- Pvp.lua
         end
         if metric == "damageDone" then
           ns.SetMax("mostDamageFight", now)
@@ -261,6 +262,7 @@ end
 -- Every session the meter still lists is remembered with what was counted for it. A session
 -- that couldn't be read completely (secret values) is read again next time, so no fight is
 -- lost; one that was read completely and isn't the newest any more is done and never read again.
+-- Returns true if every session that was to be read could be read completely.
 -- A `baseline` session existed before this login: its amounts are only marked as counted, and
 -- stay so until it could be read completely once, before the first fight with an amount in it.
 function ns.ReadDamageMeter()
@@ -288,6 +290,7 @@ function ns.ReadDamageMeter()
   if restarted then
     meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
     CountlessCharDB.meter = meter
+    ns.PvpMeterReset()
   end
   local sessions = meter.sessions
   local unseen = {}
@@ -305,7 +308,7 @@ function ns.ReadDamageMeter()
   if InCombatLockdown() then
     return -- the amounts are secret: the list was enough to mark old sessions
   end
-  local seen = {}
+  local seen, allRead = {}, true
   for _, id in ipairs(ids) do
     seen[id] = true
     local counted = sessions[id]
@@ -317,7 +320,9 @@ function ns.ReadDamageMeter()
     -- loaded yet, and reading too little would look like a reset.
     if not counted.done and (not old or unseen[id] or counted.baseline) then
       -- An old session with nothing in it may not be loaded yet: keep it as old.
-      if ReadSession(id, counted, counted.baseline) and not (old and counted.baseline and not HasAmount(counted)) then
+      local complete = ReadSession(id, counted, counted.baseline)
+      allRead = allRead and complete
+      if complete and not (old and counted.baseline and not HasAmount(counted)) then
         counted.baseline = nil
         if id ~= newest then
           -- Finished: keep only that it is (the per-spell amounts take the most room).
@@ -334,6 +339,7 @@ function ns.ReadDamageMeter()
   if newest > (meter.top or 0) then
     meter.top = newest
   end
+  return allRead
 end
 
 -- Reading: names for the spell rows.

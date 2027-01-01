@@ -233,11 +233,28 @@ ns.METRICS = {
   Named(G("continentMost", "Combat", "Kills", "Continent with the most killing blows", "max", nil, 1489)),
   G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
+  -- Pvp.lua: your killing blows on enemy players.
+  M("playerKills", "PvP", "Player kills", "Players killed", "sum"),
+  M("soloKills", "PvP", "Player kills", "Solo kills", "sum"),
+  M("killStreak", "PvP", "Player kills", "Kills since your last death", "none"),
+  M("bestKillStreak", "PvP", "Player kills", "Longest kill streak", "max"),
+  M("mostKillsFight", "PvP", "Player kills", "Most kills in one fight", "max"),
+  M("killLevels", "PvP", "Player kills", "Kills by level", "sum"), -- from stats.playerKillLevels
+  M("levelGap", "PvP", "Player kills", "Biggest level gap beaten", "max"),
+  M("untouchedKills", "PvP", "Player kills", "Untouched kills", "sum"),
+  -- Duels won and solo kills (Pvp.lua): { duel = n, kill = n }, shown added up.
+  M("wins1v1", "PvP", "1v1 wins", "1v1 wins", "keyed"),
+  M("wins1v1Healthy", "PvP", "1v1 wins", "1v1 wins without low health", "keyed"),
+  M("wins1v1Quarter", "PvP", "1v1 wins", "1v1 wins, damage up to 25% of health", "keyed"),
+  M("wins1v1Half", "PvP", "1v1 wins", "1v1 wins, damage up to 50% of health", "keyed"),
+  M("wins1v1Most", "PvP", "1v1 wins", "1v1 wins, damage up to 75% of health", "keyed"),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
   G("honorKills", "PvP", "Honor and duels", "Honorable kills", "sum"),
   M("duels", "PvP", "Honor and duels", "Duels", "sum"),
   M("duelsWon", "PvP", "Honor and duels", "Duels won", "sum"),
   M("duelsLost", "PvP", "Honor and duels", "Duels lost", "sum"),
+  M("duelsWonUntouched", "PvP", "Honor and duels", "Duels won untouched", "sum"),
+  M("bestDuelStreak", "PvP", "Honor and duels", "Longest duel win streak", "max"),
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
@@ -564,6 +581,39 @@ ns.METRIC_BY_ID.repLost.language = "names"
 ns.METRIC_BY_ID.repLost.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repLostBy")
 end
+-- Player kills (Pvp.lua).
+ns.METRIC_BY_ID.playerKills.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "playerKillClasses", ns.ClassName)
+end
+for _, id in ipairs({ "killStreak", "killLevels", "levelGap" }) do
+  ns.METRIC_BY_ID[id].countedAs = "playerKills" -- worked out, so since the kills are counted
+end
+ns.METRIC_BY_ID.killStreak.holds = true
+ns.METRIC_BY_ID.killStreak.compute = function(_, charKey)
+  return ns.KillStreak(charKey)
+end
+ns.METRIC_BY_ID.killLevels.compute = function(_, charKey)
+  return ns.KillsByLevel(charKey)
+end
+ns.METRIC_BY_ID.killLevels.details = function(_, charKey)
+  return ns.KillLevelRows(charKey)
+end
+ns.METRIC_BY_ID.levelGap.holds, ns.METRIC_BY_ID.levelGap.noZero = true, true
+ns.METRIC_BY_ID.levelGap.compute = function(_, charKey)
+  return ns.BiggestLevelGap(charKey)
+end
+
+for _, id in ipairs({ "wins1v1", "wins1v1Healthy", "wins1v1Quarter", "wins1v1Half", "wins1v1Most" }) do
+  local metric = ns.METRIC_BY_ID[id]
+  metric.total = true
+  metric.nameFormat = function(key)
+    return ns.PvpWinName(key)
+  end
+  metric.details = function(_, charKey)
+    return ns.BreakdownRows(charKey, id, metric.nameFormat)
+  end
+end
+
 -- Mail and durability (Mail.lua, Durability.lua).
 ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
   return ns.MailRecipientName(key)
