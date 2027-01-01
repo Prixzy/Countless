@@ -64,7 +64,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-25 | **The Summary page is called Dashboard** (owner). Code and saved settings keep `summary`. |
 | 2026-12-25 | **Guild page** (owner): compare stats with any guild member, and a guild summary (start) page with a leaderboard. Guildmates' stats are saved as copies, so it works while they're offline; a setting turns sharing off. Planned for after 1.0.0, not built. Plan: "Guild page" under Next. |
 | 2026-12-25 | **Fair comparing** (owner): the share of played time a stat was counted for, and a "per hour played" switch, on the guild page and between your own characters. Inspect compare only has the game's lifetime numbers and no /played, so neither applies there. After 1.0.0, not built. Plan: "Fair comparing" under Next. |
-| 2026-12-25 | **Levels of killed players** (owner): count the players you've killed by how far above or below you they were. After 1.0.0, not built. Plan under Next. |
+| 2027-01-01 | **Player kill stats** (owner): kills by level (replaces "Levels of killed players" of 2026-12-25), untouched kills, streaks, and 1v1 wins by how much damage they cost. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Dashboard's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
@@ -625,20 +625,15 @@ Two more stats about flight paths. Not built.
 - Works in every client language, but names are saved in the client's language, so switching
   language starts new rows. Say so in the tooltip and README.
 
-### Levels of killed players (owner, 2026-12-25; after 1.0.0)
+### Player kills and PvP stats (owner, 2027-01-01)
 
-The level of the players you've killed, compared with your own at the time: "Players 10 levels
-below you: 5". Not built.
+Built: player kills by class and level, solo kills and streaks (`Pvp.lua`); untouched kills and
+duels, and 1v1 wins (solo kills and duels won) by how much damage they cost. Replaces the
+"Levels of killed players" idea of 2026-12-25. 🎮 checks 190-195, above all 192: a real enemy
+player kill.
 
-- **Save the raw facts** at each kill: the victim's level and yours. The level differences are
-  worked out from them, so kills before the stat exists are lost.
-- **Whose kills:** read as your own killing blows. Honorable kills where someone else struck last
-  could be added if the game gives the victim.
-- **How:** `PARTY_KILL` (seen firing on Forever) gives the killer's and the victim's GUID.
-  `GetPlayerInfoByGUID` returns a level (seen for one GUID; unknown which players it works for).
-- 🎮 Before building: on a kill of an enemy player, can the addon read the two GUIDs (Blizzard
-  marks them secret while unit identity is restricted) and the victim's level? If not, try the
-  level remembered from targets and nameplates seen earlier in the fight.
+Not built, not approved: names and rivals, deaths to players, battleground bests, highest PvP
+rank, stealth stats.
 
 ### Time per dungeon (owner, 2026-12-26; after 1.0.0, not built)
 

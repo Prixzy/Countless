@@ -66,7 +66,6 @@ ns.COMING = {
     items = {
       "Mobs left with loot",
       "Which monster or player killed you",
-      "The levels of the players you've killed",
       "PvP fights and player kills by area, such as Gadgetzan",
       "Duels to the Death, fought and won",
       "T-bags",
