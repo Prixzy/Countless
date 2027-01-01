@@ -67,6 +67,7 @@ ns.COMING = {
       "Your odds of winning while a loot roll is open",
       "Mobs left with loot",
       "Which monster or player killed you",
+      "PvP fights and player kills by area, such as Gadgetzan",
       "Duels to the Death, fought and won",
       "T-bags",
     },
@@ -84,6 +85,7 @@ ns.COMING = {
     items = {
       "Your own stats, made from two others",
       "Drag Dashboard tiles to reorder them",
+      "Choose what an expanded stat shows: your characters or its breakdown",
       "A chat message when someone you play with has a newer version",
     },
   },

@@ -316,6 +316,15 @@ to remove stats and add them again, since tiles follow the order stats were adde
   doesn't also count as a click, and that dragging a tile doesn't move the window.
 - "Countless in numbers" boxes stay where they are.
 
+### What an expanded row shows (owner, 2027-01-01; idea for later, not built)
+
+A setting for what opens under a stat's row: the other characters' values, as today, or the
+stat's breakdown that is now only in its tooltip (e.g. "Items looted by quality").
+
+- A setting, so it's saved in the profile (see "Profiles").
+- Open: what a stat without a breakdown shows when "breakdown" is picked (suggested: the
+  characters, as today).
+
 ### Coverage, login history and when you play (owner, 2026-12-19)
 
 Done (PR #23, merged 2026-12-21). In game OK:
@@ -666,6 +675,17 @@ How far you've travelled as a ghost, for example on the run back to your corpse.
   every corpse cost too much per loot. Look for a cheaper way before building.
 - 🎮 Before building: what a corpse's loot gives with auto loot, when taking several corpses at
   once, and after skinning.
+
+### PvP by area (owner, 2027-01-01; idea for later, not built)
+
+Count PvP fights and player kills per area, Gadgetzan being one example.
+
+- Deaths already save zone and subzone (`ns.PlaceName`); kills and duels would save the same
+  when they happen, since a place can't be rebuilt later.
+- Area names come in the client's language, so tell players: after changing language, the same
+  area is listed twice.
+- Open: what counts as a "fight" (duels, fights with enemy players, or both).
+- Open: whether kills can be counted outdoors at all (check 192).
 
 ### Not planned yet
 
