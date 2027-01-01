@@ -9,6 +9,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### New
 
+- Lost rolls (Rolls): the epics you lost a roll for, every item you lost, and who beats you most. Open a row for each item with its last losses, or each player with how you did against them. Only the game's own Need and Greed rolls count, and only from this version on.
 - Player kills (PvP): your killing blows on enemy players, by class and by level compared with yours, solo kills, the biggest level gap beaten, the most kills in one fight, and your kill streak now and longest. Counted from this version on. Kills in battlegrounds probably aren't counted, as the game hides them from addons.
 - Untouched kills and duels won untouched: wins where you took no damage at all.
 - 1v1 wins (PvP): duels won and players killed one at a time while not in a group, and how many of them took at most 25%, 50% or 75% of your health in damage, or never brought up the low-health warning. Also your longest duel win streak.
