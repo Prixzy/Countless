@@ -691,6 +691,30 @@ local function UpdateTimers()
   UpdateFlight()
 end
 
+local function FullScreenMap()
+  local map = WorldMapFrame
+  if not (map and Flag(map:IsShown())) then
+    return false
+  end
+  return not map.IsMaximized or Flag(map:IsMaximized())
+end
+
+-- For 1v1 wins (Pvp.lua): whether a low health warning would be seen now. Not with the flash turned
+-- off (the game's setting), the interface hidden or the world map over the screen.
+local lowHealthHooked
+local function WarningSeen()
+  if not (lowHealthHooked and GetCVarBool) then
+    return false
+  end
+  local off = GetCVarBool("doNotFlashLowHealthWarning")
+  return ns.IsReadable(off) and not off and not FullScreenMap()
+    and not (UIParent and UIParent.IsShown and not Flag(UIParent:IsShown()))
+end
+
+local function WarningUp()
+  return lowHealthHooked and Flag(LowHealthFrame:IsShown()) and not FullScreenMap()
+end
+
 -- Low health warnings (Dangers.lua). The game also flashes this frame for combat under the
 -- full-screen world map (the screenEdgeFlash setting): a flash then can't be told apart, so it
 -- isn't counted. InCombatLockdown() is still false when that flash starts, so it isn't asked.
@@ -702,21 +726,31 @@ local function HookLowHealth()
   local function Shown()
     return Flag(warning:IsShown())
   end
-  local function FullScreenMap()
-    local map = WorldMapFrame
-    if not (map and Flag(map:IsShown())) then
-      return false
-    end
-    return not map.IsMaximized or Flag(map:IsMaximized())
-  end
+  lowHealthHooked = true
   warning:HookScript("OnShow", function()
     -- Dead or a ghost (1 health) isn't a close call either.
-    ns.LowHealthShown(GetTime(), FullScreenMap() or Flag(UnitIsDeadOrGhost("player")))
+    local map = FullScreenMap()
+    ns.LowHealthShown(GetTime(), map or Flag(UnitIsDeadOrGhost("player")))
+    if map then
+      ns.PvpUnseen()
+    else
+      ns.PvpLowHealth()
+    end
   end)
   warning:HookScript("OnHide", function()
     ns.LowHealthHidden(GetTime(), Shown())
   end)
+  if WorldMapFrame and WorldMapFrame.HookScript then
+    WorldMapFrame:HookScript("OnShow", function()
+      if FullScreenMap() then
+        ns.PvpUnseen()
+      end
+    end)
+  end
   if UIParent and UIParent.HookScript then
+    UIParent:HookScript("OnHide", function()
+      ns.PvpUnseen()
+    end)
     UIParent:HookScript("OnShow", function()
       -- A frame later: the warning's own OnShow has run by then.
       C_Timer.After(0, function()
@@ -916,6 +950,9 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
+  -- Before the meter is read: damage it gains from here on belongs to this fight (Pvp.lua).
+  local health = UnitHealthMax and Readable(UnitHealthMax("player"))
+  ns.PvpFightStart(combatStart, health, WarningSeen(), WarningUp())
   -- Damage the meter has from before this fight (late data, a fall) is read now, so it isn't taken as
   -- this fight's. Not before the first fight since login: that could mark this one's session as old.
   if CountlessCharDB.meterOld == nil then
@@ -924,10 +961,8 @@ function handlers.PLAYER_REGEN_DISABLED()
   ns.MeterFought()
   fight = fight + 1
   CloseBeating() -- the last fight's second read hasn't come yet
-  local health = UnitHealthMax and UnitHealthMax("player")
-  ns.BeatingStart(not Grouped() and Readable(health) or nil)
+  ns.BeatingStart(not Grouped() and health or nil)
   ns.RiskyReset()
-  ns.PvpFightStart()
   LookAtTarget()
   local mine = fight
   C_Timer.After(1, function()
@@ -948,12 +983,17 @@ function handlers.PLAYER_REGEN_ENABLED()
   -- The game's damage meter (Damage.lua): now, and once more a second later for late data.
   ns.MeterFought()
   ns.BeatingEnd()
+  ns.PvpFightEnd(GetTime())
+  if not WarningSeen() then
+    ns.PvpUnseen()
+  end
   ns.ReadDamageMeter()
   local mine = fight
   C_Timer.After(1, function()
-    ns.ReadDamageMeter()
+    local complete = ns.ReadDamageMeter()
     if mine == fight then
       CloseBeating()
+      ns.PvpJudge(complete)
     end
   end)
 end
