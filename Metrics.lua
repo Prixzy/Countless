@@ -164,6 +164,10 @@ ns.METRICS = {
   M("lootRoll1", "Rolls", "Loot rolls", "Loot rolls of 1", "sum"),
   M("lootRoll100", "Rolls", "Loot rolls", "Loot rolls of 100", "sum"),
   M("lootRollAverage", "Rolls", "Loot rolls", "Average loot roll", "average", "decimal"),
+  -- How you did against others on them (ns.Luck, LootRolls.lua); worked out when shown (compute).
+  M("luck", "Rolls", "Luck", "Cursed or Blessed", "sum", "luck"),
+  M("lootFairShare", "Rolls", "Luck", "Rolls you should have won", "average", "decimal"),
+  M("lootContestsWon", "Rolls", "Luck", "Rolls you won against others", "sum"),
   -- Who you lost those rolls to (LootRolls.lua); worked out when shown (compute).
   M("lootEpicsLost", "Rolls", "Lost rolls", "Epics lost", "sum"),
   M("lootRollsLost", "Rolls", "Lost rolls", "Loot rolls lost", "sum"),
@@ -728,6 +732,36 @@ for id, compute in pairs(LOOT_COMPUTE) do
   ns.METRIC_BY_ID[id].compute = compute
 end
 ns.METRIC_BY_ID.lootRollAverage.noZero = true
+-- Luck (LootRolls.lua). The value is the number, with a half-step either side of 50 so the shown
+-- text knows which way an even 50 went (ns.FormatStat).
+ns.METRIC_BY_ID.luck.noZero = true -- "--" until the first contest
+ns.METRIC_BY_ID.luck.compute = function(_, charKey)
+  local luck = ns.Luck(charKey)
+  if luck then
+    return luck.number ~= 50 and luck.number or (luck.blessed and 50.1 or 49.9)
+  end
+end
+ns.METRIC_BY_ID.luck.details = function(_, charKey)
+  return ns.LuckRows(charKey)
+end
+-- A line for the tooltip: how much the number is worth.
+ns.METRIC_BY_ID.luck.basis = function(charKey)
+  local luck = ns.Luck(charKey)
+  if luck then
+    local text = "Based on " .. ns.FormatNumber(luck.rolls) .. (luck.rolls == 1 and " roll." or " rolls.")
+    return luck.rolls < 10 and text .. " Under 10 it means little." or text
+  end
+end
+ns.METRIC_BY_ID.lootFairShare.noZero = true
+ns.METRIC_BY_ID.lootFairShare.compute = function(_, charKey)
+  local luck = ns.Luck(charKey)
+  return luck and luck.fair
+end
+ns.METRIC_BY_ID.lootContestsWon.compute = function(_, charKey)
+  local luck = ns.Luck(charKey)
+  return luck and luck.wins
+end
+
 -- Lost rolls (LootRolls.lua): which items, and to whom.
 for _, id in ipairs({ "lootEpicsLost", "lootRollsLost" }) do
   local quality = id == "lootEpicsLost" and 4 or nil -- 4: Epic and up; nil: every item

@@ -466,4 +466,71 @@ t.test("nothing on an inspected player", function()
   ns.compared = nil
 end)
 
+-- Luck ---------------------------------------------------------------------------
+
+local function luckWith(contests, lastWon, key)
+  ns.char.stats.lootContests = { need = contests, greed = {}, other = {}, lastWon = lastWon, lastTime = 5 }
+  ns.ForgetLostRolls()
+  return ns.Luck(key or KEY)
+end
+
+t.test("the number: the five examples from the plan", function()
+  fresh()
+  local examples = {
+    { 1, 0, 40, "Cursed (40)" }, { 1, 1, 90, "Blessed (90)" }, { 20, 2, 14, "Cursed (14)" },
+    { 20, 4, 52, "Blessed (52)" }, { 20, 7, 94, "Blessed (94)" },
+  }
+  for _, e in ipairs(examples) do
+    local luck = luckWith({ [5] = { e[1], e[2] } }, false)
+    t.eq(luck.number, e[3], e[4])
+    t.eq(ns.FormatStat(ns.METRIC_BY_ID.luck, stat("luck", KEY)), e[4], "shown")
+  end
+end)
+
+t.test("an even 50 goes to whoever won the latest roll", function()
+  fresh()
+  luckWith({ [2] = { 2, 1 } }, true)
+  t.eq(ns.FormatStat(ns.METRIC_BY_ID.luck, stat("luck", KEY)), "Blessed (50)", "won the latest")
+  luckWith({ [2] = { 2, 1 } }, false)
+  t.eq(ns.FormatStat(ns.METRIC_BY_ID.luck, stat("luck", KEY)), "Cursed (50)", "lost the latest")
+end)
+
+t.test("above 300 contests the normal curve agrees with the exact odds", function()
+  fresh()
+  local exact = luckWith({ [5] = { 300, 70 } }, false).number
+  local keep = ns.LOOT_ROLLS.EXACT
+  ns.LOOT_ROLLS.EXACT = 299
+  local curve = luckWith({ [5] = { 300, 70 } }, false).number
+  ns.LOOT_ROLLS.EXACT = keep
+  t.eq(math.abs(exact - curve) <= 1, true, exact .. " vs " .. curve)
+  t.eq(luckWith({ [5] = { 5000, 2000 } }, false).number, 100, "very lucky, many rolls")
+  t.eq(luckWith({ [5] = { 5000, 0 } }, false).number, 0, "never won")
+end)
+
+t.test("mixed sizes add up; Need, Greed and Transmog together; the rows and tooltip", function()
+  fresh()
+  ns.char.stats.lootContests = { need = { [5] = { 20, 2 } }, greed = { [2] = { 2, 1 } }, other = { [5] = { 1, 0 } },
+    lastWon = true, lastTime = 5 }
+  ns.ForgetLostRolls()
+  t.eq(stat("lootContestsWon", KEY), 3, "wins")
+  t.eq(math.abs(stat("lootFairShare", KEY) - 5.2) < 1e-9, true, "fair share")
+  local rows = ns.METRIC_BY_ID.luck.details(nil, KEY)
+  t.eq(rows[1].label, "2 rolling", "smallest first")
+  t.eq(rows[2].value, "won 2 of 21, fair share 4.2", "row")
+  t.eq(ns.METRIC_BY_ID.luck.basis(KEY), "Based on 23 rolls.", "basis")
+  luckWith({ [2] = { 1, 1 } }, true)
+  t.eq(ns.METRIC_BY_ID.luck.basis(KEY), "Based on 1 roll. Under 10 it means little.", "few")
+end)
+
+t.test("no contest: no luck; a contest from a drop gives one, also for all characters", function()
+  fresh()
+  t.eq(ns.Luck(KEY), nil, "none")
+  t.eq(stat("luck", KEY), nil, "no value")
+  contest(BLADE, me(0, 40, false), { player("Bob", 0, 87, true) })
+  t.eq(ns.Luck(KEY).number, 25, "one of two, lost")
+  t.eq(ns.Luck(nil).rolls, 1, "all characters")
+  ns.ForgetLootRollCache()
+  t.eq(ns.Luck(KEY).number, 25, "the same after a /reload")
+end)
+
 t.done()
