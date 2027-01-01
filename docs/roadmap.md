@@ -55,6 +55,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-28 | **Duels lost** (owner): in 1.0.0. Every counted duel is won or lost, so it's duels minus duels won, also for duels from before. |
 | 2026-12-30 | **All of WoW's own statistics are shown, in the normal categories** (owner; replaces the "More from WoW" category of 2026-12-28): battleground stats, honorable kills and duels are a new PvP category after Combat. A statistic a patch adds goes beside its neighbours in the game's list, or in "More from WoW" if it has none. |
 | 2026-12-28 | **WoW logo on `--` too** (owner): a stat only WoW counts shows the logo without a value, so it's clear it fills in by itself. |
+| 2027-01-01 | **Fewer in-game checks** (owner, "whole plan"): checks that an automated test or an earlier recording already settles are closed. Defaults: a stun and a silence at once count as 2 times crowd-controlled (47), and no /played line at login is fine (35). |
 | 2026-12-28 | **1.0.0 is released with check 35 open** (owner): the `/played` line at login wasn't seen, but the time is counted. |
 | 2026-12-25 | **Chests left with loot** (owner: "kind of a douche move"): +1 when a chest is closed with something in it, taken away again if the player comes back and empties it (owner chose "forgive if emptied later"). A full bag counts too. Locked slots (being rolled for) don't. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
@@ -132,8 +133,8 @@ reward messages) and groups left (not counted: leaving isn't interesting on its 
 greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
 login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Since then
-also groups joined on `/reload` (46) and loot rolls (63), 2026-12-28. Open: crowd control (47), a
-guildmate's guild line (59) and mounts vs flight paths (62). "Times camped" is
+also groups joined on `/reload` (46) and loot rolls (63), 2026-12-28. Crowd control (47) is decided (2027-01-01). Open then: a
+guildmate's guild line (59, covered by a test since 2027-01-01) and mounts vs flight paths (62). "Times camped" is
 only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
@@ -594,7 +595,7 @@ The owner's must-haves, collected from the decisions above:
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 passed.
 - The checks under "Needed for 1.0.0" in KitProbe's `/probe` window passed. The others, mount
   checks included, may stay open (owner, 2026-12-24). Done 2026-12-28, except 35 (the `/played` line at
-  login; the time itself is counted), which the owner releases with.
+  login; the time itself is counted), which the owner releases with. Closed 2027-01-01: no line is fine.
 - Anything that polls (Circles run and the distance stats): measure the cost in game (check 99, passed).
 - The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); checks 94–105 are answered
   (duels, 97, on 2026-12-28).
@@ -711,6 +712,4 @@ tank taking it first. Lost rolls don't list these, since nobody beat you.
 ## Built and tested
 
 Everything above that is marked done is merged to `main`. What was checked in game, and what is
-still open, is only in `docs/in-game-checks.md` (one home, kit rule). Still open there for older
-features: the /played line on login (35), deaths after a resurrection
-(49), and Circles run mounted, on a flight path and in a dungeon (57).
+still open, is only in `docs/in-game-checks.md` (one home, kit rule).

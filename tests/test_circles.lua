@@ -183,12 +183,24 @@ t.test("a shorter streak later keeps the record", function()
   t.eq(stat("circlesInARow"), 2, "record kept")
 end)
 
+t.test("circles run on a mount count too", function()
+  wow.clock = wow.clock + 10
+  game.posX, game.posY, game.facing = 5, 0, math.pi / 2
+  game.mounted = true
+  wow.fire("PLAYER_STARTED_MOVING")
+  moveAlong(5, 1.05)
+  wow.fire("PLAYER_STOPPED_MOVING")
+  C_Timer.RunPending()
+  game.mounted = false
+  t.eq(stat("circlesRun"), 4, "circles run")
+end)
+
 t.test("no position (an instance) and flight paths: nothing counted", function()
   game.posX, game.posY, game.facing = nil, nil, nil
   wow.clock = wow.clock + 10
   wow.fire("PLAYER_STARTED_MOVING")
   t.eq(#C_Timer.pending, 0, "no position: no samples until the next start")
-  t.eq(stat("circlesRun"), 3, "instance")
+  t.eq(stat("circlesRun"), 4, "instance")
   wow.fire("PLAYER_STOPPED_MOVING")
   game.posX, game.posY, game.facing = 5, 0, 0
   game.onTaxi = true
