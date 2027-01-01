@@ -1112,9 +1112,13 @@ t.test("the Dashboard says Cursed or Blessed, above the teaser, and moves the ti
   ns.ForgetLostRolls()
   ns.RefreshWindow()
   t.eq(summary.luck:IsShown(), true, "shown")
-  t.eq(summary.luck:GetText():find("is Cursed", 1, true) ~= nil or
-    summary.luck:GetText():find("are Cursed", 1, true) ~= nil, true, summary.luck:GetText())
-  t.eq(summary.shift, before + 20, "tiles make room, teaser too")
+  local text = summary.luck.text:GetText()
+  t.eq(text:find("is Cursed", 1, true) ~= nil or text:find("are Cursed", 1, true) ~= nil, true, text)
+  t.eq(summary.shift, before + 32, "tiles make room, teaser too")
+  summary.luck:GetScript("OnEnter")(summary.luck)
+  click(summary.luck)
+  t.eq(summary.frame:IsShown(), false, "a click opens its category, like a tile")
+  click(parts.summaryButton)
   ns.char.stats.lootContests = nil
   ns.ForgetLostRolls()
   ns.RefreshWindow()

@@ -533,12 +533,19 @@ function ns.GetLostRolls(charKey)
   return lostCache[cacheKey]
 end
 
--- Lost rolls in all, or only for items of at least a quality. nil if there are none.
+-- Lost rolls in all, or only for items of at least a quality. nil if there are none. All of them
+-- come from the contests: the items miss those with an unreadable link and those dropped at the limit.
 function ns.LostRollCount(charKey, minQuality)
   local n = 0
-  for _, item in pairs(ns.GetLostRolls(charKey).items) do
-    if (item.quality or 0) >= (minQuality or 0) then
-      n = n + item.lost
+  if minQuality then
+    for _, item in pairs(ns.GetLostRolls(charKey).items) do
+      if item.quality >= minQuality then
+        n = n + item.lost
+      end
+    end
+  else
+    for _, count in pairs(ns.GetLostRolls(charKey).contests) do
+      n = n + count[1] - count[2]
     end
   end
   return n > 0 and n or nil
@@ -603,22 +610,23 @@ function ns.BeatenBy(charKey)
   return next(by) and by or nil
 end
 
--- One row per player who beat you, most often first; the tooltip says how you did against them.
+-- One row per player who beat you, most often first (ties by GUID, so the first row is the player
+-- the stat itself names); the tooltip says how you did against them.
 function ns.RivalRows(charKey)
   local list = {}
-  for _, rival in pairs(ns.GetLostRolls(charKey).rivals) do
-    if rival.lostTo > 0 then
-      list[#list + 1] = rival
-    end
+  local rivals = ns.GetLostRolls(charKey).rivals
+  for guid in pairs(ns.BeatenBy(charKey) or {}) do
+    list[#list + 1] = guid
   end
   table.sort(list, function(a, b)
-    if a.lostTo ~= b.lostTo then
-      return a.lostTo > b.lostTo
+    if rivals[a].lostTo ~= rivals[b].lostTo then
+      return rivals[a].lostTo > rivals[b].lostTo
     end
-    return a.name < b.name
+    return a < b
   end)
   local rows = {}
-  for i, rival in ipairs(list) do
+  for i, guid in ipairs(list) do
+    local rival = rivals[guid]
     rows[i] = {
       label = ns.ClassColored(rival.name, rival.class),
       value = "lost to " .. ns.FormatNumber(rival.lostTo) .. (rival.lostTo == 1 and " time" or " times"),

@@ -1267,8 +1267,7 @@ local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
 local SHARE_HEIGHT = 30 -- the box under the counts (room for two lines of text): the share of played time counted
 local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
-local LUCK_SHIFT = 20 -- and for the Cursed or Blessed line
-local CURSED, BLESSED = "|cffa335ee", "|cffffd100" -- purple and gold
+local LUCK_SHIFT = 32 -- and for the Cursed or Blessed box (6 of it is the gap above)
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
 local function FontObject(...)
@@ -1382,10 +1381,19 @@ local function CreateSummary()
   summary.tagline = tagline
   summary.shift = 0
 
-  -- "Plutonius is Cursed", under the tagline.
-  local luck = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  luck:SetPoint("TOP", tagline, "BOTTOM", 0, -4)
-  luck:SetText("")
+  -- "Plutonius is Cursed", under the tagline. In a box: purple can't be read straight on the
+  -- window's background. It opens and explains itself like a tile.
+  local luck = Box(frame)
+  luck:SetSize(width - TILE_GAP * 2, LUCK_SHIFT - 6)
+  luck:SetPoint("TOP", tagline, "BOTTOM", 0, -6)
+  luck.text = luck.label
+  luck.text:SetFontObject("GameFontNormalLarge")
+  luck.text:SetPoint("CENTER", luck, "CENTER", 0, 0)
+  luck.metric, luck.isTile = ns.METRIC_BY_ID.luck, true
+  luck:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  luck:SetScript("OnClick", OnTileClick)
+  luck:SetScript("OnEnter", ShowTileTooltip)
+  luck:SetScript("OnLeave", HideTooltip)
   luck:Hide()
   summary.luck = luck
 
@@ -1473,7 +1481,7 @@ end
 -- Shows or hides the luck and teaser lines and moves the tiles and counts to make room for them.
 local function SetSummaryLines(luck, text)
   local shift = (luck and LUCK_SHIFT or 0) + (text and TEASER_SHIFT or 0)
-  summary.luck:SetText(luck or "")
+  summary.luck.text:SetText(luck or "")
   summary.luck:SetShown(luck ~= nil)
   summary.teaser:SetPoint("TOP", luck and summary.luck or summary.tagline, "BOTTOM", 0, -4)
   summary.teaser:SetText(text or "")
@@ -1505,7 +1513,8 @@ local function LuckLine(key, inspecting)
     local char = ns.LookupChar(key)
     who = (char and char.name or tostring(key)) .. " is "
   end
-  return (luck.blessed and BLESSED or CURSED) .. who .. (luck.blessed and "Blessed" or "Cursed") .. "|r"
+  -- Gold, or a purple light enough to read on the box.
+  return (luck.blessed and "|cffffd100" or "|cffc97bff") .. who .. (luck.blessed and "Blessed" or "Cursed") .. "|r"
 end
 
 -- "Countless was there for 62% of my played time". Hidden until /played is known, and while
@@ -1555,7 +1564,7 @@ function RefreshSummary()
       value, holder, fromGame, name = ns.GetStat(tileKey, metric.id)
     end
     local long = metric and (metric.format == "money" or metric.format == "memoryOfAll" or metric.top
-      or metric.kind == "none" or name) -- coins, words
+      or metric.format == "luck" or metric.kind == "none" or name) -- coins, words
     local font = long and tile.moneyFont or tile.valueFont
     if font then
       tile.value:SetFontObject(font)
