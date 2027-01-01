@@ -126,7 +126,7 @@ a "Built" note is only there where it adds something.
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while dead, without control, falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while dead, without control, falling, swimming, flying, on a flight path or in a vehicle; during a loss of control effect, count only if the character left the ground | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | Not counted by Countless: the window shows the game's statistic (349). The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Most flown routes, most visited flight masters | `TakeTaxiNode` hook + `TaxiNodeName` / `TaxiNodeGetType`, counted once `UnitOnTaxi` turns true | 🆕 / ✅ 🎮 | Rare | Planned after 1.0.0 (roadmap, "Flight routes and flight masters"). Two keyed stats, names in the client's language. |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
