@@ -306,10 +306,14 @@ Named sets of settings. Each character uses one, and several characters can use 
 - Two pull requests: the saved data first, then the page. Two `/probe` checks: an update keeps the
   setup, and two characters on two profiles.
 
-### Drag Dashboard tiles to reorder (owner, 2026-12-25; after 1.0.0, not built)
+### Drag Dashboard tiles to reorder (owner, 2026-12-25; built 2027-01-02, not released)
 
-Drag a tile onto another on the Dashboard page to move it. Today the only way to change the order is
-to remove stats and add them again, since tiles follow the order stats were added.
+Drag a tile onto another on the Dashboard page to move it (before, tiles only followed the order
+stats were added).
+
+Built with it (owner, 2027-01-02): a click on an empty tile opens a list with a search box to pick
+the stat, a Dashboard stat's star sits in a square left of its row and turns into a trash can on
+hover (a click takes it off), and a section title in the search results opens its page.
 
 - **Drop on another tile:** the two swap places. Drop on an empty tile: the stat moves last. Drop
   anywhere else: nothing changes. Left-click and right-click keep working as now.

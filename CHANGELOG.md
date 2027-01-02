@@ -18,6 +18,13 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - 1v1 wins (PvP): duels won and players killed one at a time while not in a group, and how many of them took at most 25%, 50% or 75% of your health in damage, or never brought up the low-health warning. Also your longest duel win streak.
 - Low health warnings (Combat, and the Hardcore page): how often the game's red low-health warning came up. Nothing is counted if the low-health flash is turned off in the game's settings.
 
+### Changed
+
+- Drag a Dashboard box onto another to swap them, or onto an empty box to move it last.
+- Click an empty Dashboard box to choose a stat for it from a list with a search box.
+- A stat on the Dashboard now has its star in a square to the left of its row. Hover it for a trash can, and click to take the stat off.
+- A section title in the search results now has an arrow and opens its page at that section, so you can see the stats around the one you searched for.
+
 ### Fixed
 
 - Pressing jump while stunned no longer counts as a jump.

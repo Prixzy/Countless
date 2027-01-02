@@ -352,6 +352,8 @@ test proves it.
 | 204 | Gargul numbers after `/reload` (`/probe`): all the same | open |
 | 205 | A cast counts for its spell (`/probe`, recorded): cast any spell. That spell's count under Combat, "Most cast spell" grows by 1 | open |
 | 206 | A proc isn't a cast (`/probe`, recorded; paladin): fight with Seal of Command until its extra hit goes off. Only casting the seal counts; the extra hit sends no `UNIT_SPELLCAST_SENT`. The Countless feature isn't merged until this (or its `/run` test line) confirms it | open |
+| 207 | The new Dashboard and search (`/probe`): the square with a star left of a picked stat, the trash can on hover, the list from an empty box, and a clickable section title in search results opening its page at that section | open |
+| 208 | Drag a Dashboard box (`/probe`): onto another they swap, onto an empty one it goes last, outside nothing changes; a drag never clicks the box or moves the window | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

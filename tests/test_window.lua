@@ -233,7 +233,7 @@ t.test("right-click adds a stat to the summary and removes it", function()
   t.eq(tile("Deaths"), nil, "removed from the summary")
   t.eq(#CountlessDB.profiles.Default.summary, 7, "saved without it")
   t.eq(parts.summary.tiles[8].metric, nil, "an empty tile")
-  t.eq(parts.summary.tiles[8].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "how to add")
+  t.eq(parts.summary.tiles[8].label:GetText():find("Click to add", 1, true) ~= nil, true, "how to add")
   parts.summary.tiles[8]:GetScript("OnClick")(parts.summary.tiles[8], "RightButton") -- empty: nothing
   t.eq(#CountlessDB.profiles.Default.summary, 7, "unchanged")
   click(parts.categoryButtons[1])
@@ -245,7 +245,7 @@ t.test("right-click adds a stat to the summary and removes it", function()
   end
   t.eq(#ns.SummaryIDs(), 0, "emptied")
   ns.RefreshWindow()
-  t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
+  t.eq(parts.summary.tiles[1].label:GetText():find("Click to add", 1, true) ~= nil, true, "first tile says how")
   CountlessDB.profiles.Default.summary = { "mountsSummoned", "emotes" }
   ns.RefreshWindow()
   t.eq(tile("Mounts summoned") ~= nil, true, "a saved pick stays, also when it's no longer a default")
@@ -290,6 +290,149 @@ t.test("a star marks the stats on the Dashboard", function()
   parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
   t.eq(row("Logins").star:IsShown(), true, "in search results too")
   ns.ClearSearch()
+  CountlessDB.profiles.Default.summary = nil
+  ns.ToggleWindow()
+end)
+
+t.test("the star beside a row turns into a trash can; a click takes the stat off", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  CountlessDB.profiles.Default.summary = { "logins" }
+  ns.RefreshWindow()
+  local pin = row("Logins").star
+  t.eq(pin.icon:IsShown(), true, "a star")
+  t.eq(pin.trash:IsShown(), false, "no trash can yet")
+  wow.tooltip = {}
+  pin:GetScript("OnEnter")(pin)
+  t.eq(pin.trash:IsShown(), true, "a trash can while hovered")
+  t.eq(pin.icon:IsShown(), false, "instead of the star")
+  t.eq(tooltipHas("Remove from the Dashboard"), true, "says what it does")
+  pin:GetScript("OnLeave")(pin)
+  t.eq(pin.icon:IsShown(), true, "the star again")
+  click(pin)
+  t.eq(#ns.SummaryIDs(), 0, "taken off")
+  t.eq(row("Logins").star:IsShown(), false, "no square")
+  CountlessDB.profiles.Default.summary = nil
+  ns.ToggleWindow()
+end)
+
+t.test("an empty Dashboard box opens a list to pick a stat from", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  CountlessDB.profiles.Default.summary = { "logins" }
+  ns.RefreshWindow()
+  local picker = parts.summary.picker
+  -- The shown rows' labels (section titles too), joined.
+  local function listed()
+    local labels = {}
+    for _, r in ipairs(picker.rows) do
+      if r:IsShown() then
+        labels[#labels + 1] = r.entry.header or r.entry.label
+      end
+    end
+    return table.concat(labels, " | ")
+  end
+  local function type(text)
+    picker.search:SetText(text)
+    picker.search:GetScript("OnTextChanged")(picker.search)
+  end
+  t.eq(picker:IsShown(), false, "closed at first")
+  click(parts.summary.tiles[2])
+  t.eq(picker:IsShown(), true, "opened by an empty box")
+  t.eq(picker.rows[1].entry.header ~= nil, true, "starts with a section title")
+  t.eq(picker.up:IsShown(), false, "at the top")
+  t.eq(picker.down:IsShown(), true, "more below")
+  local first = listed()
+  picker:GetScript("OnMouseWheel")(picker, -1)
+  t.eq(listed() ~= first, true, "the wheel scrolls")
+  click(picker.down)
+  t.eq(picker.up:IsShown(), true, "the arrows too")
+
+  type("logins")
+  t.eq(listed():find("| Logins", 1, true), nil, "a stat already there isn't offered")
+  type("zzz")
+  t.eq(picker.none:IsShown(), true, "says when nothing matches")
+  type("deaths in")
+  t.eq(listed(), "Deaths: Deaths | Deaths in instances | Deaths in 5-player dungeons", "what the search would find")
+  click(picker.rows[1]) -- a title: nothing
+  t.eq(picker:IsShown(), true, "still open")
+  click(picker.rows[2])
+  t.eq(picker:IsShown(), false, "closed by picking")
+  t.eq(tile("Deaths in instances") ~= nil, true, "on the Dashboard")
+  t.eq(parts.summary.tiles[2].metric.label, "Deaths in instances", "after the others")
+
+  click(parts.summary.tiles[3])
+  t.eq(picker.search:GetText(), "", "opens with an empty search")
+  click(picker.close)
+  t.eq(picker:IsShown(), false, "the X closes it")
+  click(parts.summary.tiles[3])
+  picker.search:GetScript("OnEscapePressed")(picker.search)
+  t.eq(picker:IsShown(), false, "Escape too")
+  click(parts.summary.tiles[3])
+  click(parts.summary.tiles[1])
+  t.eq(picker:IsShown(), false, "a click on a filled box closes it")
+  click(parts.summaryButton)
+  click(parts.summary.tiles[3])
+  click(parts.settingsButton)
+  click(parts.summaryButton)
+  t.eq(picker:IsShown(), false, "gone after visiting another page")
+  click(parts.summary.tiles[3])
+  click(parts.picker)
+  t.eq(picker:IsShown(), false, "closed by the character menu")
+  click(menuButton(false))
+  click(parts.picker)
+  click(menuButton(KEY))
+  CountlessDB.profiles.Default.summary = nil
+  ns.ToggleWindow()
+end)
+
+t.test("dragging a Dashboard box onto another swaps them", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  CountlessDB.profiles.Default.summary = { "noSuchStat", "logins", "deaths", "jumps" }
+  ns.RefreshWindow()
+  local tiles = parts.summary.tiles
+  local function over(target)
+    for _, t2 in ipairs(tiles) do
+      t2.IsMouseOver = function(self)
+        return self == target
+      end
+    end
+  end
+  local function drag(from, to)
+    from:GetScript("OnDragStart")(from)
+    over(to)
+    ns.RefreshWindow() -- the window redraws every second
+    from:GetScript("OnDragStop")(from)
+  end
+  local function order()
+    return table.concat(CountlessDB.profiles.Default.summary, ",")
+  end
+  drag(tiles[1], tiles[3])
+  t.eq(order(), "jumps,deaths,logins", "the two swap")
+  t.eq(tiles[1].metric.id, "jumps", "shown so")
+  drag(tiles[1], tiles[8])
+  t.eq(order(), "deaths,logins,jumps", "onto an empty box: last")
+  drag(tiles[1], nil)
+  t.eq(order(), "deaths,logins,jumps", "anywhere else: nothing")
+  drag(tiles[2], tiles[2])
+  t.eq(order(), "deaths,logins,jumps", "onto itself: nothing")
+  drag(tiles[8], tiles[1])
+  t.eq(order(), "deaths,logins,jumps", "an empty box can't be dragged")
+  CountlessDB.profiles.Default.summary = nil
+  ns.RefreshWindow()
+  drag(tiles[2], tiles[2])
+  t.eq(CountlessDB.profiles.Default.summary, nil, "onto itself: the default list isn't saved")
+  local first, second = tiles[1].metric.id, tiles[2].metric.id
+  drag(tiles[1], tiles[2])
+  t.eq(CountlessDB.profiles.Default.summary[1], second, "the first drag saves the default list")
+  t.eq(CountlessDB.profiles.Default.summary[2], first, "swapped")
+  for _, t2 in ipairs(tiles) do
+    t2.IsMouseOver = nil
+  end
   CountlessDB.profiles.Default.summary = nil
   ns.ToggleWindow()
 end)
@@ -678,6 +821,56 @@ t.test("search shows matching stats from every category", function()
   t.eq(value("Logins") ~= nil, true, "an empty search shows the category")
 end)
 
+t.test("a section title in the search results opens its page at that section", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  search("deaths in")
+  local title = header("Deaths: Deaths")
+  t.eq(title.link ~= nil, true, "a link")
+  t.eq(title.arrow:IsShown(), true, "with an arrow")
+  click(title)
+  t.eq(parts.searchBox:GetText(), "", "the search is cleared")
+  t.eq(header("Deaths") ~= nil, true, "the category's page")
+  t.eq(value("Deaths in instances") ~= nil, true, "the stat")
+  t.eq(header("Deaths").link, nil, "a page's titles aren't links")
+  t.eq(header("Deaths").arrow:IsShown(), false, "no arrow")
+
+  -- A section further down: the page scrolls to it, also once the scrollbar has caught up.
+  search("honor and duels")
+  local link = header("PvP: Honor and duels")
+  local scrolled
+  parts.scrollFrame.GetHeight = function()
+    return 24 -- a window one row high
+  end
+  parts.scrollFrame.SetVerticalScroll = function(_, y)
+    scrolled = y
+  end
+  click(link)
+  local at
+  for i, line in ipairs(parts.lines) do
+    if line:IsShown() and not line.metric and line.title:GetText() == "Honor and duels" then
+      at = i
+    end
+  end
+  t.eq(at > 1, true, "not the first section")
+  t.eq(scrolled > 0, true, "scrolled")
+  scrolled = nil
+  C_Timer.RunPending()
+  t.eq(scrolled ~= nil, true, "and again a frame later")
+  parts.scrollFrame.SetVerticalScroll, parts.scrollFrame.GetHeight = nil, nil
+
+  search("memory in use")
+  for _, line in ipairs(parts.lines) do
+    if line:IsShown() and line.link then
+      click(line)
+      break
+    end
+  end
+  t.eq(parts.searchBox:GetText(), "", "the Performance page's titles are links too")
+  t.eq(value("CPU time per frame") ~= nil, true, "the Performance page")
+  click(parts.categoryButtons[1])
+end)
+
 t.test("hiding stats with no value keeps zeros", function()
   local parts = ns.GetWindowParts()
   CountlessDB.profiles.Default.hideEmpty = false
@@ -802,7 +995,7 @@ t.test("clicking a category starts it at the top", function()
   end
   click(parts.categoryButtons[3])
   t.eq(scroll, 0, "scrolled to the top")
-  parts.scrollFrame.SetVerticalScroll = nil
+  parts.scrollFrame.SetVerticalScroll, parts.scrollFrame.GetHeight = nil, nil
 end)
 
 t.test("the category list never reaches the button below: extra categories scroll", function()
@@ -1300,7 +1493,7 @@ t.test("a long name never runs into its value: the holder moves to the tooltip, 
     measured(line.label)
     measured(line.value)
     line:GetParent().GetWidth = function()
-      return 448
+      return 468
     end
   end
   ns.RefreshWindow()

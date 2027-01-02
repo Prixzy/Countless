@@ -19,7 +19,6 @@ local CATEGORY_ART_BELOW = 8 -- the button art hangs below the button (Category-
 local CATEGORY_TOP = TOP + 8 + SEARCH_HEIGHT
 -- Below the list: the performance button (PerformanceButton.lua).
 local CATEGORY_BOTTOM = INSET + 40
-local SEARCH_MAX_LETTERS = 40
 -- The character picker grows with its text, up to where the window title starts; longer names
 -- are cut off with "...". The menu grows with its widest row.
 local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
@@ -61,10 +60,14 @@ local function CharacterName(key, nameOnly)
 end
 
 -- The game's Achievements window art (Blizzard_AchievementUI), referenced by path.
-local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" -- the yellow star raid marker
 local ART = "Interface\\AchievementFrame\\UI-Achievement-"
 local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stripes
 local PLUS_MINUS = ART .. "PlusMinus"
+-- Left of each stat row: the square with the star of a stat that's on the Dashboard.
+local GUTTER = 20
+local PAGE_SHIFT = 10 -- the stat rows' area starts this much left of the other pages
+-- The game's menu arrow, after a search result's section title: a click opens it.
+local ARROW = "Interface\\ChatFrame\\ChatFrameExpandArrow"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local inspectButton -- "Inspect target", at the top right
@@ -125,6 +128,9 @@ local function BuildCategories()
 end
 
 local categories
+-- PageOf(categoryName): the page a category's sections are on (a selectedCategory), or nil if
+-- it can't be opened now.
+local PageOf
 
 local function CharKey()
   if selectedChar == false then
@@ -291,8 +297,8 @@ local function SummaryIndex(id)
   end
 end
 
--- Adds a stat to a summary set, or removes it if it's there. Returns false if it's full.
-function ns.ToggleSummary(id, inspect)
+-- A set's IDs in a new list, to change and save.
+local function CopySummary(inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
     -- Drop IDs of metrics that no longer exist (they'd take a place nobody can see), but keep
@@ -301,6 +307,41 @@ function ns.ToggleSummary(id, inspect)
       ids[#ids + 1] = chosen
     end
   end
+  return ids
+end
+
+local function SaveSummary(ids, inspect)
+  ns.Profile()[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
+end
+
+-- Swaps two stats of a set, or without a target moves the first one last.
+function ns.MoveSummary(id, targetId, inspect)
+  local ids = CopySummary(inspect)
+  local from, to
+  for i, chosen in ipairs(ids) do
+    if chosen == id then
+      from = i
+    end
+    if chosen == targetId then
+      to = i
+    end
+  end
+  -- Onto itself: nothing changes, so the default list isn't saved as the player's own.
+  if not from or id == targetId or (targetId and not to) then
+    return
+  end
+  if to then
+    ids[from], ids[to] = ids[to], ids[from]
+  else
+    table.remove(ids, from)
+    ids[#ids + 1] = id
+  end
+  SaveSummary(ids, inspect)
+end
+
+-- Adds a stat to a summary set, or removes it if it's there. Returns false if it's full.
+function ns.ToggleSummary(id, inspect)
+  local ids = CopySummary(inspect)
   local at
   for i, chosen in ipairs(ids) do
     if chosen == id then
@@ -316,7 +357,7 @@ function ns.ToggleSummary(id, inspect)
   else
     ids[#ids + 1] = id
   end
-  ns.Profile()[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
+  SaveSummary(ids, inspect)
   return true
 end
 
@@ -382,246 +423,302 @@ end
 
 -- Stat tooltips -------------------------------------------------------------------------------
 
-local WHITE, GOLD_RGB, GREY_RGB = { 1, 1, 1 }, { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }
-local RED, GREEN = { 1, 0.3, 0.3 }, { 0, 1, 0 }
+-- In a block of its own: Lua allows a file 200 locals at a time, and this one is near it.
+local ShowStatTooltip, ShowShareTooltip, HideTooltip
+do
+  local WHITE, GOLD_RGB, GREY_RGB = { 1, 1, 1 }, { 1, 0.82, 0 }, { 0.6, 0.6, 0.6 }
+  local RED, GREEN = { 1, 0.3, 0.3 }, { 0, 1, 0 }
 
--- A tooltip is a list of groups, each a list of lines, shown with an empty line between two
--- groups. A group without lines is left out, with its empty line.
-local function Text(group, color, text, wrap)
-  group[#group + 1] = { text = text, color = color, wrap = wrap }
-end
+  -- A tooltip is a list of groups, each a list of lines, shown with an empty line between two
+  -- groups. A group without lines is left out, with its empty line.
+  local function Text(group, color, text, wrap)
+    group[#group + 1] = { text = text, color = color, wrap = wrap }
+  end
 
--- A label on the left and its value on the right.
-local function Pair(group, color, label, value)
-  group[#group + 1] = { text = label, color = color, value = value }
-end
+  -- A label on the left and its value on the right.
+  local function Pair(group, color, label, value)
+    group[#group + 1] = { text = label, color = color, value = value }
+  end
 
-local function ShowGroups(owner, groups)
-  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  local added = false
-  for _, group in ipairs(groups) do
-    if #group > 0 then
-      if added then
-        GameTooltip:AddLine(" ")
-      end
-      added = true
-      for _, l in ipairs(group) do
-        local r, g, b = 1, 1, 1
-        if l.color then
-          r, g, b = l.color[1], l.color[2], l.color[3]
+  local function ShowGroups(owner, groups)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local added = false
+    for _, group in ipairs(groups) do
+      if #group > 0 then
+        if added then
+          GameTooltip:AddLine(" ")
         end
-        if l.value then
-          GameTooltip:AddDoubleLine(l.text, l.value, r, g, b, 1, 1, 1)
-        else
-          GameTooltip:AddLine(l.text, r, g, b, l.wrap)
+        added = true
+        for _, l in ipairs(group) do
+          local r, g, b = 1, 1, 1
+          if l.color then
+            r, g, b = l.color[1], l.color[2], l.color[3]
+          end
+          if l.value then
+            GameTooltip:AddDoubleLine(l.text, l.value, r, g, b, 1, 1, 1)
+          else
+            GameTooltip:AddLine(l.text, r, g, b, l.wrap)
+          end
         end
       end
     end
+    GameTooltip:Show()
   end
-  GameTooltip:Show()
-end
 
--- The stat's name (with whose it is) and, right under it, what it counts. A character's row
--- only warns about the language: the stat's row above explains.
-local function TitleGroup(metric, line, inspecting)
-  local group = {}
-  Text(group, WHITE, metric.label)
-  if line.charKey then
-    Text(group, nil, CharacterName(line.charKey)) -- its own colour codes
-  else
-    if line.holder then
-      Text(group, WHITE, "Character: " .. line.holder)
+  -- The stat's name (with whose it is) and, right under it, what it counts. A character's row
+  -- only warns about the language: the stat's row above explains.
+  local function TitleGroup(metric, line, inspecting)
+    local group = {}
+    Text(group, WHITE, metric.label)
+    if line.charKey then
+      Text(group, nil, CharacterName(line.charKey)) -- its own colour codes
+    else
+      if line.holder then
+        Text(group, WHITE, "Character: " .. line.holder)
+      end
+      Text(group, GOLD_RGB, metric.about, true)
     end
-    Text(group, GOLD_RGB, metric.about, true)
-  end
-  if metric.language == "english" and not ns.IsEnglishClient() then
-    Text(group, RED, (inspecting and "Not read" or "Not counted")
-      .. " in your game client's language: needs English", true)
-  end
-  return group
-end
-
--- How much a worked-out number is worth (metric.basis), under the title.
-local function BasisGroup(metric, key)
-  local group = {}
-  local text = metric.basis and metric.basis(key)
-  if text then
-    Text(group, GREY_RGB, text, true)
-  end
-  return group
-end
-
--- The biggest names of a "keyed" stat.
-local function ListGroup(metric, key)
-  local group = {}
-  if metric.kind ~= "keyed" then
+    if metric.language == "english" and not ns.IsEnglishClient() then
+      Text(group, RED, (inspecting and "Not read" or "Not counted")
+        .. " in your game client's language: needs English", true)
+    end
     return group
   end
-  local entries = {}
-  for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
-    entries[#entries + 1] = { name = name, count = count }
-  end
-  table.sort(entries, function(a, b)
-    if a.count ~= b.count then
-      return a.count > b.count
-    end
-    return a.name < b.name
-  end)
-  for i = 1, math.min(TOOLTIP_TOP, #entries) do
-    local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
-    local name = entries[i].name
-    if type(metric.nameFormat) == "function" then
-      name = metric.nameFormat(name)
-    elseif metric.nameFormat then
-      name = metric.nameFormat:format(name)
-    end
-    Pair(group, WHITE, name, count)
-  end
-  if #entries > TOOLTIP_TOP then
-    Text(group, GREY_RGB, "and " .. (#entries - TOOLTIP_TOP) .. " more")
-  end
-  return group
-end
 
--- Where the number comes from and since when.
-local function NumbersGroup(metric, key)
-  local group = {}
-  local value, _, fromGame, name = ns.GetStat(key, metric.id)
-  if fromGame or metric.gameOnly then
-    local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
-    Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, false, name) or "no value yet")
-  end
-  if metric.gameOnly or metric.noSince then
+  -- How much a worked-out number is worth (metric.basis), under the title.
+  local function BasisGroup(metric, key)
+    local group = {}
+    local text = metric.basis and metric.basis(key)
+    if text then
+      Text(group, GREY_RGB, text, true)
+    end
     return group
   end
-  local since, latest = ns.GetSince(key, metric.id)
-  if since then
-    if fromGame then
-      Pair(group, GREY_RGB, "Counted by Countless", ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))))
+
+  -- The biggest names of a "keyed" stat.
+  local function ListGroup(metric, key)
+    local group = {}
+    if metric.kind ~= "keyed" then
+      return group
     end
-    Pair(group, GREY_RGB, "Counting since", ns.FormatDay(since))
-    if latest and ns.FormatDay(latest) ~= ns.FormatDay(since) then
-      Pair(group, GREY_RGB, "Some characters since", ns.FormatDay(latest))
+    local entries = {}
+    for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
+      entries[#entries + 1] = { name = name, count = count }
     end
-    local coverage = ns.GetCoverage(key, metric.id)
-    if coverage then
-      Pair(group, GREY_RGB, "Covers", ns.FormatCoverage(coverage) .. " of played time")
+    table.sort(entries, function(a, b)
+      if a.count ~= b.count then
+        return a.count > b.count
+      end
+      return a.name < b.name
+    end)
+    for i = 1, math.min(TOOLTIP_TOP, #entries) do
+      local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
+      local name = entries[i].name
+      if type(metric.nameFormat) == "function" then
+        name = metric.nameFormat(name)
+      elseif metric.nameFormat then
+        name = metric.nameFormat:format(name)
+      end
+      Pair(group, WHITE, name, count)
     end
-  elseif not fromGame then
-    Pair(group, GREY_RGB, "Counting since", "your next login")
+    if #entries > TOOLTIP_TOP then
+      Text(group, GREY_RGB, "and " .. (#entries - TOOLTIP_TOP) .. " more")
+    end
+    return group
   end
-  return group
-end
 
--- Another player: only the game's statistics, with yours to compare.
-local function CompareGroup(metric)
-  local group = {}
-  local value, _, _, name = ns.GetStat(ns.COMPARED_KEY, metric.id)
-  Pair(group, GREY_RGB, CharacterName(ns.COMPARED_KEY, true) .. " " .. GAME_ICON_TEXT,
-    value == nil and "no value" or ns.FormatStat(metric, value, nil, nil, name))
-  local mine, _, mineFromGame, myName = ns.GetStat(ns.charKey, metric.id)
-  Pair(group, GREY_RGB, "You" .. (mineFromGame and " " .. GAME_ICON_TEXT or ""),
-    ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine), myName))
-  return group
-end
+  -- Where the number comes from and since when.
+  local function NumbersGroup(metric, key)
+    local group = {}
+    local value, _, fromGame, name = ns.GetStat(key, metric.id)
+    if fromGame or metric.gameOnly then
+      local source = "Lifetime, from " .. (metric.gameSource or "the game") .. " " .. GAME_ICON_TEXT
+      Pair(group, GREY_RGB, source, fromGame and ns.FormatStat(metric, value, nil, false, name) or "no value yet")
+    end
+    if metric.gameOnly or metric.noSince then
+      return group
+    end
+    local since, latest = ns.GetSince(key, metric.id)
+    if since then
+      if fromGame then
+        Pair(group, GREY_RGB, "Counted by Countless", ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))))
+      end
+      Pair(group, GREY_RGB, "Counting since", ns.FormatDay(since))
+      if latest and ns.FormatDay(latest) ~= ns.FormatDay(since) then
+        Pair(group, GREY_RGB, "Some characters since", ns.FormatDay(latest))
+      end
+      local coverage = ns.GetCoverage(key, metric.id)
+      if coverage then
+        Pair(group, GREY_RGB, "Covers", ns.FormatCoverage(coverage) .. " of played time")
+      end
+    elseif not fromGame then
+      Pair(group, GREY_RGB, "Counting since", "your next login")
+    end
+    return group
+  end
 
--- What isn't counted or may surprise, and what the client's language means for it.
-local function NoteGroup(metric)
-  local group = {}
-  if metric.note then
-    Text(group, GREY_RGB, metric.note, true)
+  -- Another player: only the game's statistics, with yours to compare.
+  local function CompareGroup(metric)
+    local group = {}
+    local value, _, _, name = ns.GetStat(ns.COMPARED_KEY, metric.id)
+    Pair(group, GREY_RGB, CharacterName(ns.COMPARED_KEY, true) .. " " .. GAME_ICON_TEXT,
+      value == nil and "no value" or ns.FormatStat(metric, value, nil, nil, name))
+    local mine, _, mineFromGame, myName = ns.GetStat(ns.charKey, metric.id)
+    Pair(group, GREY_RGB, "You" .. (mineFromGame and " " .. GAME_ICON_TEXT or ""),
+      ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine), myName))
+    return group
   end
-  if metric.language == "english" and ns.IsEnglishClient() then
-    Text(group, GREY_RGB, "Only works in an English game client.", true)
-  elseif metric.named then
-    Text(group, GREY_RGB, "The name is in your client's language.", true)
-  elseif metric.language == "names" then
-    Text(group, GREY_RGB, "Names are in your client's language. Switching language starts new entries.", true)
-  end
-  return group
-end
 
-local function ClickGroup(metric, line)
-  local group = {}
-  if line.isTile and ns.SourceHidden(metric) then
-    Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
-      or "Hidden from its category in Settings")
-  elseif line.isTile then
-    Text(group, GREEN, metric.category == "Performance" and "Click to open the Performance page"
-      or "Click to open its category")
-  elseif line.canExpand and metric.details then
-    Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
-  elseif line.canExpand then
-    Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
+  -- What isn't counted or may surprise, and what the client's language means for it.
+  local function NoteGroup(metric)
+    local group = {}
+    if metric.note then
+      Text(group, GREY_RGB, metric.note, true)
+    end
+    if metric.language == "english" and ns.IsEnglishClient() then
+      Text(group, GREY_RGB, "Only works in an English game client.", true)
+    elseif metric.named then
+      Text(group, GREY_RGB, "The name is in your client's language.", true)
+    elseif metric.language == "names" then
+      Text(group, GREY_RGB, "Names are in your client's language. Switching language starts new entries.", true)
+    end
+    return group
   end
-  -- While inspecting, only stats the game has for that player go on the Dashboard.
-  if not line.charKey and (not Inspecting() or ns.IsInspectable(metric)) then
-    Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
-      or "Right-click to show on the Dashboard")
-  end
-  return group
-end
 
--- A row's or tile's tooltip: for the character the row shows (a per-character row), else the
--- picker's.
-local function ShowStatTooltip(line)
-  local metric = line.metric
-  if not metric then
-    return
+  local function ClickGroup(metric, line)
+    local group = {}
+    if line.isTile then
+      Text(group, GREEN, "Drag to move it")
+    end
+    if line.isTile and ns.SourceHidden(metric) then
+      Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
+        or "Hidden from its category in Settings")
+    elseif line.isTile then
+      Text(group, GREEN, metric.category == "Performance" and "Click to open the Performance page"
+        or "Click to open its category")
+    elseif line.canExpand and metric.details then
+      Text(group, GREEN, expanded[metric.id] and "Click to close" or "Click to open")
+    elseif line.canExpand then
+      Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
+    end
+    -- While inspecting, only stats the game has for that player go on the Dashboard.
+    if not line.charKey and (not Inspecting() or ns.IsInspectable(metric)) then
+      Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
+        or "Right-click to show on the Dashboard")
+    end
+    return group
   end
-  if line.detail then
-    -- A row under an opened one: a number or range of /roll, a level. Without details of its
-    -- own the row says it all.
-    if not line.detail.tooltip then
-      GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
-      GameTooltip:Hide()
+
+  -- A row's or tile's tooltip: for the character the row shows (a per-character row), else the
+  -- picker's.
+  function ShowStatTooltip(line)
+    local metric = line.metric
+    if not metric then
       return
     end
-    local title, pairsGroup = {}, {}
-    Text(title, WHITE, line.detail.label)
-    for _, pair in ipairs(line.detail.tooltip) do
-      Pair(pairsGroup, WHITE, pair[1], pair[2])
+    if line.detail then
+      -- A row under an opened one: a number or range of /roll, a level. Without details of its
+      -- own the row says it all.
+      if not line.detail.tooltip then
+        GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
+        GameTooltip:Hide()
+        return
+      end
+      local title, pairsGroup = {}, {}
+      Text(title, WHITE, line.detail.label)
+      for _, pair in ipairs(line.detail.tooltip) do
+        Pair(pairsGroup, WHITE, pair[1], pair[2])
+      end
+      ShowGroups(line, { title, pairsGroup })
+      return
     end
-    ShowGroups(line, { title, pairsGroup })
-    return
+    local key = line.charKey or CharKey()
+    if not line.charKey and metric.category == "Performance" then
+      key = nil -- this computer's, also while another character or player is shown
+    end
+    if line.charKey then
+      ShowGroups(line, {
+        TitleGroup(metric, line),
+        BasisGroup(metric, key),
+        ListGroup(metric, key),
+        NumbersGroup(metric, key),
+      })
+    elseif key == ns.COMPARED_KEY then
+      ShowGroups(line, {
+        TitleGroup(metric, line, true),
+        ListGroup(metric, key),
+        CompareGroup(metric),
+        ClickGroup(metric, line),
+      })
+    else
+      ShowGroups(line, {
+        TitleGroup(metric, line),
+        BasisGroup(metric, key),
+        ListGroup(metric, key),
+        NumbersGroup(metric, key),
+        NoteGroup(metric),
+        ClickGroup(metric, line),
+      })
+    end
   end
-  local key = line.charKey or CharKey()
-  if not line.charKey and metric.category == "Performance" then
-    key = nil -- this computer's, also while another character or player is shown
-  end
-  if line.charKey then
-    ShowGroups(line, {
-      TitleGroup(metric, line),
-      BasisGroup(metric, key),
-      ListGroup(metric, key),
-      NumbersGroup(metric, key),
-    })
-  elseif key == ns.COMPARED_KEY then
-    ShowGroups(line, {
-      TitleGroup(metric, line, true),
-      ListGroup(metric, key),
-      CompareGroup(metric),
-      ClickGroup(metric, line),
-    })
-  else
-    ShowGroups(line, {
-      TitleGroup(metric, line),
-      BasisGroup(metric, key),
-      ListGroup(metric, key),
-      NumbersGroup(metric, key),
-      NoteGroup(metric),
-      ClickGroup(metric, line),
-    })
-  end
-end
 
-local function HideTooltip()
-  GameTooltip:Hide()
+  function HideTooltip()
+    GameTooltip:Hide()
+  end
+
+  function ShowShareTooltip(line)
+    local title, times, notes = {}, {}, {}
+    Text(title, WHITE, "Played time counted")
+    Text(title, GOLD_RGB, "How much of the time played (/played) Countless has been loaded for.", true)
+    Pair(times, GREY_RGB, "Counted by Countless", ns.FormatDuration(line.counted))
+    Pair(times, GREY_RGB, "Played (/played)", ns.FormatDuration(line.played))
+    if line.all then
+      Text(notes, GREY_RGB, "Only characters you've logged in to with Countless, as of their last login.", true)
+    end
+    Text(notes, GREY_RGB, "Stats added later cover less: see each stat's tooltip.", true)
+    ShowGroups(line, { title, times, notes })
+  end
 end
 
 -- Stat rows -----------------------------------------------------------------------------------
 
+-- Leaves the search and shows the section on its category's page, scrolled to it. A search can
+-- show a few of a section's stats; the page shows the ones around them too.
+local function OpenSection(link)
+  local page = PageOf(link.category)
+  if not page then
+    return
+  end
+  ns.ClearSearch()
+  if page == ns.PERFORMANCE_PAGE then
+    ns.OpenPerformance()
+  else
+    selectedCategory = page
+    ns.RefreshWindow()
+  end
+  local top = 0
+  for i, line in ipairs(lines) do
+    if line:IsShown() and not line.metric and line.title:GetText() == link.section then
+      top = (i - 1) * ROW_HEIGHT
+      break
+    end
+  end
+  -- Not past the page's end. The scrollbar learns the new page's height a frame later, and
+  -- would hold the scroll to the old one until then: set it again.
+  local function Scroll()
+    scrollFrame:SetVerticalScroll(math.max(0, math.min(top, content:GetHeight() - scrollFrame:GetHeight())))
+  end
+  Scroll()
+  C_Timer.After(0, Scroll)
+end
+
 local function OnLineClick(line, button)
+  if line.link then
+    if button ~= "RightButton" then
+      OpenSection(line.link)
+    end
+    return
+  end
   if button == "RightButton" then
     if line.metric and not line.charKey and not line.detail then
       if ns.ToggleSummary(line.metric.id, Inspecting()) then
@@ -668,6 +765,14 @@ function ns.CreateBanner(line)
   line.title:SetPoint("CENTER", line, "CENTER", 0, 0)
 end
 
+local function Unpin(line)
+  if line.metric then
+    ns.ToggleSummary(line.metric.id, Inspecting())
+    GameTooltip:Hide()
+    ns.RefreshWindow()
+  end
+end
+
 -- A row on the right: a section header (banner with a centred title), a stat (label left,
 -- value right, +/- to expand), or one character's value under an expanded stat.
 local function GetLine(i)
@@ -675,7 +780,7 @@ local function GetLine(i)
   if not line then
     line = CreateFrame("Button", nil, content)
     line:SetHeight(ROW_HEIGHT)
-    line:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
+    line:SetPoint("TOPLEFT", content, "TOPLEFT", GUTTER, -(i - 1) * ROW_HEIGHT)
     line:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -(i - 1) * ROW_HEIGHT)
     ns.CreateBanner(line)
     -- Stat row: a stripe, set per row (light or dark).
@@ -698,15 +803,30 @@ local function GetLine(i)
     line.gameIcon = line:CreateTexture(nil, "OVERLAY")
     line.gameIcon:SetTexture(GAME_ICON)
     line.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
-    -- After the name of a stat that's on the Dashboard.
-    line.star = line:CreateTexture(nil, "OVERLAY")
-    line.star:SetTexture(STAR)
-    line.star:SetSize(12, 12)
-    line.star:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
+    line.star = ns.CreatePin(line, Unpin)
     line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- A search result's section title: an arrow after it, lit while hovered.
+    line.arrow = line:CreateTexture(nil, "OVERLAY")
+    line.arrow:SetTexture(ARROW)
+    line.arrow:SetSize(16, 16)
+    line.arrow:SetPoint("LEFT", line.title, "RIGHT", 2, 0)
+    line.hover = line:CreateTexture(nil, "HIGHLIGHT")
+    line.hover:SetAllPoints(line)
+    line.hover:SetColorTexture(1, 0.82, 0, 0.2)
     line:SetScript("OnClick", OnLineClick)
-    line:SetScript("OnEnter", ShowStatTooltip)
-    line:SetScript("OnLeave", HideTooltip)
+    line:SetScript("OnEnter", function(self)
+      if self.link then
+        self.title:SetTextColor(1, 1, 1)
+      else
+        ShowStatTooltip(self)
+      end
+    end)
+    line:SetScript("OnLeave", function(self)
+      if self.link then
+        self.title:SetTextColor(1, 0.82, 0)
+      end
+      HideTooltip()
+    end)
     lines[i] = line
   end
   line:Show()
@@ -731,11 +851,11 @@ local function ShowsLogo(metric, value, fromGame)
   return fromGame == true or (value == nil and metric.gameOnly == true)
 end
 
--- Shows or hides a row's star; the game's logo goes after the star when both show.
+-- Shows or hides a row's star (left of the row); the game's logo goes after the name.
 local function SetStar(line, shown)
   line.star:SetShown(shown)
   line.gameIcon:ClearAllPoints()
-  line.gameIcon:SetPoint("LEFT", shown and line.star or line.label, "RIGHT", 4, 0)
+  line.gameIcon:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
 end
 
 -- The width a font string needs for its text on one line, or nil if the client can't say.
@@ -753,17 +873,14 @@ local function TextWidth(fontString)
 end
 
 -- Cuts a row's name off with "..." where it would run into the value (the tooltip has it in full).
--- Call it once the texts, the star and the logo are set. Returns false if the name was cut.
+-- Call it once the texts and the logo are set. Returns false if the name was cut.
 local function FitLabel(line, x)
   line.label:SetWidth(0) -- as wide as its text
   local label, value = TextWidth(line.label), TextWidth(line.value)
   if not (label and value) then
     return true
   end
-  local room = content:GetWidth() - x - value - 16 -- 8 right of the value, 8 between the two
-  if line.star:IsShown() then
-    room = room - 16
-  end
+  local room = content:GetWidth() - GUTTER - x - value - 16 -- 8 right of the value, 8 between the two
   if line.gameIcon:IsShown() then
     room = room - GAME_ICON_WIDTH - 4
   end
@@ -774,7 +891,20 @@ local function FitLabel(line, x)
   return false
 end
 
+-- Makes a section header a link to its page (SetHeader undoes it: the row is reused).
+local function SetLink(line, link)
+  line.link = link
+  line.arrow:Show()
+  line.hover:Show()
+  -- A row can turn into a link under the mouse, as a search is typed.
+  line.title:SetTextColor(1, line:IsMouseOver() and 1 or 0.82, line:IsMouseOver() and 1 or 0)
+end
+
 local function SetHeader(line, text)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
+  line.title:SetTextColor(1, 0.82, 0)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = nil, nil, false, nil, nil
   ShowBanner(line, true)
   line.title:SetText(text)
@@ -809,6 +939,9 @@ local function SetMessage(line, text)
 end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue, name)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, canExpand, nil, nil
   line.holder = nil
   ShowBanner(line, false)
@@ -840,6 +973,9 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
 end
 
 local function SetCharacterLine(line, metric, entry)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.detail = metric, entry.key, false, nil
   ShowBanner(line, false)
   line.stripe:Hide()
@@ -862,6 +998,9 @@ end
 
 -- One of a metric's own rows (a rolled number, a level, a death, a spell), indented like a character's row.
 local function SetDetailLine(line, metric, detail)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, false, nil, detail
   ShowBanner(line, false)
   line.stripe:Hide()
@@ -967,10 +1106,6 @@ local function CountCharacters()
   return n
 end
 
-local function Matches(text)
-  return text ~= nil and text:lower():find(searchText, 1, true) ~= nil
-end
-
 -- Whether a Settings checkbox hides this stat by where its number comes from. It's fixed per stat:
 -- one with the game's number is WoW's, also when Countless counts it too. Never while inspecting
 -- (everything there is WoW's). Both ticked (an edited profile) counts as neither.
@@ -1016,27 +1151,12 @@ local function HasVisible(category)
   return false
 end
 
--- The sections to show: the selected category's, or while searching, every section with a
--- match in any category (all of a section's stats when its section or category name matches).
-local function ShownSections()
-  if searchText == "" then
-    local shown = {}
-    local category = selectedCategory == HARDCORE and ns.HardcorePage()
-      or selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformancePage() or categories[selectedCategory]
-    -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
-    local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
-    for _, section in ipairs(category.sections) do
-      local metrics = {}
-      for _, metric in ipairs(section.metrics) do
-        if Visible(metric) and (not ownOnly or metric.category == "Hardcore") then
-          metrics[#metrics + 1] = metric
-        end
-      end
-      if #metrics > 0 then
-        shown[#shown + 1] = { name = section.name, metrics = metrics }
-      end
-    end
-    return shown
+-- Every section with a match for the text (lowercased) in any category, all of a section's stats
+-- when its section or category name matches; each knows where it is, for the link to its page.
+-- Also returns whether a Settings checkbox hides a match.
+local function SearchSections(text)
+  local function Matches(name)
+    return name ~= nil and name:lower():find(text, 1, true) ~= nil
   end
   local shown, searched = {}, {}
   local hidden = false -- a match that a Settings checkbox hides
@@ -1060,11 +1180,54 @@ local function ShownSections()
         end
       end
       if #metrics > 0 then
-        shown[#shown + 1] = { name = category.name .. ": " .. section.name, metrics = metrics }
+        shown[#shown + 1] = {
+          name = category.name .. ": " .. section.name,
+          metrics = metrics,
+          category = category.name,
+          section = section.name,
+        }
       end
     end
   end
   return shown, hidden
+end
+
+function PageOf(categoryName)
+  if categoryName == "Hardcore" then
+    return ns.HardcoreShown() and HARDCORE or nil
+  end
+  if categoryName == "Performance" then
+    return ns.PERFORMANCE_PAGE
+  end
+  for i, category in ipairs(categories) do
+    if category.name == categoryName then
+      return i
+    end
+  end
+end
+
+-- The sections to show: the selected category's, or while searching, the matches.
+local function ShownSections()
+  if searchText ~= "" then
+    return SearchSections(searchText)
+  end
+  local shown = {}
+  local category = selectedCategory == HARDCORE and ns.HardcorePage()
+    or selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformancePage() or categories[selectedCategory]
+  -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
+  local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
+  for _, section in ipairs(category.sections) do
+    local metrics = {}
+    for _, metric in ipairs(section.metrics) do
+      if Visible(metric) and (not ownOnly or metric.category == "Hardcore") then
+        metrics[#metrics + 1] = metric
+      end
+    end
+    if #metrics > 0 then
+      shown[#shown + 1] = { name = section.name, metrics = metrics }
+    end
+  end
+  return shown
 end
 
 local function RefreshStats()
@@ -1093,6 +1256,9 @@ local function RefreshStats()
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
+          if section.category and PageOf(section.category) then
+            SetLink(GetLine(n), section)
+          end
         end
         shownInSection = shownInSection + 1
         n = n + 1
@@ -1134,6 +1300,7 @@ local function RefreshStats()
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
+    lines[i].link = nil
     lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].detail = nil, nil, false, nil
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
@@ -1303,7 +1470,11 @@ local function Box(parent)
 end
 
 local function OnTileClick(tile, button)
+  summary.picker:Hide()
   if not tile.metric then
+    menu:Hide()
+    GameTooltip:Hide()
+    summary.picker.Open()
     return
   end
   if button == "RightButton" then
@@ -1336,6 +1507,32 @@ local function OnTileClick(tile, button)
   end
 end
 
+-- Drag a tile onto another and the two swap places; onto an empty one, it moves last;
+-- anywhere else, nothing changes. A tile registers the drag, so the window doesn't move.
+local function OnTileDragStart(tile)
+  summary.picker:Hide()
+  if tile.metric then
+    summary.dragged = tile.metric.id
+    tile:SetAlpha(0.4)
+    GameTooltip:Hide()
+  end
+end
+
+local function OnTileDragStop()
+  local id = summary.dragged
+  summary.dragged = nil
+  if not id then
+    return
+  end
+  for _, target in ipairs(summary.tiles) do
+    if target:IsMouseOver() then
+      ns.MoveSummary(id, target.metric and target.metric.id, Inspecting())
+      break
+    end
+  end
+  ns.RefreshWindow()
+end
+
 local function ShowTileTooltip(tile)
   if tile.metric then
     ShowStatTooltip(tile)
@@ -1352,17 +1549,12 @@ local function ShowTileTooltip(tile)
   end
 end
 
-local function ShowShareTooltip(line)
-  local title, times, notes = {}, {}, {}
-  Text(title, WHITE, "Played time counted")
-  Text(title, GOLD_RGB, "How much of the time played (/played) Countless has been loaded for.", true)
-  Pair(times, GREY_RGB, "Counted by Countless", ns.FormatDuration(line.counted))
-  Pair(times, GREY_RGB, "Played (/played)", ns.FormatDuration(line.played))
-  if line.all then
-    Text(notes, GREY_RGB, "Only characters you've logged in to with Countless, as of their last login.", true)
-  end
-  Text(notes, GREY_RGB, "Stats added later cover less: see each stat's tooltip.", true)
-  ShowGroups(line, { title, times, notes })
+-- A page that isn't stat rows (the Dashboard, Settings...): where the rows are, less the
+-- squares left of them. Returns its width, set explicitly, unlike the anchored frame.
+local function PlacePage(frame)
+  frame:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", PAGE_SHIFT, 0)
+  frame:SetPoint("BOTTOMRIGHT", scrollFrame, "BOTTOMRIGHT", 0, 0)
+  return content:GetWidth() - PAGE_SHIFT
 end
 
 local function CreateSummary()
@@ -1370,9 +1562,8 @@ local function CreateSummary()
   local valueFont = FontObject("GameFontHighlightHuge", "GameFontHighlightLarge", "GameFontNormalLarge")
   local moneyFont = FontObject("GameFontHighlightLarge", "GameFontNormalLarge")
   local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
+  local width = PlacePage(frame)
   summary = { frame = frame, tiles = {}, counts = {} }
-  local width = content:GetWidth() -- set explicitly, unlike the anchored scroll frame
 
   local tagline = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   tagline:SetPoint("TOP", frame, "TOP", 0, -6)
@@ -1409,6 +1600,9 @@ local function CreateSummary()
     tile.gameIcon:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -4, -4)
     tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     tile:SetScript("OnClick", OnTileClick)
+    tile:RegisterForDrag("LeftButton")
+    tile:SetScript("OnDragStart", OnTileDragStart)
+    tile:SetScript("OnDragStop", OnTileDragStop)
     tile:SetScript("OnEnter", ShowTileTooltip)
     tile:SetScript("OnLeave", HideTooltip)
     summary.tiles[i] = tile
@@ -1455,9 +1649,49 @@ local function CreateSummary()
   share:SetScript("OnEnter", ShowShareTooltip)
   share:SetScript("OnLeave", HideTooltip)
   summary.share = share
+  -- The popup for an empty box lists what the search would, less the Dashboard's stats.
+  local function PickerEntries(text)
+    local entries = {}
+    for _, section in ipairs((SearchSections(text))) do
+      local header = { header = section.name }
+      for _, metric in ipairs(section.metrics) do
+        -- While inspecting, ToggleSummary refuses a stat the game has no number of theirs for.
+        if not SummaryIndex(metric.id) and (not Inspecting() or ns.IsInspectable(metric)) then
+          if header then
+            entries[#entries + 1] = header
+            header = nil
+          end
+          entries[#entries + 1] = { id = metric.id, label = metric.label }
+        end
+      end
+    end
+    return entries
+  end
+
+  local function PickerValue(id)
+    local metric = ns.METRIC_BY_ID[id]
+    local key = CharKey()
+    if metric.category == "Performance" then
+      key = nil
+    end
+    local value, _, _, name = ns.GetStat(key, id)
+    return ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value), name)
+  end
+
+  local function PickStat(id)
+    summary.picker:Hide()
+    if not ns.ToggleSummary(id, Inspecting()) then
+      ns.Print("The Dashboard shows at most " .. SUMMARY_MAX .. " stats. Right-click one there to remove it.")
+    end
+    ns.RefreshWindow()
+  end
+
+  summary.picker = ns.CreatePicker(frame, PickerEntries, PickerValue, PickStat)
   frame:Hide()
   frame:SetScript("OnHide", function()
     summary.values = nil -- counted anew the next time the Dashboard opens
+    summary.picker:Hide()
+    summary.dragged = nil -- the drag never ends if the window closes under it
   end)
 end
 
@@ -1537,10 +1771,10 @@ function RefreshSummary()
       tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(tileKey, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
-      tile:SetAlpha(1)
+      tile:SetAlpha(metric.id == summary.dragged and 0.4 or 1)
     else
       tile.value:SetText(SOFT .. "+|r")
-      tile.label:SetText(SOFT .. (i == #metrics + 1 and "Right-click any stat to add it" or "") .. "|r")
+      tile.label:SetText(SOFT .. (i == #metrics + 1 and "Click to add a stat" or "") .. "|r")
       tile.gameIcon:Hide()
       tile:SetAlpha(0.85)
     end
@@ -1563,6 +1797,9 @@ function RefreshSummary()
   summary.counts[4].value:SetText(ns.FormatNumber(withValue))
   summary.counts[4].pairs = { { "Showing 0", ns.FormatNumber(zeros) }, { "Showing --", ns.FormatNumber(dashes) } }
   RefreshShare(key)
+  if summary.picker:IsShown() then
+    summary.picker.Refresh()
+  end
 end
 
 -- "Settings" page --------------------------------------------------------------------------
@@ -1744,8 +1981,7 @@ end
 -- Same place as the summary. Each part hangs below the one before, so the list can grow.
 local function CreateSettings()
   local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
-  local width = content:GetWidth()
+  local width = PlacePage(frame)
   settings = { frame = frame, rows = {}, offset = 0, width = width - 24 }
 
   local last
@@ -1931,9 +2167,8 @@ end
 -- Same place and style as the summary. The planned stats scroll.
 local function CreateComing()
   local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
+  local width = PlacePage(frame)
   coming = { frame = frame, texts = {} }
-  local width = content:GetWidth()
 
   local scroll, list = CreateScroll("CountlessComingScrollFrame", frame, width)
   scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -1989,9 +2224,8 @@ end
 -- Where to send feedback: a page like the others, with one address box per link.
 local function CreateFeedback()
   local frame = CreateFrame("Frame", nil, window)
-  frame:SetAllPoints(scrollFrame)
+  local width = PlacePage(frame)
   feedback = { frame = frame, texts = {}, boxes = {} }
-  local width = content:GetWidth()
 
   local AddItem, AddBox = TextStack(frame, width, feedback.texts)
   AddItem("GameFontNormalLarge", "Feedback", 0)
@@ -2097,6 +2331,7 @@ end
 
 local function Select(charKey)
   selectedChar = charKey
+  summary.picker:Hide() -- its list is for whoever was shown
   removeArmed = false
   menu:Hide()
   ns.RefreshWindow()
@@ -2523,15 +2758,6 @@ end
 
 -- Search ----------------------------------------------------------------------------------
 
-local function OnSearchTextChanged(box)
-  local text = (box:GetText() or ""):lower():match("^%s*(.-)%s*$")
-  if text ~= searchText then
-    searchText = text
-    scrollFrame:SetVerticalScroll(0)
-    ns.RefreshWindow()
-  end
-end
-
 -- Ends a search (clicking a category does this too).
 function ns.ClearSearch()
   if searchBox then
@@ -2541,50 +2767,20 @@ function ns.ClearSearch()
   searchText = ""
 end
 
--- The search box above the categories: the game's search box (magnifier, "Search" hint,
--- clear button) if the client has the template, otherwise a plain box with its own hint.
--- Enter and Escape leave the box; the text stays until cleared.
+-- The search box above the categories. The text stays until cleared.
 local function CreateSearchBox()
-  local template = ns.Template("SearchBoxTemplate")
-  -- Named: older versions of the template find their parts by the box's name.
-  searchBox = CreateFrame("EditBox", "CountlessWindowSearchBox", window, template)
-  searchBox:SetSize(LEFT_WIDTH - 30, 20)
-  searchBox:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 16, -TOP - 8)
-  searchBox:SetAutoFocus(false)
-  searchBox:SetMaxLetters(SEARCH_MAX_LETTERS)
-  local function Leave(self)
-    self:ClearFocus()
-  end
-  if template then
-    -- Keep the template's own handlers (clear button, hint): add to them.
-    searchBox:HookScript("OnTextChanged", OnSearchTextChanged)
-    searchBox:HookScript("OnEnterPressed", Leave)
-    return
-  end
-  searchBox:SetFontObject("GameFontHighlightSmall")
-  searchBox:SetTextInsets(6, 6, 0, 0)
-  local background = searchBox:CreateTexture(nil, "BACKGROUND")
-  background:SetAllPoints(searchBox)
-  background:SetColorTexture(0, 0, 0, 0.5)
-  local hint = searchBox:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-  hint:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
-  hint:SetText(GREY .. "Search|r")
-  searchBox.hint = hint
-  local function UpdateHint(self)
-    hint:SetShown((self:GetText() or "") == "" and not self:HasFocus())
-  end
-  searchBox:SetScript("OnTextChanged", function(self)
-    UpdateHint(self)
-    OnSearchTextChanged(self)
+  searchBox = ns.CreateSearchBox("CountlessWindowSearchBox", window, LEFT_WIDTH - 30, function(text)
+    if text ~= searchText then
+      searchText = text
+      scrollFrame:SetVerticalScroll(0)
+      ns.RefreshWindow()
+    end
   end)
-  searchBox:SetScript("OnEditFocusGained", UpdateHint)
-  searchBox:SetScript("OnEditFocusLost", UpdateHint)
-  searchBox:SetScript("OnEnterPressed", Leave)
-  searchBox:SetScript("OnEscapePressed", Leave)
+  searchBox:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 16, -TOP - 8)
 end
 
 local function CreateScrollArea()
-  local left = INSET + LEFT_WIDTH + 10
+  local left = INSET + LEFT_WIDTH + 10 - PAGE_SHIFT
   -- The template's scrollbar sits outside the frame on the right: leave room for it.
   local right = ns.Template("UIPanelScrollFrameTemplate") and INSET + 24 or INSET + 4
   scrollFrame, content = CreateScroll("CountlessWindowScrollFrame", window, WIDTH - left - right)
@@ -2636,6 +2832,7 @@ local function CreateWindow()
   CreateFrameButtons(close)
 
   pickerButton = ns.CreateButton(window, 200, "", function()
+    summary.picker:Hide()
     if menu:IsShown() then
       menu:Hide()
     else

@@ -85,7 +85,6 @@ ns.COMING = {
     title = "Window and chat",
     items = {
       "Your own stats, made from two others",
-      "Drag Dashboard tiles to reorder them",
       "Choose what an expanded stat shows: your characters or its breakdown",
       "A chat message when someone you play with has a newer version",
     },
