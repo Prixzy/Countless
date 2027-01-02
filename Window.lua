@@ -297,8 +297,8 @@ local function SummaryIndex(id)
   end
 end
 
--- Adds a stat to a summary set, or removes it if it's there. Returns false if it's full.
-function ns.ToggleSummary(id, inspect)
+-- A set's IDs in a new list, to change and save.
+local function CopySummary(inspect)
   local ids = {}
   for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
     -- Drop IDs of metrics that no longer exist (they'd take a place nobody can see), but keep
@@ -307,6 +307,40 @@ function ns.ToggleSummary(id, inspect)
       ids[#ids + 1] = chosen
     end
   end
+  return ids
+end
+
+local function SaveSummary(ids, inspect)
+  ns.Profile()[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
+end
+
+-- Swaps two stats of a set, or without a target moves the first one last.
+function ns.MoveSummary(id, targetId, inspect)
+  local ids = CopySummary(inspect)
+  local from, to
+  for i, chosen in ipairs(ids) do
+    if chosen == id then
+      from = i
+    end
+    if chosen == targetId then
+      to = i
+    end
+  end
+  if not from or (targetId and not to) then
+    return
+  end
+  if to then
+    ids[from], ids[to] = ids[to], ids[from]
+  else
+    table.remove(ids, from)
+    ids[#ids + 1] = id
+  end
+  SaveSummary(ids, inspect)
+end
+
+-- Adds a stat to a summary set, or removes it if it's there. Returns false if it's full.
+function ns.ToggleSummary(id, inspect)
+  local ids = CopySummary(inspect)
   local at
   for i, chosen in ipairs(ids) do
     if chosen == id then
@@ -322,7 +356,7 @@ function ns.ToggleSummary(id, inspect)
   else
     ids[#ids + 1] = id
   end
-  ns.Profile()[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
+  SaveSummary(ids, inspect)
   return true
 end
 
@@ -552,6 +586,9 @@ do
 
   local function ClickGroup(metric, line)
     local group = {}
+    if line.isTile then
+    Text(group, GREEN, "Drag to move it")
+  end
     if line.isTile and ns.SourceHidden(metric) then
       Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
         or "Hidden from its category in Settings")
@@ -563,7 +600,7 @@ do
     elseif line.canExpand then
       Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
     end
-    -- While inspecting, only stats the game has for that player go on the Dashboard.
+  -- While inspecting, only stats the game has for that player go on the Dashboard.
     if not line.charKey and (not Inspecting() or ns.IsInspectable(metric)) then
       Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
         or "Right-click to show on the Dashboard")
@@ -1469,6 +1506,32 @@ local function OnTileClick(tile, button)
   end
 end
 
+-- Drag a tile onto another and the two swap places; onto an empty one, it moves last;
+-- anywhere else, nothing changes. A tile registers the drag, so the window doesn't move.
+local function OnTileDragStart(tile)
+  summary.picker:Hide()
+  if tile.metric then
+    summary.dragged = tile.metric.id
+    tile:SetAlpha(0.4)
+    GameTooltip:Hide()
+  end
+end
+
+local function OnTileDragStop()
+  local id = summary.dragged
+  summary.dragged = nil
+  if not id then
+    return
+  end
+  for _, target in ipairs(summary.tiles) do
+    if target:IsMouseOver() then
+      ns.MoveSummary(id, target.metric and target.metric.id, Inspecting())
+      break
+    end
+  end
+  ns.RefreshWindow()
+end
+
 local function ShowTileTooltip(tile)
   if tile.metric then
     ShowStatTooltip(tile)
@@ -1536,6 +1599,9 @@ local function CreateSummary()
     tile.gameIcon:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -4, -4)
     tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     tile:SetScript("OnClick", OnTileClick)
+    tile:RegisterForDrag("LeftButton")
+    tile:SetScript("OnDragStart", OnTileDragStart)
+    tile:SetScript("OnDragStop", OnTileDragStop)
     tile:SetScript("OnEnter", ShowTileTooltip)
     tile:SetScript("OnLeave", HideTooltip)
     summary.tiles[i] = tile
@@ -1623,6 +1689,7 @@ local function CreateSummary()
   frame:SetScript("OnHide", function()
     summary.values = nil -- counted anew the next time the Dashboard opens
     summary.picker:Hide()
+    summary.dragged = nil -- the drag never ends if the window closes under it
   end)
 end
 
@@ -1702,7 +1769,7 @@ function RefreshSummary()
       tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(tileKey, metric, value), name))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(ShowsLogo(metric, value, fromGame))
-      tile:SetAlpha(1)
+      tile:SetAlpha(metric.id == summary.dragged and 0.4 or 1)
     else
       tile.value:SetText(SOFT .. "+|r")
       tile.label:SetText(SOFT .. (i == #metrics + 1 and "Click to add a stat" or "") .. "|r")
