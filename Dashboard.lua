@@ -84,6 +84,7 @@ function ns.CreatePicker(parent, entries, value, pick)
         row.label:SetText(entry.header and ("|cffffd100" .. entry.header .. "|r") or entry.label)
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", row, "LEFT", entry.header and 4 or 16, 0)
+        row.label:SetPoint("RIGHT", row.value, "LEFT", -8, 0) -- a long name is cut off there
         row.value:SetText(entry.header and "" or value(entry.id))
         row.highlight:SetShown(not entry.header)
       end
@@ -140,7 +141,6 @@ function ns.CreatePicker(parent, entries, value, pick)
     row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.label:SetJustifyH("LEFT")
     row.label:SetWordWrap(false)
-    row.label:SetWidth(WIDTH - 150)
     row:SetScript("OnClick", function(self)
       if self.entry and not self.entry.header then
         pick(self.entry.id)

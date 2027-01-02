@@ -388,6 +388,55 @@ t.test("an empty Dashboard box opens a list to pick a stat from", function()
   ns.ToggleWindow()
 end)
 
+t.test("dragging a Dashboard box onto another swaps them", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  CountlessDB.profiles.Default.summary = { "noSuchStat", "logins", "deaths", "jumps" }
+  ns.RefreshWindow()
+  local tiles = parts.summary.tiles
+  local function over(target)
+    for _, t2 in ipairs(tiles) do
+      t2.IsMouseOver = function(self)
+        return self == target
+      end
+    end
+  end
+  local function drag(from, to)
+    from:GetScript("OnDragStart")(from)
+    over(to)
+    ns.RefreshWindow() -- the window redraws every second
+    from:GetScript("OnDragStop")(from)
+  end
+  local function order()
+    return table.concat(CountlessDB.profiles.Default.summary, ",")
+  end
+  drag(tiles[1], tiles[3])
+  t.eq(order(), "jumps,deaths,logins", "the two swap")
+  t.eq(tiles[1].metric.id, "jumps", "shown so")
+  drag(tiles[1], tiles[8])
+  t.eq(order(), "deaths,logins,jumps", "onto an empty box: last")
+  drag(tiles[1], nil)
+  t.eq(order(), "deaths,logins,jumps", "anywhere else: nothing")
+  drag(tiles[2], tiles[2])
+  t.eq(order(), "deaths,logins,jumps", "onto itself: nothing")
+  drag(tiles[8], tiles[1])
+  t.eq(order(), "deaths,logins,jumps", "an empty box can't be dragged")
+  CountlessDB.profiles.Default.summary = nil
+  ns.RefreshWindow()
+  drag(tiles[2], tiles[2])
+  t.eq(CountlessDB.profiles.Default.summary, nil, "onto itself: the default list isn't saved")
+  local first, second = tiles[1].metric.id, tiles[2].metric.id
+  drag(tiles[1], tiles[2])
+  t.eq(CountlessDB.profiles.Default.summary[1], second, "the first drag saves the default list")
+  t.eq(CountlessDB.profiles.Default.summary[2], first, "swapped")
+  for _, t2 in ipairs(tiles) do
+    t2.IsMouseOver = nil
+  end
+  CountlessDB.profiles.Default.summary = nil
+  ns.ToggleWindow()
+end)
+
 t.test("the tooltip shows the share of played time a stat was counted for", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
