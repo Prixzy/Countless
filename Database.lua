@@ -24,6 +24,8 @@
 --     with the same name. Older versions keyed entries "First-Realm" (first name only); the
 --     first character with that first name and realm to log in takes the entry over.
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
+--       Also stats.spellCasts and stats.spellEffects = { ["<spell ID>"] = times }: casts the player
+--       made, and effects that went off by themselves (saved, not shown). At most 500 IDs each.
 --     game = { [metric id] = number, or { [name] = count } }: the game's own statistics
 --       (GameStats.lua), lifetime numbers shown instead of Countless's count where present.
 --       sessionTime here is the /played total (Tracker.lua).

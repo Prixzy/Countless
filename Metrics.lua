@@ -207,6 +207,9 @@ ns.METRICS = {
   M("longestFight", "Combat", "Fights", "Longest fight", "max", "time"),
   M("lossOfControl", "Combat", "Fights", "Times crowd-controlled", "sum"),
   M("spellsCast", "Combat", "Fights", "Spells cast", "sum"),
+  -- { [spell ID] = casts the player made }, shown as the biggest one (metric.top), ranks added up
+  -- by name, opening to all of them. Effects that went off by themselves: stats.spellEffects.
+  M("spellCasts", "Combat", "Fights", "Most cast spell", "keyed"),
   M("targetsSelected", "Combat", "Fights", "Targets selected", "sum"),
   -- Dangers.lua. Only mobs the player targets.
   M("eliteFights", "Combat", "Risky fights", "Fights against elites", "sum"),
@@ -429,6 +432,29 @@ function ns.PerformancePage()
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
+-- { [name] = casts } for a character or all: ranks share a name. The game names them when shown.
+local function CastsByName(charKey)
+  local names = {}
+  for _, char in pairs(charKey and { ns.LookupChar(charKey) } or CountlessDB.chars) do
+    for key, casts in pairs(char.stats and char.stats.spellCasts or {}) do
+      local name = ns.SpellName(key)
+      names[name] = (names[name] or 0) + casts
+    end
+  end
+  return names
+end
+ns.METRIC_BY_ID.spellCasts.top = true
+ns.METRIC_BY_ID.spellCasts.noZero = true -- "--" until something is cast
+ns.METRIC_BY_ID.spellCasts.nameFormat = function(name)
+  return name
+end
+ns.METRIC_BY_ID.spellCasts.compute = function(_, charKey)
+  local names = CastsByName(charKey)
+  return next(names) and names or nil
+end
+ns.METRIC_BY_ID.spellCasts.details = function(_, charKey)
+  return ns.TotalRows(CastsByName(charKey))
+end
 -- Damage and healing: the game's damage meter, the player's own entry.
 ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
   return ns.SpellName(key)

@@ -343,10 +343,15 @@ function ns.ReadDamageMeter()
 end
 
 -- Reading: names for the spell rows.
+local spellNames = {} -- key -> name, once the game gave one: the window asks every second
 function ns.SpellName(key)
+  if spellNames[key] then
+    return spellNames[key]
+  end
   local id = tonumber(key)
   local name = id and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
   if ns.IsReadable(name) and type(name) == "string" and name ~= "" then
+    spellNames[key] = name
     return name
   end
   return "Spell " .. tostring(key)

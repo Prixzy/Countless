@@ -9,7 +9,12 @@ local handlers = {}
 -- casts never reach the addon), on a frame of its own: PLAYER_LOGIN registers `handlers` with
 -- RegisterEvent. The spell ID can be secret: counting doesn't read it; the hearthstone (8690) is
 -- counted only when the ID is readable.
+-- Casts per spell: a spell the player casts sends UNIT_SPELLCAST_SENT first, with the castGUID its
+-- UNIT_SPELLCAST_SUCCEEDED has too. Effects that go off by themselves (procs) are taken to send no
+-- SENT, so they're saved apart (spellEffects) and not shown.
 local HEARTHSTONE = 8690
+local SENT_KEEP = 20 -- casts waiting to succeed; a ring, as failed and cancelled ones never do
+local MAX_SPELLS = 500 -- different spells kept per character and table
 
 -- Gathering. Each rank of a profession has its own spell ID (3564 and 8618 seen in game on Forever).
 -- A rank not listed here is recognized by its name, which the game gives in the client's language for
@@ -70,30 +75,79 @@ local PRESS_EVERY = 1 -- seconds: a press that casts a second spell of the same 
 local COMBAT_GRACE = 1 -- seconds after a fight: Vanish and Feign Death end it as they're pressed
 
 local spellFrame = CreateFrame("Frame")
-local function RememberOpening(target, spellID)
-  if not ns.IsReadable(spellID) then
-    return
+local opensBySpell = {} -- spell ID -> whether it's an "Opening" cast
+local function IsOpening(spellID)
+  local opens = opensBySpell[spellID]
+  if opens ~= nil then
+    return opens
   end
   local name = SpellName(spellID)
+  opens = false
   for _, id in ipairs(OPENING) do
     if spellID == id or (name and SpellName(id) == name) then
-      -- Also with no readable target: the name of an earlier cast mustn't go to this chest.
-      openingName = ns.IsReadable(target) and type(target) == "string" and target ~= "" and target or nil
-      openingTime = GetTime()
-      return
+      opens = true
+      break
     end
   end
+  if opens or name then
+    opensBySpell[spellID] = opens
+  end
+  return opens
+end
+
+local function RememberOpening(target, spellID)
+  if ns.IsReadable(spellID) and IsOpening(spellID) then
+    -- Also with no readable target: the name of an earlier cast mustn't go to this chest.
+    openingName = ns.IsReadable(target) and type(target) == "string" and target ~= "" and target or nil
+    openingTime = GetTime()
+  end
+end
+
+local sentCasts, nextSent = {}, 1 -- castGUIDs sent and not yet succeeded
+for i = 1, SENT_KEEP do
+  sentCasts[i] = false
+end
+local function RememberSent(castGUID)
+  if ns.IsReadable(castGUID) then
+    sentCasts[nextSent] = castGUID
+    nextSent = nextSent % SENT_KEEP + 1
+  end
+end
+
+-- True once for a cast the player sent.
+local function WasSent(castGUID)
+  for i = 1, SENT_KEEP do
+    if sentCasts[i] == castGUID then
+      sentCasts[i] = false
+      return true
+    end
+  end
+  return false
+end
+
+local keyBySpell = {} -- spell ID -> its key in the saved tables, so no string is made per cast
+local function CountSpell(spellID, castGUID)
+  local key = keyBySpell[spellID]
+  if not key then
+    key = tostring(spellID)
+    keyBySpell[spellID] = key
+  end
+  ns.AddCapped(WasSent(castGUID) and "spellCasts" or "spellEffects", key, MAX_SPELLS)
 end
 
 spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
   if event == "UNIT_SPELLCAST_SENT" then
+    RememberSent(third)
     RememberOpening(second, fourth)
     return
   end
-  local spellID = third
+  local castGUID, spellID = second, third
   ns.Add("spellsCast")
   if not ns.IsReadable(spellID) then
     return
+  end
+  if ns.IsReadable(castGUID) then
+    CountSpell(spellID, castGUID)
   end
   if spellID == HEARTHSTONE then
     ns.Add("hearthstones")

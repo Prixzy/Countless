@@ -350,6 +350,8 @@ test proves it.
 | 202 | Gargul main and off spec (`/probe`): one of you `/roll`, the other `/roll 99`. Nothing is counted as lost | not needed in game (2027-01-01): `tests/test_gargul.lua`, "off spec beaten by main spec isn't lost; ranges stay apart" |
 | 203 | Gargul reroll (`/probe`): after "Stop your rolls!" on a tie, both `/roll` again, then award. The reroll decides. A tie can't be forced, so it may stay open | not needed in game (2027-01-01): `tests/test_gargul.lua`, "a tie: the reroll decides" and the reroll tests after it |
 | 204 | Gargul numbers after `/reload` (`/probe`): all the same | open |
+| 205 | A cast counts for its spell (`/probe`, recorded): cast any spell. That spell's count under Combat, "Most cast spell" grows by 1 | open |
+| 206 | A proc isn't a cast (`/probe`, recorded; paladin): fight with Seal of Command until its extra hit goes off. Only casting the seal counts; the extra hit sends no `UNIT_SPELLCAST_SENT`. The Countless feature isn't merged until this (or its `/run` test line) confirms it | open |
 | 207 | The new Dashboard and search (`/probe`): the square with a star left of a picked stat, the trash can on hover, the list from an empty box, and a clickable section title in search results opening its page at that section | open |
 | 208 | Drag a Dashboard box (`/probe`): onto another they swap, onto an empty one it goes last, outside nothing changes; a drag never clicks the box or moves the window | open |
 

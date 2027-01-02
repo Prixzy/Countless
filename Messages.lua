@@ -145,6 +145,11 @@ function ns.BreakdownRows(charKey, statKey, labelOf)
       Take(char)
     end
   end
+  return ns.TotalRows(totals, labelOf)
+end
+
+-- { [name] = amount } as rows, biggest first (ties: by name).
+function ns.TotalRows(totals, labelOf)
   local entries = {}
   for name, amount in pairs(totals) do
     entries[#entries + 1] = { name = name, amount = amount }

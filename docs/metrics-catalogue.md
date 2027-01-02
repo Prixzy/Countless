@@ -182,6 +182,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Times crowd-controlled | `LOSS_OF_CONTROL_ADDED` | ✅ | Moderate | |
 | Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | Built (only when a target exists). |
 | Spells cast | `UNIT_SPELLCAST_SUCCEEDED` (unit "player") | ✅ | Frequent | Built with `RegisterUnitEvent`, on its own frame. 15,305 in the probe; the spell ID can be secret: counting doesn't read it. |
+| Most cast spell | `UNIT_SPELLCAST_SENT` + `UNIT_SPELLCAST_SUCCEEDED` (player) by `castGUID` | 🎮 | Frequent | Built: `stats.spellCasts[spell ID]`; ranks added up by name when shown. Effects (no SENT) go to `stats.spellEffects`, not shown. That procs send no SENT is unproven. Counted from the version that added it. |
 
 ### PvP
 
