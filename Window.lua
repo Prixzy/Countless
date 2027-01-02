@@ -587,8 +587,8 @@ do
   local function ClickGroup(metric, line)
     local group = {}
     if line.isTile then
-    Text(group, GREEN, "Drag to move it")
-  end
+      Text(group, GREEN, "Drag to move it")
+    end
     if line.isTile and ns.SourceHidden(metric) then
       Text(group, GREY, metric.category == "Performance" and "Hidden in Settings"
         or "Hidden from its category in Settings")
