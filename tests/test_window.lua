@@ -678,6 +678,56 @@ t.test("search shows matching stats from every category", function()
   t.eq(value("Logins") ~= nil, true, "an empty search shows the category")
 end)
 
+t.test("a section title in the search results opens its page at that section", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  search("deaths in")
+  local title = header("Deaths: Deaths")
+  t.eq(title.link ~= nil, true, "a link")
+  t.eq(title.arrow:IsShown(), true, "with an arrow")
+  click(title)
+  t.eq(parts.searchBox:GetText(), "", "the search is cleared")
+  t.eq(header("Deaths") ~= nil, true, "the category's page")
+  t.eq(value("Deaths in instances") ~= nil, true, "the stat")
+  t.eq(header("Deaths").link, nil, "a page's titles aren't links")
+  t.eq(header("Deaths").arrow:IsShown(), false, "no arrow")
+
+  -- A section further down: the page scrolls to it, also once the scrollbar has caught up.
+  search("honor and duels")
+  local link = header("PvP: Honor and duels")
+  local scrolled
+  parts.scrollFrame.GetHeight = function()
+    return 24 -- a window one row high
+  end
+  parts.scrollFrame.SetVerticalScroll = function(_, y)
+    scrolled = y
+  end
+  click(link)
+  local at
+  for i, line in ipairs(parts.lines) do
+    if line:IsShown() and not line.metric and line.title:GetText() == "Honor and duels" then
+      at = i
+    end
+  end
+  t.eq(at > 1, true, "not the first section")
+  t.eq(scrolled > 0, true, "scrolled")
+  scrolled = nil
+  C_Timer.RunPending()
+  t.eq(scrolled ~= nil, true, "and again a frame later")
+  parts.scrollFrame.SetVerticalScroll, parts.scrollFrame.GetHeight = nil, nil
+
+  search("memory in use")
+  for _, line in ipairs(parts.lines) do
+    if line:IsShown() and line.link then
+      click(line)
+      break
+    end
+  end
+  t.eq(parts.searchBox:GetText(), "", "the Performance page's titles are links too")
+  t.eq(value("CPU time per frame") ~= nil, true, "the Performance page")
+  click(parts.categoryButtons[1])
+end)
+
 t.test("hiding stats with no value keeps zeros", function()
   local parts = ns.GetWindowParts()
   CountlessDB.profiles.Default.hideEmpty = false
@@ -802,7 +852,7 @@ t.test("clicking a category starts it at the top", function()
   end
   click(parts.categoryButtons[3])
   t.eq(scroll, 0, "scrolled to the top")
-  parts.scrollFrame.SetVerticalScroll = nil
+  parts.scrollFrame.SetVerticalScroll, parts.scrollFrame.GetHeight = nil, nil
 end)
 
 t.test("the category list never reaches the button below: extra categories scroll", function()
