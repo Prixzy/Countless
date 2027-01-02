@@ -65,6 +65,8 @@ local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" -- the yellow s
 local ART = "Interface\\AchievementFrame\\UI-Achievement-"
 local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stripes
 local PLUS_MINUS = ART .. "PlusMinus"
+-- The game's menu arrow, after a search result's section title: a click opens it.
+local ARROW = "Interface\\ChatFrame\\ChatFrameExpandArrow"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local inspectButton -- "Inspect target", at the top right
@@ -125,6 +127,9 @@ local function BuildCategories()
 end
 
 local categories
+-- PageOf(categoryName): the page a category's sections are on (a selectedCategory), or nil if
+-- it can't be opened now.
+local PageOf
 
 local function CharKey()
   if selectedChar == false then
@@ -621,7 +626,43 @@ end
 
 -- Stat rows -----------------------------------------------------------------------------------
 
+-- Leaves the search and shows the section on its category's page, scrolled to it. A search can
+-- show a few of a section's stats; the page shows the ones around them too.
+local function OpenSection(link)
+  local page = PageOf(link.category)
+  if not page then
+    return
+  end
+  ns.ClearSearch()
+  if page == ns.PERFORMANCE_PAGE then
+    ns.OpenPerformance()
+  else
+    selectedCategory = page
+    ns.RefreshWindow()
+  end
+  local top = 0
+  for i, line in ipairs(lines) do
+    if line:IsShown() and not line.metric and line.title:GetText() == link.section then
+      top = (i - 1) * ROW_HEIGHT
+      break
+    end
+  end
+  -- Not past the page's end. The scrollbar learns the new page's height a frame later, and
+  -- would hold the scroll to the old one until then: set it again.
+  local function Scroll()
+    scrollFrame:SetVerticalScroll(math.max(0, math.min(top, content:GetHeight() - scrollFrame:GetHeight())))
+  end
+  Scroll()
+  C_Timer.After(0, Scroll)
+end
+
 local function OnLineClick(line, button)
+  if line.link then
+    if button ~= "RightButton" then
+      OpenSection(line.link)
+    end
+    return
+  end
   if button == "RightButton" then
     if line.metric and not line.charKey and not line.detail then
       if ns.ToggleSummary(line.metric.id, Inspecting()) then
@@ -704,9 +745,28 @@ local function GetLine(i)
     line.star:SetSize(12, 12)
     line.star:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
     line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- A search result's section title: an arrow after it, lit while hovered.
+    line.arrow = line:CreateTexture(nil, "OVERLAY")
+    line.arrow:SetTexture(ARROW)
+    line.arrow:SetSize(16, 16)
+    line.arrow:SetPoint("LEFT", line.title, "RIGHT", 2, 0)
+    line.hover = line:CreateTexture(nil, "HIGHLIGHT")
+    line.hover:SetAllPoints(line)
+    line.hover:SetColorTexture(1, 0.82, 0, 0.2)
     line:SetScript("OnClick", OnLineClick)
-    line:SetScript("OnEnter", ShowStatTooltip)
-    line:SetScript("OnLeave", HideTooltip)
+    line:SetScript("OnEnter", function(self)
+      if self.link then
+        self.title:SetTextColor(1, 1, 1)
+      else
+        ShowStatTooltip(self)
+      end
+    end)
+    line:SetScript("OnLeave", function(self)
+      if self.link then
+        self.title:SetTextColor(1, 0.82, 0)
+      end
+      HideTooltip()
+    end)
     lines[i] = line
   end
   line:Show()
@@ -774,7 +834,20 @@ local function FitLabel(line, x)
   return false
 end
 
+-- Makes a section header a link to its page (SetHeader undoes it: the row is reused).
+local function SetLink(line, link)
+  line.link = link
+  line.arrow:Show()
+  line.hover:Show()
+  -- A row can turn into a link under the mouse, as a search is typed.
+  line.title:SetTextColor(1, line:IsMouseOver() and 1 or 0.82, line:IsMouseOver() and 1 or 0)
+end
+
 local function SetHeader(line, text)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
+  line.title:SetTextColor(1, 0.82, 0)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = nil, nil, false, nil, nil
   ShowBanner(line, true)
   line.title:SetText(text)
@@ -809,6 +882,9 @@ local function SetMessage(line, text)
 end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue, name)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, canExpand, nil, nil
   line.holder = nil
   ShowBanner(line, false)
@@ -840,6 +916,9 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
 end
 
 local function SetCharacterLine(line, metric, entry)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.detail = metric, entry.key, false, nil
   ShowBanner(line, false)
   line.stripe:Hide()
@@ -862,6 +941,9 @@ end
 
 -- One of a metric's own rows (a rolled number, a level, a death, a spell), indented like a character's row.
 local function SetDetailLine(line, metric, detail)
+  line.link = nil
+  line.arrow:Hide()
+  line.hover:Hide()
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, false, nil, detail
   ShowBanner(line, false)
   line.stripe:Hide()
@@ -967,10 +1049,6 @@ local function CountCharacters()
   return n
 end
 
-local function Matches(text)
-  return text ~= nil and text:lower():find(searchText, 1, true) ~= nil
-end
-
 -- Whether a Settings checkbox hides this stat by where its number comes from. It's fixed per stat:
 -- one with the game's number is WoW's, also when Countless counts it too. Never while inspecting
 -- (everything there is WoW's). Both ticked (an edited profile) counts as neither.
@@ -1016,27 +1094,12 @@ local function HasVisible(category)
   return false
 end
 
--- The sections to show: the selected category's, or while searching, every section with a
--- match in any category (all of a section's stats when its section or category name matches).
-local function ShownSections()
-  if searchText == "" then
-    local shown = {}
-    local category = selectedCategory == HARDCORE and ns.HardcorePage()
-      or selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformancePage() or categories[selectedCategory]
-    -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
-    local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
-    for _, section in ipairs(category.sections) do
-      local metrics = {}
-      for _, metric in ipairs(section.metrics) do
-        if Visible(metric) and (not ownOnly or metric.category == "Hardcore") then
-          metrics[#metrics + 1] = metric
-        end
-      end
-      if #metrics > 0 then
-        shown[#shown + 1] = { name = section.name, metrics = metrics }
-      end
-    end
-    return shown
+-- Every section with a match for the text (lowercased) in any category, all of a section's stats
+-- when its section or category name matches; each knows where it is, for the link to its page.
+-- Also returns whether a Settings checkbox hides a match.
+local function SearchSections(text)
+  local function Matches(name)
+    return name ~= nil and name:lower():find(text, 1, true) ~= nil
   end
   local shown, searched = {}, {}
   local hidden = false -- a match that a Settings checkbox hides
@@ -1060,11 +1123,54 @@ local function ShownSections()
         end
       end
       if #metrics > 0 then
-        shown[#shown + 1] = { name = category.name .. ": " .. section.name, metrics = metrics }
+        shown[#shown + 1] = {
+          name = category.name .. ": " .. section.name,
+          metrics = metrics,
+          category = category.name,
+          section = section.name,
+        }
       end
     end
   end
   return shown, hidden
+end
+
+function PageOf(categoryName)
+  if categoryName == "Hardcore" then
+    return ns.HardcoreShown() and HARDCORE or nil
+  end
+  if categoryName == "Performance" then
+    return ns.PERFORMANCE_PAGE
+  end
+  for i, category in ipairs(categories) do
+    if category.name == categoryName then
+      return i
+    end
+  end
+end
+
+-- The sections to show: the selected category's, or while searching, the matches.
+local function ShownSections()
+  if searchText ~= "" then
+    return SearchSections(searchText)
+  end
+  local shown = {}
+  local category = selectedCategory == HARDCORE and ns.HardcorePage()
+    or selectedCategory == ns.PERFORMANCE_PAGE and ns.PerformancePage() or categories[selectedCategory]
+  -- All characters: only what's Hardcore's own, or normal characters' numbers would be mixed in.
+  local ownOnly = selectedCategory == HARDCORE and CharKey() == nil
+  for _, section in ipairs(category.sections) do
+    local metrics = {}
+    for _, metric in ipairs(section.metrics) do
+      if Visible(metric) and (not ownOnly or metric.category == "Hardcore") then
+        metrics[#metrics + 1] = metric
+      end
+    end
+    if #metrics > 0 then
+      shown[#shown + 1] = { name = section.name, metrics = metrics }
+    end
+  end
+  return shown
 end
 
 local function RefreshStats()
@@ -1093,6 +1199,9 @@ local function RefreshStats()
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
+          if section.category and PageOf(section.category) then
+            SetLink(GetLine(n), section)
+          end
         end
         shownInSection = shownInSection + 1
         n = n + 1
@@ -1134,6 +1243,7 @@ local function RefreshStats()
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
+    lines[i].link = nil
     lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].detail = nil, nil, false, nil
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
