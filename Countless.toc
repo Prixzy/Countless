@@ -41,5 +41,6 @@ Performance.lua
 PerformanceButton.lua
 Coming.lua
 Tracker.lua
+Dashboard.lua
 Window.lua
 Broker.lua

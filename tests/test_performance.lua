@@ -464,7 +464,7 @@ t.test("a saved Dashboard pick of a removed row leaves no tile", function()
   local tiles = parts.summary.tiles
   t.eq(tiles[1].label:GetText(), "FPS now", "the next pick moves up")
   t.eq(tiles[2].metric, nil, "the other slots are the usual empty ones")
-  t.eq(tiles[2].label:GetText():find("Right-click any stat", 1, true) ~= nil, true)
+  t.eq(tiles[2].label:GetText():find("Click to add", 1, true) ~= nil, true)
   CountlessDB.profiles.Default.summary = saved
   ns.RefreshWindow()
 end)

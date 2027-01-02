@@ -154,3 +154,57 @@ function ns.CreateCheck(parent, label, onClick)
   end
   return cb
 end
+
+-- The game's search box (magnifier, "Search" hint, clear button) if the client has the template,
+-- otherwise a plain box with its own hint. onText gets what's typed, trimmed and lowercased;
+-- Enter and Escape leave the box, and Escape also calls onEscape.
+function ns.CreateSearchBox(name, parent, width, onText, onEscape)
+  local template = ns.Template("SearchBoxTemplate")
+  -- Named: older versions of the template find their parts by the box's name.
+  local box = CreateFrame("EditBox", name, parent, template)
+  box:SetSize(width, 20)
+  box:SetAutoFocus(false)
+  box:SetMaxLetters(40)
+  local function Changed(self)
+    onText((self:GetText() or ""):lower():match("^%s*(.-)%s*$"))
+  end
+  local function Leave(self)
+    self:ClearFocus()
+  end
+  local function Escape(self)
+    self:ClearFocus()
+    if onEscape then
+      onEscape()
+    end
+  end
+  if template then
+    -- Keep the template's own handlers (clear button, hint): add to them.
+    box:HookScript("OnTextChanged", Changed)
+    box:HookScript("OnEnterPressed", Leave)
+    if onEscape then
+      box:HookScript("OnEscapePressed", Escape)
+    end
+    return box
+  end
+  box:SetFontObject("GameFontHighlightSmall")
+  box:SetTextInsets(6, 6, 0, 0)
+  local background = box:CreateTexture(nil, "BACKGROUND")
+  background:SetAllPoints(box)
+  background:SetColorTexture(0, 0, 0, 0.5)
+  local hint = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  hint:SetPoint("LEFT", box, "LEFT", 6, 0)
+  hint:SetText("|cff888888Search|r")
+  box.hint = hint
+  local function UpdateHint(self)
+    hint:SetShown((self:GetText() or "") == "" and not self:HasFocus())
+  end
+  box:SetScript("OnTextChanged", function(self)
+    UpdateHint(self)
+    Changed(self)
+  end)
+  box:SetScript("OnEditFocusGained", UpdateHint)
+  box:SetScript("OnEditFocusLost", UpdateHint)
+  box:SetScript("OnEnterPressed", Leave)
+  box:SetScript("OnEscapePressed", Escape)
+  return box
+end

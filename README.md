@@ -12,8 +12,9 @@ For WoW Forever (Interface 16001).
 
 `/countless` (or `/cl`) opens the stats window; the minimap button does too. Pick a
 character, or all of them, at the top, and a category on the left. Hover over a stat to see
-since when it's been counted. Right-click a stat to put it on the Dashboard; a star marks the ones
-already there. The Dashboard also shows how much of your played time Countless was there for.
+since when it's been counted. Right-click a stat to put it on the Dashboard, or click an empty box
+there and choose one. A star left of a stat marks the ones already on it; click the star to take
+one off. The Dashboard also shows how much of your played time Countless was there for.
 `/cl help` lists the other commands.
 The button under the categories shows your FPS, ping and Countless's memory use. It opens a
 Performance page with the highest FPS and the highest and lowest ping, for this session and of all time on this computer.

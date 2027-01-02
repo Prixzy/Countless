@@ -45,6 +45,11 @@ t.test("the minimap button uses the same texture", function()
   t.eq(fileFor(path), "Media/icon.tga", "file")
 end)
 
+t.test("the trash can has a valid texture", function()
+  local path = read("Dashboard.lua"):match('local TRASH = "([^"]+)"'):gsub("\\\\", "\\")
+  checkTexture(fileFor(path))
+end)
+
 t.test("the buttons beside the X have valid textures", function()
   local src = read("Window.lua")
   for _, name in ipairs({ "FEEDBACK_ICON", "SETTINGS_ICON" }) do
