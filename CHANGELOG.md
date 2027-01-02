@@ -19,6 +19,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- Click an empty Dashboard box to choose a stat for it from a list with a search box.
+- A stat on the Dashboard now has its star in a square to the left of its row. Hover it for a trash can, and click to take the stat off.
 - A section title in the search results now has an arrow and opens its page at that section, so you can see the stats around the one you searched for.
 
 ### Fixed
