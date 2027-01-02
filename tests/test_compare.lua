@@ -397,6 +397,34 @@ t.test("inspecting: its own summary picks", function()
   CountlessDB.profiles.Default.inspectSummary = nil
 end)
 
+t.test("inspecting: every stat the empty box's list offers can be added", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.profiles.Default.inspectSummary = {}
+  click(parts.summaryButton)
+  click(parts.summary.tiles[1])
+  local picker = parts.summary.picker
+  local offered, last = {}, nil
+  repeat
+    for _, r in ipairs(picker.rows) do
+      if r:IsShown() and r.entry.id and not offered[r.entry.id] then
+        offered[r.entry.id], offered[#offered + 1] = true, r.entry.id
+      end
+    end
+    local bottom = picker.rows[#picker.rows].entry
+    local done = bottom == last or not picker.down:IsShown()
+    last = bottom
+    picker:GetScript("OnMouseWheel")(picker, -1)
+  until done
+  t.eq(#offered > 20, true, "a long list: " .. #offered)
+  for _, id in ipairs(offered) do
+    CountlessDB.profiles.Default.inspectSummary = {}
+    ns.ToggleSummary(id, true)
+    t.eq(CountlessDB.profiles.Default.inspectSummary[1], id, id)
+  end
+  picker:Hide()
+  CountlessDB.profiles.Default.inspectSummary = nil
+end)
+
 t.test("your own view is unchanged after inspecting", function()
   local parts = ns.GetWindowParts()
   click(category("Deaths"))

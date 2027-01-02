@@ -326,7 +326,8 @@ function ns.MoveSummary(id, targetId, inspect)
       to = i
     end
   end
-  if not from or (targetId and not to) then
+  -- Onto itself: nothing changes, so the default list isn't saved as the player's own.
+  if not from or id == targetId or (targetId and not to) then
     return
   end
   if to then
@@ -600,7 +601,7 @@ do
     elseif line.canExpand then
       Text(group, GREEN, expanded[metric.id] and "Click to hide the characters" or "Click to compare characters")
     end
-  -- While inspecting, only stats the game has for that player go on the Dashboard.
+    -- While inspecting, only stats the game has for that player go on the Dashboard.
     if not line.charKey and (not Inspecting() or ns.IsInspectable(metric)) then
       Text(group, GREEN, SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
         or "Right-click to show on the Dashboard")
@@ -1654,7 +1655,8 @@ local function CreateSummary()
     for _, section in ipairs((SearchSections(text))) do
       local header = { header = section.name }
       for _, metric in ipairs(section.metrics) do
-        if not SummaryIndex(metric.id) then
+        -- While inspecting, ToggleSummary refuses a stat the game has no number of theirs for.
+        if not SummaryIndex(metric.id) and (not Inspecting() or ns.IsInspectable(metric)) then
           if header then
             entries[#entries + 1] = header
             header = nil

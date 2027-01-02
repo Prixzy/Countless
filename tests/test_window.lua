@@ -424,6 +424,8 @@ t.test("dragging a Dashboard box onto another swaps them", function()
   t.eq(order(), "deaths,logins,jumps", "an empty box can't be dragged")
   CountlessDB.profiles.Default.summary = nil
   ns.RefreshWindow()
+  drag(tiles[2], tiles[2])
+  t.eq(CountlessDB.profiles.Default.summary, nil, "onto itself: the default list isn't saved")
   local first, second = tiles[1].metric.id, tiles[2].metric.id
   drag(tiles[1], tiles[2])
   t.eq(CountlessDB.profiles.Default.summary[1], second, "the first drag saves the default list")
